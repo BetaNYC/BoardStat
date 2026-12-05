@@ -806,6 +806,27 @@ the About page:
   browser history events" for the beta.nyc stream, or BoardStat filter changes
   count as page views.
 
+### GoatCounter, next to Google Analytics (2026-12-04)
+
+Every page also loads `site/js/betanyc-count.js`, right after `analytics.js`. It is an
+unchanged copy of BetaNYC's shared counter (canonical copy: BetaNYC/betanyc-ai-workspace,
+`team/engineering/goatcounter/betanyc-count.js`; change it there first). It posts to
+`https://betanyc.goatcounter.com/count` and never loads GoatCounter's own `count.js`, which
+always sends the page's `?query` unchanged and could carry a street address.
+
+- `analytics.js` sets `window.betanycCountManual = true`, then calls
+  `window.betanycCount({ path, title })` once per page view, at `DOMContentLoaded`.
+- `path` is `countPath()`: host + path, plus `?geo=..&id=..` only when both are valid
+  district codes (`TRACK_PARAMS`). Dates, filters, `addr`, `bbl` and the `#hash` are never
+  sent. `title` is the same cleaned title Google gets (`sanitizeTitle`; the address page's
+  is fixed).
+- The counter also sends the referring site (its origin only, or host + path on the same
+  site) and the screen width. It counts only on beta.nyc and its subdomains, never on
+  localhost, in a frame or while prerendering.
+- beta.nyc's Content-Security-Policy (`default-src *`) already allows the request; the
+  pages set no CSP of their own.
+- Google Analytics is unchanged.
+
 Tests: `node --test v2/tests-js/` (also run by `uv run pytest`).
 
 **If the Mac is off, the job can't alert anyone, so a second check runs on
