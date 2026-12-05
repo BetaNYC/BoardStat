@@ -17,6 +17,14 @@
 //   rewrites its URL. A history page view, if that setting is on, sees no address.
 // - Our own events carry only fixed names and short codes (TRACK_PARAMS), never
 //   free text, never an address.
+//
+// GoatCounter (2026-12-04), next to the Google tag, not instead of it: js/betanyc-count.js
+// (BetaNYC's shared counter; it never sends the ?query or the #hash) is loaded right after
+// this file. This file sets betanycCountManual, so the counter does not count by itself,
+// and calls betanycCount() once per page view with the same cleaned title as Google gets
+// and a path built by countPath(): host + path, plus only geo and id (which district),
+// never dates, filters or an address. betanyc-count.js decides for itself whether the
+// host is live (beta.nyc and *.beta.nyc), so localhost never counts.
 (function (root) {
   'use strict';
 
@@ -69,6 +77,22 @@
     return t;
   }
 
+  /** host + path for GoatCounter, plus only which district (geo, id) when both are valid codes. */
+  function countPath(href) {
+    var u;
+    try { u = new URL(href); } catch (e) { return ''; }
+    var path = u.hostname + u.pathname;
+    var geo = u.searchParams.get('geo');
+    var id = u.searchParams.get('id');
+    if (geo && id && TRACK_PARAMS.geo.test(geo) && TRACK_PARAMS.district_id.test(id)) path += '?geo=' + geo + '&id=' + id;
+    return path;
+  }
+
+  /** What GoatCounter gets for one page view: the count path and the cleaned title. */
+  function countArgs(href, title) {
+    return { path: countPath(href), title: sanitizeTitle(title, href) };
+  }
+
   /** Keep only allowed event parameters with allowed values; drop everything else. */
   function cleanParams(params) {
     var out = {};
@@ -79,9 +103,19 @@
     return out;
   }
 
-  var api = { sanitizeUrl: sanitizeUrl, sanitizeReferrer: sanitizeReferrer, sanitizeTitle: sanitizeTitle, cleanParams: cleanParams, TAG_ID: TAG_ID, SAFE_PARAMS: SAFE_PARAMS };
+  var api = { sanitizeUrl: sanitizeUrl, sanitizeReferrer: sanitizeReferrer, sanitizeTitle: sanitizeTitle, cleanParams: cleanParams, countPath: countPath, countArgs: countArgs, TAG_ID: TAG_ID, SAFE_PARAMS: SAFE_PARAMS };
 
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; } // Node tests
+
+  // GoatCounter: one count per page view, once betanyc-count.js (loaded after this file) has run.
+  // Classic scripts in <head> all run before DOMContentLoaded, so it is defined by then.
+  root.betanycCountManual = true;
+  var counted = countArgs(root.location.href, root.document.title);
+  function countVisit() {
+    if (typeof root.betanycCount === 'function') root.betanycCount(counted);
+  }
+  if (root.document.readyState === 'loading') root.document.addEventListener('DOMContentLoaded', countVisit);
+  else countVisit();
 
   var active = HOSTS.indexOf(root.location.hostname) >= 0;
   /** Send one BoardStat event: boardstatTrack('filter_changed', { filter: 'type' }). No-op off beta.nyc. */

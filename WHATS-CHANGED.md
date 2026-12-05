@@ -7,6 +7,13 @@ This page lists the changes to BoardStat that a reader would notice: new pages, 
 
 BetaNYC uploads BoardStat 2.0 to www.beta.nyc/boardstat/ by hand, so a change reaches the site at the next upload. Entries since November 2026 are dated by the day the change was merged on GitHub. BetaNYC's [nyc-311-mcp](https://github.com/BetaNYC/nyc-311-mcp) server reads BoardStat's data files, so a change to BoardStat's data can change its answers too. To report a bug or ask for a new feature, email [boardstat@beta.nyc](mailto:boardstat@beta.nyc) or [open an issue on GitHub](https://github.com/BetaNYC/BoardStat/issues).
 
+## 2026-12-04: BoardStat also counts visits with GoatCounter
+
+- **Tags:** Site
+- **What changed:** BoardStat now counts visits with GoatCounter, an open-source visit counter that sets no cookies, next to Google Analytics. For each page you open, it gets the page's address without anything after a ? or #, except which district you are looking at; the page's title, with any address removed; the site you came from; and the width of your screen. GoatCounter works out which country a visit comes from using your internet address, and does not store it. The About page lists all of this under "What we measure about visits".
+- **Who it affects:** Anyone who visits BoardStat. Nothing on the page changes, and no address you look up is sent.
+- **More detail:** [What we measure about visits](https://www.beta.nyc/boardstat/about.html#measure-h)
+
 ## 2026-11-24: Sort filter suggestions A to Z
 
 - **Tags:** Site
