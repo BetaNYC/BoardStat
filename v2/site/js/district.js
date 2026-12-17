@@ -544,7 +544,7 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 const YEAR_COLORS = [BLUE, '#6f9bd6', GRAY, '#c8c8c8'];
 
 /** Requests per month as one line per calendar year (used for ranges over 13 months). */
-function yearChart(rows, title, spanText, width) {
+function yearChart(rows, title, spanText, width, breaks = []) {
   const pts = rows.map((r) => ({
     year: r.ym.slice(0, 4), month: MONTHS[Number(r.ym.slice(5, 7)) - 1], ym: r.ym, n: r.n,
     partial: !!r.span, span: r.span, series: r.ym.slice(0, 4),
@@ -566,11 +566,13 @@ function yearChart(rows, title, spanText, width) {
   marks.push(
     Plot.dot(part, { x: 'month', y: 'n', stroke: 'year', fill: 'none', strokeDasharray: '2,2', r: 5, tip: true, title }),
     Plot.text(part, { x: 'month', y: 'n', text: () => 'partial', textAnchor: 'end', dx: -8, dy: -8, fill: DARK, fontSize: 11 }),
+    ...breakMarks(breaks.map((b) => ({ ...b, x: MONTHS[Number(b.month.slice(5, 7)) - 1], right: Number(b.month.slice(5, 7)) > 6,
+      label: `${MONTHS[Number(b.month.slice(5, 7)) - 1]} ${b.month.slice(0, 4)}: name change` }))),
   );
   return Plot.plot({
     ariaLabel: 'Requests per month, one line per year',
     ariaDescription: `Line chart with one line per calendar year (${[...years].reverse().join(', ')}), months January to December along the bottom. The newest year is the thickest line.` +
-      (part.length ? ' Months with only some days are shown as separate hollow dots, not joined to the line.' : ''),
+      (part.length ? ' Months with only some days are shown as separate hollow dots, not joined to the line.' : '') + breakAria(breaks),
     width,
     height: 280,
     marginLeft: 56,
@@ -579,6 +581,51 @@ function yearChart(rows, title, spanText, width) {
     color: { type: 'ordinal', domain: years, range, legend: true },
     marks,
   });
+}
+
+// ------------------------------------------------------------- name-change markers
+//
+// When the page is filtered to a Problem, Requests per month marks the months a Problem
+// name was first or last used (typechanges.js, #108 plan step 1), with a dashed line and
+// a list under the chart linking to the Help page. Notes only: no count changes. The
+// list (about 15 KB gzip) loads only when a Problem filter is set. If it fails to load,
+// the chart draws without markers.
+let typeChanges = null;
+async function loadTypeChanges() {
+  try {
+    typeChanges ??= await import('./typechanges.js');
+    return typeChanges;
+  } catch {
+    return null;
+  }
+}
+
+/** Plot marks for name-change months: [{ x, label, right, changes }], right = label on the left of the line. */
+function breakMarks(breaks) {
+  if (!breaks.length) return [];
+  const tip = (b) => b.changes.map((c) => typeChanges.changeText(c)).join('\n');
+  const text = (list, textAnchor, dx) => Plot.text(list, { x: 'x', frameAnchor: 'top', text: 'label', textAnchor, dx, dy: 2, fill: DARK, fontSize: 11, title: tip });
+  return [
+    Plot.ruleX(breaks, { x: 'x', stroke: DARK, strokeWidth: 1, strokeDasharray: '4,3' }),
+    text(breaks.filter((b) => !b.right), 'start', 4),
+    text(breaks.filter((b) => b.right), 'end', -4),
+  ];
+}
+
+const breakAria = (breaks) => (breaks.length
+  ? ` Dashed vertical lines mark months when a problem name was first or last used: ${breaks.map((b) => typeChanges.longMonth(b.month)).join(', ')}.`
+  : '');
+
+/** The list under Requests per month: each change in a sentence, and a link to the Help page. */
+function breakNote(breaks) {
+  const all = breaks.flatMap((b) => b.changes);
+  const MAX = 8;
+  const items = all.slice(0, MAX).map((c) => el('li', { text: typeChanges.changeText(c) }));
+  if (all.length > MAX) items.push(el('li', { text: `and ${fmtInt(all.length - MAX)} more name changes in these months.` }));
+  return el('div', { class: 'muted name-changes' },
+    el('p', { text: 'Some problem names were first or last used in these months (the dashed lines), so a line can start or drop there. Often the City renamed or split the problem, and people kept reporting the same things under a new name.' }),
+    el('ul', {}, items),
+    el('p', {}, el('a', { href: typeChanges.NAME_CHANGES_HELP, text: 'See what changed' }), '.'));
 }
 
 // Only the newest Requests per month draw is shown: the background load of the year
@@ -624,6 +671,9 @@ async function renderMonthly() {
     )
     SELECT m.ym, m.n, prev_year.n_prior FROM m LEFT JOIN prev_year USING (ym) ORDER BY m.ym`);
   if (!monthlyDraw.isLatest(draw)) return;
+  const tc = state.types.length ? await loadTypeChanges() : null;
+  if (!monthlyDraw.isLatest(draw)) return;
+  const breaks = tc && rows.length ? tc.markerMonths(tc.changesFor(state, rows[0].ym, rows[rows.length - 1].ym)) : [];
   // A year-earlier month is only shown if the data covers all of its matching days,
   // and the page has loaded them (the year before loads after the first draw).
   const priorStartOf = (ym) => {
@@ -657,10 +707,10 @@ async function renderMonthly() {
   // so years sit on top of each other instead of one long line plus a shifted copy.
   const byYear = rows.length > 13;
   const width = chartWidth('monthly');
-  const chart = byYear ? yearChart(rows, title, spanText, width) : Plot.plot({
+  const chart = byYear ? yearChart(rows, title, spanText, width, breaks) : Plot.plot({
     ariaLabel: 'Requests per month',
     ariaDescription: 'Line chart of requests per month for the filtered requests' + (hasPrior ? ', with the same month a year earlier where available' : '') +
-      (part.length ? '. Months with only some days are shown as separate hollow dots, not joined to the line.' : '.'),
+      (part.length ? '. Months with only some days are shown as separate hollow dots, not joined to the line.' : '.') + breakAria(breaks),
     width,
     height: 260,
     marginLeft: 56,
@@ -673,6 +723,8 @@ async function renderMonthly() {
       Plot.dot(full, { x: 'date', y: 'n', stroke: 'series', fill: 'white', symbol: 'series', tip: true, title }),
       Plot.dot(part, { x: 'date', y: 'n', stroke: 'series', fill: 'none', strokeDasharray: '2,2', r: 5, tip: true, title }),
       Plot.text(part.filter((d) => d.series === 'This period'), { x: 'date', y: 'n', text: () => 'partial', textAnchor: 'end', dx: -8, dy: -8, fill: DARK, fontSize: 11 }),
+      ...breakMarks(breaks.map((b) => ({ ...b, x: new Date(`${b.month}-01T12:00:00`), right: rows.findIndex((r) => r.ym === b.month) >= rows.length / 2,
+        label: 'Name change' }))),
     ],
   });
   chartWithTable($('monthly'), chart, rows, [
@@ -687,6 +739,7 @@ async function renderMonthly() {
       ? el('p', { class: 'muted prior-failed', text: priorFailureText(priorFailed) })
       : el('p', { class: 'muted prior-loading', text: 'Loading the same months a year earlier…' }));
   }
+  if (breaks.length) $('monthly').append(breakNote(breaks));
   if (byYear) $('monthly').append(el('p', { class: 'muted', text: 'Each line is one calendar year, so you can compare the same month across years. The newest year is the thickest line. The table lists every month.' }));
   if (part.length) {
     const list = rows.filter((r) => r.span).map((r) => `${monthLabel(r.ym)} (${spanText(r.span).replace('partial month: ', '')})`).join(' and ');

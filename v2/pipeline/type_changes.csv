@@ -1,0 +1,1809 @@
+level,agency,complaint_type,descriptor,month,event,requests
+detail,DSNY,Literature Request,AGENCY INSTITUTIONAL BROCHURE,2010-04,stopped,101
+detail,DOF,DOF Parking - Payment Issue,Status of Refund,2010-05,stopped,111
+detail,DOF,DOF Property - Payment Issue,Payment Not Shown,2010-05,stopped,199
+detail,DOF,DOF Property - Payment Issue,Status of Refund,2010-05,stopped,387
+detail,DOF,DOF Property - Payment Issue,Unresolved Other Agency Charge,2010-05,stopped,164
+type,NYPD,Traffic/Illegal Parking,,2010-06,stopped,14047
+detail,NYPD,Traffic/Illegal Parking,Blocked Crosswalk,2010-06,stopped,557
+detail,NYPD,Traffic/Illegal Parking,Blocked Hydrant,2010-06,stopped,2056
+detail,NYPD,Traffic/Illegal Parking,Blocked Sidewalk,2010-06,stopped,1871
+detail,NYPD,Traffic/Illegal Parking,Commercial Overnight Parking,2010-06,stopped,2338
+detail,NYPD,Traffic/Illegal Parking,Congestion/Gridlock,2010-06,stopped,947
+detail,NYPD,Traffic/Illegal Parking,Double Parked Blocking Traffic,2010-06,stopped,1124
+detail,NYPD,Traffic/Illegal Parking,Double Parked Blocking Vehicle,2010-06,stopped,1338
+detail,NYPD,Traffic/Illegal Parking,Overnight Commercial Storage,2010-06,stopped,436
+detail,NYPD,Traffic/Illegal Parking,Posted Parking Sign Violation,2010-06,stopped,2890
+detail,NYPD,Traffic/Illegal Parking,Truck Route Violation,2010-06,stopped,154
+detail,NYPD,Traffic/Illegal Parking,Unauthorized Bus Layover,2010-06,stopped,197
+detail,DEP,Hazardous Materials,Petroleum Spill (HE1),2010-08,stopped,453
+detail,DFTA,Eviction,Mobile Senior,2010-12,stopped,427
+type,3-1-1,OEM Disabled Vehicle,,2011-01,stopped,1872
+detail,3-1-1,OEM Disabled Vehicle,Snow Emergency,2011-01,stopped,1872
+type,DEP,ATF,,2011-01,started,248
+detail,DEP,ATF,,2011-01,started,248
+type,TLC,Lost Property,,2011-01,started,48727
+type,DOB,Construction Safety Enforcement,,2011-02,started,31241
+detail,DOB,Construction Safety Enforcement,Excavation Tracking Complaint,2011-02,started,6747
+detail,DOB,Construction Safety Enforcement,SST Tracking Complaint,2011-02,started,5749
+type,DOB,Quality of Life,,2011-02,started,1495
+detail,DOB,Quality of Life,Illegal Conversion No Access Follow - UP,2011-02,started,1495
+detail,DOHMH,X-Ray Machine/Equipment,Exposure Unnecessary,2011-02,started,122
+detail,HPD,GENERAL,MAILBOX,2011-02,started,16748
+type,DHS,DHS Income Savings Requirement,,2011-03,started,154
+detail,DHS,DHS Income Savings Requirement,Disbursement Form Request,2011-03,started,154
+detail,EDC,Noise - Helicopter,Flying Too Low,2011-03,stopped,290
+detail,EDC,Noise - Helicopter,Hovering,2011-03,stopped,276
+detail,EDC,Noise - Helicopter,NYPD,2011-03,started,3883
+detail,EDC,Noise - Helicopter,Other,2011-03,started,183644
+detail,EDC,Noise - Helicopter,Passing By,2011-03,stopped,146
+detail,HPD,APPLIANCE,ELECTRIC/GAS RANGE,2011-03,started,129587
+detail,DEP,Water Quality,"No Sampling Required, Requested Information (QG2)",2011-04,started,1603
+type,DOF,DOF Parking - Tax Exemption,,2011-04,started,6953
+detail,DOF,DOF Parking - Tax Exemption,Tax Exemption,2011-04,started,6953
+detail,DOT,Traffic Signal Condition,BBS Failure,2011-04,started,533
+detail,EDC,Noise - Helicopter,News Gathering,2011-04,started,3241
+detail,HPD,GENERAL CONSTRUCTION,WINDOW GUARDS,2011-04,started,10387
+detail,NYCEM,OEM Literature Request,Hurricane Preparedness - Russian,2011-04,started,100
+detail,DCA,Consumer Complaint,Gender Pricing,2011-05,started,249
+detail,DOHMH,Food Establishment,Letter Grading,2011-05,started,11205
+type,DOHMH,Indoor Sewage,,2011-05,started,14413
+detail,DOHMH,Indoor Sewage,Sewage Leak,2011-05,started,5194
+detail,DOHMH,Indoor Sewage,Sewage Odor,2011-05,started,9219
+type,3-1-1,Noise Survey,,2011-06,started,16301
+detail,3-1-1,Noise Survey,People Created Noise,2011-06,started,16301
+type,DOB,Construction,,2011-06,started,28311
+detail,DOB,Construction,Initial - BPP,2011-06,started,846
+detail,DOB,Construction,Initial - CO,2011-06,started,5647
+detail,DOB,Construction,Initial - Construction,2011-06,started,15459
+detail,DOB,Construction,Initial - PA,2011-06,started,709
+detail,DOB,Construction,Re-Inspect - No Show,2011-06,started,1052
+detail,DOB,Construction,Re-Inspect - Rslve Objections,2011-06,started,3629
+detail,DOB,Construction,Re-Inspect - Unprepared,2011-06,started,969
+detail,DOB,General Construction/Plumbing,Structural Stability Impacted - New Building Under Construction,2011-06,started,1264
+detail,DOT,Bike Rack Condition,Bike Rack Repair,2011-06,started,1934
+detail,DOT,Traffic Signal Condition,CMU Communication,2011-06,started,635
+detail,DPR,Violation of Park Rules,Smoking,2011-06,started,5366
+detail,DEP,Air Quality,"Air: Odor, Sweet From Unknown Source (AZ1)",2011-07,started,579
+detail,DEP,Water System,Excessive Water In Basement (WEFB),2011-07,started,19154
+detail,DOE,Safety,School Safety,2011-07,stopped,173
+detail,DOHMH,Food Establishment,Allergy Information,2011-07,started,491
+detail,DOB,General Construction/Plumbing,Damage Assessment Request (Disaster),2011-08,started,164
+detail,DOB,General Construction/Plumbing,Damage Assessment Request (Disaster),2011-08,stopped,164
+detail,DOE,Discipline and Suspension,Suspension Process,2011-08,stopped,108
+detail,DOT,Ferry Complaint,Homeless Issue,2011-08,started,196
+type,DOE,Health,,2011-09,stopped,164
+detail,DOE,Health,Unhealthy Condition in School,2011-09,stopped,141
+detail,DOE,Safety,Altercation on School Property,2011-09,stopped,130
+type,DEP,FATF,,2011-10,started,517
+detail,DEP,FATF,,2011-10,started,517
+type,DOE,Safety,,2011-10,stopped,585
+detail,DOE,Safety,Student Being Harassed,2011-10,stopped,243
+type,DOE,Discipline and Suspension,,2011-11,stopped,385
+detail,DOE,Discipline and Suspension,Student/Parent Rights,2011-11,stopped,204
+type,DOE,Registration and Transfers,,2011-11,stopped,190
+detail,DOE,Registration and Transfers,Transfer,2011-11,stopped,102
+detail,DOE,Teaching/Learning/Instruction,Classroom Learning,2011-11,stopped,173
+detail,NYCEM,OEM Literature Request,Ready NY - Reference Card,2011-11,started,120
+detail,NYCEM,OEM Literature Request,Ready NY My Emergency Plan - English,2011-11,started,753
+detail,NYCEM,OEM Literature Request,Ready NY My Emergency Plan - Spanish,2011-11,started,157
+type,DFTA,Eviction,,2011-12,stopped,525
+detail,HPD,CONSTRUCTION,VACANT APARTMENT,2011-12,started,132
+type,HRA,Benefit Card Replacement,,2011-12,started,113953
+detail,HRA,Benefit Card Replacement,Cash Assistance,2011-12,started,2595
+detail,DCA,Consumer Complaint,High Pressure to Take on Loan/Debt,2012-01,started,154
+detail,DEP,Lead,Lead Kit Request (Non-Residential) (L11),2012-01,stopped,453
+detail,DEP,Water Quality,unknown odor/taste in drinking water (QA6),2012-01,started,2792
+detail,DHS,DHS Advantage - Third Party,Lease Expiring,2012-01,stopped,109
+detail,DEP,Air Quality,"Air: Smoke, Chimney or vent (AS1)",2012-02,started,15704
+detail,DEP,Noise,Noise:  lawn care equipment (NCL),2012-02,started,10525
+detail,DEP,Noise,Noise: air condition/ventilation equipment (NV1),2012-02,started,61963
+detail,DEP,Water Conservation,"Other Water Waste Problem, (Use Comments) (CZZ)",2012-02,stopped,321
+detail,DEP,Water System,installation of hydrant side post (WHFP),2012-02,started,403
+detail,DOT,Traffic Signal Condition,Wireless,2012-02,started,1860
+detail,HRA,Benefit Card Replacement,Food Stamp,2012-02,started,37756
+detail,HRA,Benefit Card Replacement,Medicaid,2012-02,started,73602
+detail,DEP,Hazardous Materials,Other Hazmat Problem (HZZ),2012-03,stopped,185
+detail,DCA,Consumer Complaint,Car Not Available,2012-04,started,557
+detail,DHS,DHS Advantage -Landlord/Broker,Lease Expiring,2012-04,stopped,636
+type,DOHMH,Standing Water,,2012-04,started,31197
+detail,DOHMH,Standing Water,Basement,2012-04,started,371
+detail,DOHMH,Standing Water,Bird Bath,2012-04,started,146
+detail,DOHMH,Standing Water,Container - Over 5 Gallons,2012-04,started,2139
+detail,DOHMH,Standing Water,Container - Under 5 Gallons,2012-04,started,481
+detail,DOHMH,Standing Water,Flower Planters,2012-04,started,266
+detail,DOHMH,Standing Water,Fountain - Over 5 Gallons,2012-04,started,267
+detail,DOHMH,Standing Water,Other - Explain Below,2012-04,started,9238
+detail,DOHMH,Standing Water,Puddle in Ground,2012-04,started,4822
+detail,DOHMH,Standing Water,Puddle on Driveway,2012-04,started,596
+detail,DOHMH,Standing Water,Puddle on Roof,2012-04,started,1137
+detail,DOHMH,Standing Water,Puddle on Sidewalk,2012-04,started,1361
+detail,DOHMH,Standing Water,Sewer or Drain,2012-04,started,1238
+detail,DOHMH,Standing Water,Swimming Pool - Unmaintained,2012-04,started,6672
+detail,DOHMH,Standing Water,Swimming Pool Cover,2012-04,started,1005
+detail,DOT,Street Light Condition,New Con Ed Service Request,2012-04,started,3699
+detail,DEP,Sewer,Other Sewer Problem (Use Comments) (SZZ),2012-05,started,3870
+detail,DHS,DHS Advantage - Tenant,Lease Expiring,2012-05,stopped,5934
+detail,DHS,DHS Advantage - Tenant,Lease Renewal Question,2012-05,stopped,4064
+detail,DOB,Emergency Response Team (ERT),M.A.R.C.H. Program (Interagency),2012-05,started,2464
+detail,DHS,DHS Advantage - Tenant,Possible Landlord Foreclosure,2012-06,stopped,454
+type,DOB,Borough Office,,2012-06,started,8119
+type,DOE,Teaching/Learning/Instruction,,2012-06,stopped,420
+detail,DEP,Hazardous Materials,"Unsafe Chemical, Unknown (HC3)",2012-07,stopped,149
+detail,DHS,DHS Advantage -Landlord/Broker,Lease Renewal Question,2012-07,stopped,782
+detail,NYCEM,OEM Literature Request,Ready NY - Seniors and Disabled - English,2012-07,stopped,297
+type,DFTA,Utility Program,,2012-08,stopped,1301
+detail,DFTA,Utility Program,N/A,2012-08,stopped,1301
+detail,DOT,Sidewalk Condition,Curb Painted,2012-08,stopped,3382
+detail,DOT,Sidewalk Condition,Defacement,2012-08,started,471
+detail,DOT,Sidewalk Condition,Dismiss Violation Owner Fixed,2012-08,stopped,7070
+type,DOF,DOF Parking - Address Update,,2012-09,stopped,489
+detail,DOF,DOF Parking - Address Update,Vehicle Owner Address Update,2012-09,stopped,489
+detail,DOT,Street Condition,Defacement,2012-09,started,195
+detail,DOB,Forensic Engineering,Woodside Settlement Project,2012-10,started,296
+detail,DOT,Curb Condition,Defacement,2012-10,started,26314
+detail,DOT,Sidewalk Condition,Sidewalk CafÃ©,2012-10,started,109
+detail,HPD,PLUMBING,WATER SUPPLY,2012-10,started,191348
+type,3-1-1,Noise Survey,,2012-11,stopped,16301
+detail,3-1-1,Noise Survey,People Created Noise,2012-11,stopped,16301
+detail,HPD,GENERAL,CABINET,2012-11,started,93469
+detail,HPD,GENERAL,CERAMIC-TILE,2012-11,started,453
+detail,HPD,PLUMBING,BATHTUB/SHOWER,2012-11,started,143318
+type,DFTA,Weatherization,,2012-12,stopped,1157
+detail,DFTA,Weatherization,N/A,2012-12,stopped,1157
+detail,DHS,DHS Advantage - Third Party,Payment Not Received from DHS,2012-12,stopped,423
+detail,DOB,Miscellaneous Categories,Inspection Work Order (DOB),2012-12,started,14586
+detail,HPD,ELECTRIC,WIRING,2012-12,started,41144
+detail,HPD,NONCONST,JANITOR/SUPER,2012-12,started,268
+type,DFTA,Home Repair,,2013-02,stopped,3408
+detail,DFTA,Home Repair,Apartment,2013-02,stopped,723
+detail,DFTA,Home Repair,House,2013-02,stopped,2685
+detail,DHS,DHS Advantage -Landlord/Broker,Payment Not Received from Tenant,2013-02,stopped,1144
+detail,DSNY,Snow,5 Un-Plowed/Spread Street,2013-02,stopped,974
+detail,DEP,Plant,DRY WEATHER DISCHARGE - DWD,2013-04,started,151
+detail,DHS,DHS Advantage - Tenant,Unenroll from Advantage Program,2013-04,stopped,548
+detail,DHS,DHS Advantage -Landlord/Broker,Lease Already Expired,2013-04,stopped,625
+detail,DOB,Forensic Engineering,Sandy: Building Destroyed,2013-04,started,241
+detail,DOT,Curb Condition,Curb Violation,2013-04,started,200
+detail,DHS,DHS Advantage -Landlord/Broker,Returning Payment,2013-05,stopped,406
+detail,DSNY,Literature Request,DIGEST OF CODES/SPANISH,2013-05,started,167
+detail,HPD,GENERAL,VENTILATION SYSTEM,2013-05,started,28304
+type,DHS,Homeless Person Assistance,,2013-06,started,363786
+detail,DHS,Homeless Person Assistance,No Status Call,2013-06,started,8729
+detail,DHS,Homeless Person Assistance,Status Call,2013-06,started,3963
+detail,DOHMH,Summer Camp,Staff/Supervision/Permits,2013-06,stopped,147
+detail,DSNY,Literature Request,CITY AGENCY RECYCLING FLYER,2013-06,stopped,925
+detail,DSNY,Literature Request,CITY AGENCY RECYCLING POSTER,2013-06,stopped,827
+detail,HPD,HPD Literature Request,Tenant and Landlord Disputes Brochure - English,2013-06,stopped,12317
+detail,HPD,HPD Literature Request,Tenant and Landlord Disputes Brochure - Spanish,2013-06,stopped,1992
+detail,DEP,Air Quality,"Air: Dust, Commercial (AE2)",2013-07,stopped,277
+detail,DEP,Air Quality,"Air: Odor/Fumes, Private Carting (AD4)",2013-07,stopped,250
+type,DOHMH,Summer Camp,,2013-07,stopped,324
+detail,DOF,SCRIE,Application Appeal,2013-08,started,553
+detail,DOF,SCRIE,Application Renewal,2013-08,started,10784
+detail,DOF,SCRIE,Copy of Approval Order,2013-08,started,5684
+detail,DOF,SCRIE,Initial Application,2013-08,started,4496
+detail,DOF,SCRIE,Miscellaneous,2013-08,started,6787
+detail,DOF,SCRIE,Rent Discrepancy,2013-08,started,5538
+detail,DOF,SCRIE,SCRIE Application Problem,2013-08,stopped,5370
+detail,DOF,SCRIE,SCRIE Assistance,2013-08,stopped,31565
+detail,DOF,SCRIE,SCRIE Recertification,2013-08,stopped,12352
+detail,DOF,SCRIE,TAC Report,2013-08,started,2061
+detail,DOF,SCRIE,Update Tenant Information,2013-08,started,2329
+type,NYPD,Animal Abuse,,2013-08,started,52178
+detail,NYPD,Animal Abuse,Chained,2013-08,started,3512
+detail,NYPD,Animal Abuse,Neglected,2013-08,started,24968
+type,DOB,Facades,,2013-09,started,2162
+detail,DOB,Facades,Facade (LL11/98)- Unsafe Notification,2013-09,started,2162
+detail,DOF,SCRIE,Application Portability,2013-09,started,103
+type,DPR,DPR Internal,,2013-09,started,9293
+detail,DPR,DPR Internal,Aided/Injury,2013-09,started,7516
+detail,DPR,DPR Internal,Locker Break-in/Incident,2013-09,started,264
+detail,DPR,DPR Internal,Lost/Missing Person,2013-09,started,228
+detail,DPR,DPR Internal,Property,2013-09,started,1110
+detail,HPD,PAINT/PLASTER,WINDOW/FRAME,2013-09,started,11666
+detail,NYPD,Animal Abuse,In Car,2013-09,started,1381
+detail,NYPD,Animal Abuse,No Shelter,2013-09,started,4433
+detail,NYPD,Animal Abuse,Other (complaint details),2013-09,started,12725
+detail,NYPD,Animal Abuse,Tortured,2013-09,started,5159
+detail,DHS,DHS Advantage - Tenant,Court Date Within 7 Days,2013-10,stopped,2099
+detail,DPR,DPR Internal,Illegal Dumping,2013-10,started,150
+detail,HPD,APPLIANCE,MICROWAVE,2013-10,started,181
+detail,HPD,GENERAL,COOKING GAS,2013-10,started,84981
+detail,HPD,PAINT/PLASTER,RADIATOR,2013-10,started,9526
+detail,DEP,Air Quality,"Air: Dust, Residential (AE1)",2013-11,stopped,478
+type,DHS,DHS Advantage - Third Party,,2013-11,stopped,1242
+detail,DHS,DHS Advantage - Third Party,Other Issue,2013-11,stopped,552
+detail,DOB,General Construction/Plumbing,Vesting Inspection,2013-11,stopped,104
+detail,HPD,GENERAL,WINDOW GUARDS,2013-11,started,150
+detail,HPD,PAINT/PLASTER,DOOR/FRAME,2013-11,started,8493
+detail,DCA,DCA / DOH New License Application Request,Licensed Home Improvement Contractor Bumper Sticker,2013-12,started,117
+detail,DEP,Air Quality,"Air: Smoke, Commercial (AA2)",2013-12,stopped,772
+detail,DEP,Air Quality,"Air: Soot, Other (Use Comments) (AB4)",2013-12,stopped,114
+detail,DEP,Noise,Horn Honking Sign Requested (NR9),2013-12,stopped,1601
+detail,DOB,Borough Office,Construction Enforcement Work Order (DOB),2013-12,started,7766
+type,DOB,Building Marshals office,,2013-12,started,7117
+detail,DOB,Building Marshals office,Unlicensed/Illegal/Improper Work In Progress,2013-12,started,3008
+detail,DOB,Investigations and Discipline (IAD),Complaince Inspection,2013-12,started,1130
+detail,DSNY,Missed Collection (All Materials),1RO Missed Recycling Organics,2013-12,started,8568
+type,DSNY,Sweeping/Missed,,2013-12,started,9531
+detail,DSNY,Sweeping/Missed,3A Sweeping/Missed,2013-12,started,9531
+detail,DEP,Noise,"Noise: Air Condition/Ventilation Equip, Residential (NJ1)",2014-01,stopped,3547
+detail,DOB,Construction Safety Enforcement,Best - DM Tracking Complaint,2014-01,started,1382
+detail,DOB,Construction Safety Enforcement,Best - High-Rise Tracking Complaint,2014-01,started,4749
+detail,DOB,Construction Safety Enforcement,Best - Low-Rise Tracking Complaint,2014-01,started,4760
+type,DSNY,Overflowing Recycling Baskets,,2014-01,started,196
+detail,DSNY,Overflowing Recycling Baskets,6R Overflowing Recycling Baskets,2014-01,started,196
+type,DSNY,Request Xmas Tree Collection,,2014-01,started,1986
+detail,DSNY,Request Xmas Tree Collection,C1 Request Xmas Trees Collection,2014-01,started,1986
+type,DSNY,Sweeping/Inadequate,,2014-01,started,2627
+detail,DSNY,Sweeping/Inadequate,3B Sweeping/Inadequate,2014-01,started,2627
+detail,HPD,PAINT/PLASTER,CABINET,2014-01,started,7415
+detail,DHS,DHS Advantage -Landlord/Broker,Payment Not Received from DHS,2014-02,stopped,21548
+detail,DOB,General Construction/Plumbing,Facade - Defective/Cracking (Ll11/98),2014-02,stopped,3360
+detail,DOT,Street Condition,Plate Condition - Anti-Skid,2014-02,started,465
+detail,HPD,APPLIANCE,ELECTRIC/GAS-RANGE,2014-02,stopped,24793
+detail,HPD,ELECTRIC,ELECTRIC-WIRING,2014-02,stopped,44898
+detail,HPD,GENERAL CONSTRUCTION,CERAMIC-TILE,2014-02,stopped,25948
+detail,HPD,GENERAL CONSTRUCTION,FIRE-ESCAPE,2014-02,stopped,2896
+detail,HPD,GENERAL CONSTRUCTION,MAIL-BOX,2014-02,stopped,7167
+detail,HPD,GENERAL CONSTRUCTION,STAIRS,2014-02,stopped,9388
+detail,HPD,GENERAL CONSTRUCTION,VENTILATION SYSTEM,2014-02,stopped,4307
+detail,HPD,GENERAL CONSTRUCTION,WINDOW GUARDS,2014-02,stopped,10387
+detail,HPD,NONCONST,JANITOR-SUPER,2014-02,stopped,8947
+detail,HPD,NONCONST,SMOKE-DETECTOR,2014-02,stopped,16257
+detail,HPD,PAINT - PLASTER,CABINETS,2014-02,stopped,512
+detail,HPD,PAINT - PLASTER,DOORS/FRAME,2014-02,stopped,3129
+detail,HPD,PAINT - PLASTER,RADIATOR,2014-02,stopped,3533
+detail,HPD,PAINT - PLASTER,WINDOW/FRAME,2014-02,stopped,5603
+detail,HPD,PLUMBING,BATHTUB,2014-02,stopped,40604
+detail,HPD,APPLIANCE,AIR-CONDITIONER,2014-03,stopped,227
+type,HPD,CONSTRUCTION,,2014-03,stopped,5078
+detail,HPD,CONSTRUCTION,ELEVATOR,2014-03,stopped,1270
+detail,HPD,CONSTRUCTION,PAVEMENT,2014-03,stopped,1097
+detail,HPD,CONSTRUCTION,RAIN LEADER,2014-03,stopped,364
+detail,HPD,CONSTRUCTION,ROOF,2014-03,stopped,2215
+detail,HPD,CONSTRUCTION,VACANT APARTMENT,2014-03,stopped,132
+type,HPD,DOOR/WINDOW,,2014-03,started,491244
+detail,HPD,DOOR/WINDOW,DOOR,2014-03,started,245857
+detail,HPD,DOOR/WINDOW,DOOR FRAME,2014-03,started,39787
+detail,HPD,DOOR/WINDOW,DOOR TO DUMBWAITER,2014-03,started,1388
+detail,HPD,DOOR/WINDOW,WINDOW FRAME,2014-03,started,170107
+detail,HPD,DOOR/WINDOW,WINDOW PANE,2014-03,started,34104
+detail,HPD,ELECTRIC,BELL-BUZZER/INTERCOM,2014-03,stopped,22547
+detail,HPD,ELECTRIC,ELECTRIC-SUPPLY,2014-03,stopped,48236
+detail,HPD,ELECTRIC,NO LIGHTING,2014-03,started,81441
+detail,HPD,ELECTRIC,OUTLET/SWITCH,2014-03,started,82665
+detail,HPD,ELECTRIC,POWER OUTAGE,2014-03,started,80045
+type,HPD,ELEVATOR,,2014-03,started,18542
+detail,HPD,ELEVATOR,MAINTENANCE,2014-03,started,18542
+type,HPD,FLOORING/STAIRS,,2014-03,started,305478
+detail,HPD,FLOORING/STAIRS,FLOOR,2014-03,started,290971
+detail,HPD,FLOORING/STAIRS,STAIRS,2014-03,started,14507
+detail,HPD,GENERAL,BELL/BUZZER/INTERCOM,2014-03,started,89084
+detail,HPD,GENERAL,CERAMIC-TILE,2014-03,stopped,453
+detail,HPD,GENERAL,DOORS,2014-03,stopped,1426
+detail,HPD,GENERAL,FLOOR,2014-03,stopped,2161
+detail,HPD,GENERAL,JANITOR/SUPER,2014-03,started,21194
+detail,HPD,GENERAL,LOCKS,2014-03,stopped,500
+detail,HPD,GENERAL,MOLD,2014-03,stopped,2206
+detail,HPD,GENERAL,SIGNAGE MISSING,2014-03,started,15823
+detail,HPD,GENERAL,STAIRS,2014-03,stopped,146
+detail,HPD,GENERAL,WINDOW GUARDS,2014-03,stopped,150
+detail,HPD,GENERAL,WINDOWS,2014-03,stopped,1739
+type,HPD,GENERAL CONSTRUCTION,,2014-03,stopped,500813
+detail,HPD,GENERAL CONSTRUCTION,CABINETS,2014-03,stopped,30171
+detail,HPD,GENERAL CONSTRUCTION,DOORS,2014-03,stopped,75760
+detail,HPD,GENERAL CONSTRUCTION,FLOOR,2014-03,stopped,100831
+detail,HPD,GENERAL CONSTRUCTION,GAS,2014-03,stopped,15785
+detail,HPD,GENERAL CONSTRUCTION,LOCKS,2014-03,stopped,25354
+detail,HPD,GENERAL CONSTRUCTION,MOLD,2014-03,stopped,104826
+detail,HPD,GENERAL CONSTRUCTION,WINDOWS,2014-03,stopped,87990
+type,HPD,HEAT/HOT WATER,,2014-03,started,2932952
+detail,HPD,HEAT/HOT WATER,APARTMENT ONLY,2014-03,started,1012659
+detail,HPD,HEAT/HOT WATER,ENTIRE BUILDING,2014-03,started,1920293
+type,HPD,HEATING,,2014-03,stopped,887869
+detail,HPD,HEATING,HEAT,2014-03,stopped,868960
+detail,HPD,HEATING,HEAT RELATED,2014-03,stopped,11346
+detail,HPD,HEATING,HEAT-PLANT,2014-03,stopped,7563
+type,HPD,NONCONST,,2014-03,stopped,260890
+detail,HPD,NONCONST,CARBON MONOXIDE,2014-03,stopped,15550
+detail,HPD,NONCONST,JANITOR/SUPER,2014-03,stopped,268
+detail,HPD,NONCONST,RUBBISH,2014-03,stopped,31735
+detail,HPD,NONCONST,SIGNAGE,2014-03,stopped,340
+detail,HPD,NONCONST,SMOKE DETECTOR,2014-03,stopped,247
+detail,HPD,NONCONST,SMOKE-FUMES,2014-03,stopped,186
+detail,HPD,NONCONST,VERMIN,2014-03,stopped,187360
+type,HPD,OUTSIDE BUILDING,,2014-03,started,13716
+detail,HPD,OUTSIDE BUILDING,GUTTER/LEADER,2014-03,started,1159
+detail,HPD,OUTSIDE BUILDING,PAVEMENT,2014-03,started,2707
+detail,HPD,OUTSIDE BUILDING,PORCH/BALCONY,2014-03,started,1318
+detail,HPD,OUTSIDE BUILDING,ROOF DOOR/HATCH,2014-03,started,1948
+detail,HPD,OUTSIDE BUILDING,ROOFING,2014-03,started,5881
+detail,HPD,OUTSIDE BUILDING,SKYLIGHT,2014-03,started,694
+type,HPD,PAINT - PLASTER,,2014-03,stopped,361227
+detail,HPD,PAINT - PLASTER,CEILING,2014-03,stopped,179994
+detail,HPD,PAINT - PLASTER,WALLS,2014-03,stopped,168456
+detail,HPD,PLUMBING,BOILER,2014-03,started,2465
+detail,HPD,PLUMBING,SHOWER-STALL,2014-03,stopped,8822
+detail,HPD,PLUMBING,SPRINKLER,2014-03,stopped,444
+detail,HPD,PLUMBING,STEAM PIPE/RISER,2014-03,started,19123
+detail,HPD,PLUMBING,WATER-LEAKS,2014-03,stopped,169555
+detail,HPD,PLUMBING,WATER-SUPPLY,2014-03,stopped,51721
+type,HPD,SAFETY,,2014-03,started,129547
+detail,HPD,SAFETY,CARBON MONOXIDE DETECTOR,2014-03,started,30101
+detail,HPD,SAFETY,FIRE ESCAPE,2014-03,started,27691
+detail,HPD,SAFETY,SMOKE DETECTOR,2014-03,started,37702
+detail,HPD,SAFETY,SPRINKLER,2014-03,started,3930
+detail,HPD,SAFETY,WINDOW GUARD BROKEN/MISSING,2014-03,started,29924
+type,HPD,UNSANITARY CONDITION,,2014-03,started,1180838
+detail,HPD,UNSANITARY CONDITION,GARBAGE/RECYCLING STORAGE,2014-03,started,189914
+detail,HPD,UNSANITARY CONDITION,MOLD,2014-03,started,350510
+detail,HPD,UNSANITARY CONDITION,PESTS,2014-03,started,607130
+detail,HPD,UNSANITARY CONDITION,SEWAGE,2014-03,started,33284
+type,HPD,WATER LEAK,,2014-03,started,457861
+detail,HPD,WATER LEAK,DAMP SPOT,2014-03,started,62220
+detail,HPD,WATER LEAK,HEAVY FLOW,2014-03,started,218051
+detail,HPD,WATER LEAK,SLOW LEAK,2014-03,started,177590
+type,DFTA,HEAP Assistance,,2014-04,stopped,1687
+detail,DFTA,HEAP Assistance,N/A,2014-04,stopped,1687
+detail,DHS,DHS Advantage - Tenant,Lease Already Expired,2014-04,stopped,2847
+detail,DOB,Forensic Engineering,Bowstring Truss Tracking Complaint,2014-04,started,241
+detail,DOHMH,Standing Water,Building Foundation,2014-04,started,615
+detail,DOHMH,Standing Water,Tires,2014-04,started,485
+detail,DHS,DHS Advantage - Tenant,Landlord Requesting Additonal Rent,2014-05,stopped,1271
+detail,DOF,DOF Property - Reduction Issue,DRIE Exemption,2014-05,started,4277
+detail,DOF,DOF Property - Reduction Issue,Personal DRIE Exemption,2014-05,stopped,12007
+detail,DOHMH,Smoking,Shisha,2014-05,started,110
+detail,DOHMH,Standing Water,Roof Gutters,2014-05,started,289
+detail,DOHMH,Unsanitary Animal Pvt Property,Cat,2014-05,started,7588
+detail,DOHMH,Unsanitary Animal Pvt Property,Dog,2014-05,started,16841
+detail,DOHMH,Unsanitary Animal Pvt Property,Other Animal,2014-05,started,3603
+detail,DOT,Street Condition,Dumpster - Construction Waste,2014-05,started,3728
+detail,DEP,Water System,LOW WATER PRESSURE - WLWP,2014-06,started,17846
+detail,DEP,Water System,NO WATER - WNW,2014-06,started,14602
+detail,DOHMH,Smoking,Flavored Tobacco,2014-06,started,166
+detail,DEP,Sewer,Street Cave-In / Depression (SG),2014-08,stopped,302
+detail,DEP,Water System,No Water (WNW),2014-09,started,29059
+type,DHS,DHS Advantage - Tenant,,2014-09,stopped,40930
+detail,DHS,DHS Advantage - Tenant,Other Issue,2014-09,stopped,23713
+type,DHS,DHS Advantage -Landlord/Broker,,2014-09,stopped,30695
+detail,DHS,DHS Advantage -Landlord/Broker,Other Issue,2014-09,stopped,5554
+detail,DEP,Water System,No Water/Low Pressure (WA5),2014-10,stopped,17380
+detail,TLC,For Hire Vehicle Complaint,Equipment Complaint,2014-10,started,843
+type,TLC,For Hire Vehicle Report,,2014-10,started,5489
+detail,TLC,For Hire Vehicle Report,Car Service Company Report,2014-10,started,1537
+detail,TLC,For Hire Vehicle Report,Driver Report,2014-10,started,1510
+type,TLC,Taxi Report,,2014-10,started,17021
+detail,TLC,Taxi Report,Driver Report,2014-10,started,10728
+detail,TLC,Taxi Report,Vehicle Report,2014-10,started,1038
+detail,DOB,Construction Safety Enforcement,Interior Demo Tracking Complaint,2014-12,started,134
+detail,HPD,HPD Literature Request,Housing Education Program Course Guide,2015-01,stopped,393
+detail,HPD,HPD Literature Request,HPD Guide to Programs and Services,2015-01,stopped,239
+detail,HPD,HPD Literature Request,The ABCs of Housing,2015-01,started,15221
+detail,HPD,HPD Literature Request,Housing Information Guide For Tenants and Owners Notice,2015-02,started,3143
+detail,HPD,HPD Literature Request,The ABCs of Housing - Chinese,2015-03,started,200
+detail,HPD,HPD Literature Request,The ABCs of Housing - Russian,2015-03,started,128
+detail,HPD,HPD Literature Request,The ABCs of Housing - Spanish,2015-03,started,2427
+detail,DEP,Sewer,Trench (SZZ1),2015-04,stopped,192
+detail,DPR,New Tree Request,For Whole Block,2015-04,stopped,1653
+detail,DEP,Noise,"Noise: Air Condition/Ventilation Equip, Commercial (NJ2)",2015-07,stopped,5157
+type,DHS,DHS Income Savings Requirement,,2015-09,stopped,154
+detail,DHS,DHS Income Savings Requirement,Disbursement Form Request,2015-09,stopped,154
+detail,DOB,Forensic Engineering,Woodside Settlement Project,2015-09,stopped,296
+detail,HPD,SAFETY,OUTLET COVER,2015-09,started,199
+type,DOF,Advocate-Personal Exemptions,,2015-10,started,752
+detail,DOF,Advocate-Personal Exemptions,Personal STAR Exemption,2015-10,started,141
+detail,DOHMH,Unsanitary Animal Pvt Property,Animal Odor,2015-10,stopped,4130
+detail,DOHMH,Unsanitary Animal Pvt Property,Animal Waste,2015-10,stopped,5660
+type,DOF,Advocate - Other,,2015-11,started,281
+detail,DOF,Advocate - Other,Property - Other Billing Issue,2015-11,started,280
+detail,DOF,Advocate-Personal Exemptions,Personal SCHE Exemption,2015-11,started,491
+type,DOF,Taxpayer Advocate Inquiry,,2015-11,started,351
+detail,DOF,Taxpayer Advocate Inquiry,Property - Other Billing Issue,2015-11,started,168
+detail,DSNY,Dirty Conditions,E3B Sidewalk Obstruction,2015-11,started,222
+detail,DSNY,Other Enforcement,E10 Obstruction (Street/Sidewalk),2015-11,stopped,13085
+detail,DSNY,Other Enforcement,E10 Street Obstruction,2015-11,started,5645
+detail,DOB,Construction,Initial - BPP,2015-12,stopped,846
+detail,DOB,Construction,Initial - CO,2015-12,stopped,5647
+detail,DOB,Construction,Initial - PA,2015-12,stopped,709
+detail,DOB,Construction,Re-Inspect - No Show,2015-12,stopped,1052
+detail,DOB,Construction,Re-Inspect - Rslve Objections,2015-12,stopped,3629
+detail,DOB,Construction,Re-Inspect - Unprepared,2015-12,stopped,969
+detail,DOF,DOF Property - Owner Issue,Billing Address Incorrect,2015-12,stopped,31612
+detail,DOF,DOF Property - Owner Issue,Billing Name Incorrect,2015-12,stopped,12042
+detail,DOF,DOF Property - Owner Issue,Property Address Incorrect,2015-12,stopped,1100
+type,DOF,DOF Property - Update Account,,2015-12,started,21605
+detail,DOF,DOF Property - Update Account,Billing Address Incorrect,2015-12,started,14549
+detail,DOF,DOF Property - Update Account,Billing Name Incorrect,2015-12,started,6475
+detail,DOF,DOF Property - Update Account,Property Address Incorrect,2015-12,started,581
+type,DOHMH,Day Care,,2015-12,started,12723
+detail,DOHMH,Day Care,Other,2015-12,started,2052
+detail,DOHMH,Day Care,Unlicensed Day Care,2015-12,started,451
+detail,DSNY,Literature Request,RECYCLING BLDG POSTER E/S,2015-12,stopped,7950
+type,DOF,Advocate-Prop Refunds/Credits,,2016-01,started,485
+detail,DOF,Advocate-Prop Refunds/Credits,Property Refunds and Credits,2016-01,started,485
+detail,DOT,Traffic Signal Condition,APS,2016-01,started,6456
+type,DOB,Sustainability Enforcement,,2016-02,started,6415
+detail,DOB,Sustainability Enforcement,Sustainability Enforcement Work Order,2016-02,started,6415
+type,DPR,Dead Tree,,2016-02,stopped,57498
+detail,DPR,Dead Tree,Dead/Dying Tree,2016-02,stopped,57498
+type,DPR,Dead/Dying Tree,,2016-02,started,112634
+detail,DPR,Dead/Dying Tree,Planted Less Than 2 Years Ago,2016-02,started,9511
+detail,DPR,Dead/Dying Tree,Planted More Than 2 Years Ago,2016-02,started,103123
+detail,DPR,Root/Sewer/Sidewalk Condition,Sidewalk Consultation,2016-02,stopped,7584
+detail,DSNY,Dirty Conditions,E3B Sidewalk Obstruction,2016-02,stopped,222
+detail,DSNY,Other Enforcement,E3B Sidewalk Obstruction,2016-02,started,12205
+detail,NYCEM,OEM Literature Request,Ready NY - Flooding,2016-02,stopped,271
+detail,DHS,Homeless Person Assistance,N/A,2016-03,started,103751
+detail,DHS,Homeless Person Assistance,No Status Call,2016-03,stopped,8729
+detail,DHS,Homeless Person Assistance,Status Call,2016-03,stopped,3963
+detail,DOB,Building Marshals office,Illegal Activity,2016-03,started,4109
+detail,DSNY,Literature Request,RECYCLING BUMPER STICKER,2016-03,stopped,1748
+detail,DSNY,Literature Request,COMMERICAL BOOKLET-SMALL VERSION,2016-04,stopped,344
+detail,DSNY,Literature Request,COMPOST GUIDE-LEAVE ON THE LAWN BROCHURE,2016-04,stopped,778
+type,DOB,Dept of Investigations,,2016-05,started,204
+detail,DOB,Dept of Investigations,Integrity Complaint Referral,2016-05,started,204
+type,DOF,DOF Property - City Rebate,,2016-05,stopped,1199
+detail,DOF,DOF Property - City Rebate,City Rebate,2016-05,stopped,1186
+type,DOHMH,Mosquitoes,,2016-05,started,5852
+detail,DOHMH,Mosquitoes,Large Number of Mosquitoes,2016-05,started,5852
+detail,DSNY,Literature Request,APARTMENT BLDG. RECYCLING INITIATIVE BROCH.,2016-05,stopped,3155
+detail,DSNY,Literature Request,MERCHANT CLEAN COMM. FLYER,2016-05,stopped,378
+detail,DSNY,Literature Request,"RECYCLE MORE,WASTELESS BOOKMARKS",2016-05,stopped,2767
+type,ACS,Forms,,2016-06,started,1219
+detail,ACS,Forms,Community Outreach,2016-06,started,277
+detail,ACS,Forms,Mandated Reporters,2016-06,started,254
+detail,ACS,Forms,Office of Preventive Technical Assistance/OPTA,2016-06,started,300
+detail,ACS,Forms,"Education Support, Policy, and Practice",2016-07,started,211
+detail,ACS,Forms,Media Inquiries,2016-07,started,118
+detail,DCA,DCA / DOH New License Application Request,Seasonal Food Cart Vendor Permit,2016-07,started,155
+detail,DEP,Industrial Waste,OTHER INDUSTRIAL WASTE PROBLEM (USE COMMENTS) FOR DEP INTERNAL USE ONLY (IZ),2016-07,started,255
+detail,DOB,Plumbing,Gas Utility Referral,2016-07,started,5256
+detail,DOF,DOF Property - Reduction Issue,DRIE Exemption,2016-07,stopped,4277
+type,DOF,DRIE,,2016-07,started,4023
+detail,DOF,DRIE,Application Renewal,2016-07,started,975
+detail,DOF,DRIE,Copy of Approval Order,2016-07,started,754
+detail,DOF,DRIE,Initial Application,2016-07,started,503
+detail,DOF,DRIE,Miscellaneous,2016-07,started,682
+detail,DOF,DRIE,Rent Discrepancy,2016-07,started,508
+detail,DOF,DRIE,TAC Report,2016-07,started,247
+detail,DOF,DRIE,Update Tenant Information,2016-07,started,252
+type,DOITT,LinkNYC,,2016-09,started,965
+detail,DOITT,LinkNYC,Damaged/Defective,2016-09,started,451
+detail,DOITT,LinkNYC,WiFi/Internet Not Working/Slow,2016-09,started,326
+detail,HPD,HPD Literature Request,Heat Bulletin,2016-09,stopped,6056
+type,DSNY,Electronics Waste,,2016-10,started,26491
+detail,DSNY,Electronics Waste,Recycling Electronics,2016-10,started,26471
+type,NYPD,Drug Activity,,2016-10,started,102170
+detail,NYPD,Drug Activity,Use Indoor,2016-10,started,17812
+detail,NYPD,Drug Activity,Use Outside,2016-10,started,84358
+detail,NYPD,Illegal Parking,Blocked Bike Lane,2016-10,started,158475
+detail,DSNY,Missed Collection (All Materials),1L Missed Recycling Leaves,2016-11,started,600
+detail,DSNY,Literature Request,DIGEST OF CODES,2016-12,stopped,6130
+detail,DSNY,Literature Request,DIGEST OF CODES/SPANISH,2016-12,stopped,167
+detail,DOB,Forensic Engineering,Sandy: Building Destroyed,2017-01,stopped,241
+detail,DEP,Air Quality,"Air: Smoke, Residential (AA1)",2017-02,stopped,3083
+type,DOHMH,Cooling Tower,,2017-04,started,314
+detail,DOHMH,Cooling Tower,Broken/Defective,2017-04,started,163
+type,DOHMH,Pet Shop,,2017-04,started,1291
+detail,DOHMH,Pet Shop,Dogs or Cats Not Sold,2017-04,started,443
+detail,DOHMH,Pet Shop,Dogs or Cats Sold,2017-04,started,848
+type,DSNY,Electronics Waste Appointment,,2017-04,started,87962
+detail,DSNY,Electronics Waste Appointment,Ewaste appointment,2017-04,started,87962
+type,3-1-1,City Vehicle Placard Complaint,,2017-05,stopped,2393
+detail,3-1-1,City Vehicle Placard Complaint,N/A,2017-05,stopped,2383
+detail,DOHMH,Cooling Tower,Unsanitary Condition,2017-05,started,151
+detail,NYPD,Illegal Parking,Parking Permit Improper Use,2017-05,started,113759
+type,DOB,Executive Inspections,,2017-06,started,1289
+detail,DOB,Executive Inspections,Enforcement Work Order (DOB),2017-06,started,1289
+type,DCAS,Comments,,2017-08,started,159
+type,DEP,ATF,,2017-08,stopped,248
+detail,DEP,ATF,,2017-08,stopped,248
+type,DSNY,Request Large Bulky Item Collection,,2017-08,started,1073753
+detail,DSNY,Request Large Bulky Item Collection,Request Large Bulky Item Collection,2017-08,started,1073753
+type,TAX,Question,,2017-08,started,430
+detail,TAX,Question,Other,2017-08,started,165
+detail,TAX,Question,Real Property Tax Assessment/Correction,2017-08,started,243
+detail,DCA,DCA / DOH New License Application Request,Cabaret License,2017-09,stopped,133
+type,DCAS,Question,,2017-09,started,1714
+detail,DOB,Plumbing,Plumbing Enforcement Work Order (DOB),2017-09,started,127
+detail,DCAS,Question,Administration,2017-10,started,612
+detail,DCAS,Question,Citywide Procurement,2017-10,started,102
+detail,DCAS,Question,Human Capital,2017-10,started,430
+detail,DOB,Borough Office,Restroom Non-Complaince With Local Law 79/16,2017-10,started,351
+detail,DOT,Broken Muni Meter,Bent/Loose,2017-10,stopped,363
+detail,DOT,Broken Muni Meter,Coin or Card Did Not Register,2017-10,stopped,49783
+detail,DOT,Broken Muni Meter,Credit Card Stuck in Meter,2017-10,stopped,7447
+detail,DOT,Broken Muni Meter,Graffiti,2017-10,stopped,795
+detail,DOT,Broken Muni Meter,Missing/Stump,2017-10,stopped,553
+detail,DOT,Broken Muni Meter,Parking Card Stuck in Meter,2017-10,stopped,1360
+detail,DOT,Broken Muni Meter,Timer Defect - Fast/Fail,2017-10,stopped,5950
+detail,DOT,Broken Parking Meter,Credit Card Stuck in Meter,2017-10,started,1740
+detail,DOT,Broken Parking Meter,No Receipt,2017-10,started,20075
+detail,DSNY,Literature Request,MAYOR'S ANTI-GRAFFITI PAINT PROGRAM APPLICAT,2017-10,stopped,599
+type,DEP,FCST,,2017-11,started,183
+detail,DEP,FCST,,2017-11,started,183
+type,DOT,Broken Muni Meter,,2017-11,stopped,172119
+detail,DOT,Broken Muni Meter,No Receipt,2017-11,stopped,72798
+detail,DOT,Broken Muni Meter,Out of Order,2017-11,stopped,33002
+detail,HRA,Benefit Card Replacement,Cash Assistance,2017-11,stopped,2595
+detail,NYCEM,OEM Literature Request,Hurricane Preparedness - Spanish,2017-11,stopped,199
+detail,DEP,Sewer,DAMAGE STRUCTURE/RAILING (SRGDM),2017-12,started,103
+detail,DEP,Sewer,RAIN GARDEN DEBRIS (SRGDBR),2017-12,started,670
+detail,DEP,Water System,NO WATER - WNW,2017-12,stopped,14602
+detail,DOB,Elevator,Elevator - Defective/Not Working,2017-12,stopped,69751
+detail,DOB,Elevator,Elevator - Multiple Devices On Property,2017-12,started,59413
+detail,DOB,Elevator,Elevator - Single Device On Property/No Alternate Service,2017-12,started,99044
+detail,DOB,Elevator,Elevator Not Inspected/Illegal/No Permit,2017-12,stopped,2593
+detail,DCAS,Question,FOIL Request - Request for Records,2018-01,started,149
+detail,DEP,Sewer,RAIN GARDEN FLOODING (SRGFLD),2018-01,started,153
+detail,DHS,Homeless Person Assistance,,2018-01,started,184300
+detail,HPD,HPD Literature Request,Notice of Housing Code Enforcement Issues,2018-01,started,161
+detail,DCA,DCA / DOH New License Application Request,Cigarette Retail Dealer License,2018-02,stopped,257
+type,DEP,FCST,,2018-02,stopped,183
+detail,DEP,FCST,,2018-02,stopped,183
+detail,DOB,Construction Safety Enforcement,Construction Safety Compliance Action,2018-02,started,1231
+detail,DOF,DOF Property - Payment Issue,Amount Owed Dispute,2018-02,started,1738
+detail,DOF,DOF Property - Payment Issue,Apply Payment or Credit,2018-02,started,1538
+detail,DOF,DOF Property - Payment Issue,Bill Received in Error,2018-02,started,755
+detail,DOF,DOF Property - Payment Issue,EFT or Online Payment Problem,2018-02,started,124
+detail,DOF,DOF Property - Payment Issue,Electronic Fund Transfer (EFT) Problem,2018-02,stopped,1748
+detail,DOF,DOF Property - Payment Issue,Incorrect Amount Paid,2018-02,stopped,408
+detail,DOF,DOF Property - Payment Issue,Misapplied Payment,2018-02,stopped,7425
+detail,DOF,DOF Property - Payment Issue,Other Agency Charge,2018-02,started,579
+detail,DOF,DOF Property - Payment Issue,Other Billing Issue,2018-02,stopped,16377
+detail,DOF,DOF Property - Payment Issue,Payment Misapplied,2018-02,started,225
+detail,DOF,DOF Property - Payment Issue,Payment Not Posted,2018-02,started,2448
+detail,DOF,DOF Property - Payment Issue,Property Refunds and Credits,2018-02,stopped,10957
+detail,DOF,DOF Property - Payment Issue,Refund/Credit Info or Status,2018-02,started,3941
+detail,DCA,DCA / DOH New License Application Request,Catering Establishment License,2018-03,stopped,133
+detail,DOITT,Public Payphone Complaint,Illegal Activity by Phone,2018-03,stopped,274
+detail,NYCEM,OEM Literature Request,Ready NY Beat the Heat - English,2018-03,stopped,135
+type,DFTA,Legal Services Provider Complaint,,2018-05,stopped,176
+detail,DFTA,Legal Services Provider Complaint,N/A,2018-05,stopped,176
+detail,NYCEM,OEM Literature Request,Summer Heat - English,2018-05,stopped,120
+detail,DCA,Consumer Complaint,Cell Phone Store,2018-06,started,134
+detail,DCA,Consumer Complaint,Retail Store,2018-06,started,20042
+type,DOHMH,Mobile Food Vendor,,2018-06,started,29999
+detail,DOHMH,Mobile Food Vendor,Equipment,2018-06,started,3597
+detail,DOHMH,Mobile Food Vendor,Food Source/Protection,2018-06,started,6020
+detail,DOHMH,Mobile Food Vendor,Food Temperature,2018-06,started,1809
+detail,DOHMH,Mobile Food Vendor,Food Worker Activity,2018-06,started,5441
+detail,DOHMH,Mobile Food Vendor,Garbage,2018-06,started,466
+detail,DOHMH,Mobile Food Vendor,Insects / Pests,2018-06,started,1660
+detail,DOHMH,Mobile Food Vendor,Permit/License/Certificate,2018-06,started,5984
+detail,DOHMH,Mobile Food Vendor,Placement,2018-06,started,1534
+detail,DOHMH,Mobile Food Vendor,Plumbing,2018-06,started,429
+detail,DOHMH,Mobile Food Vendor,Smoke/Odor,2018-06,started,2976
+type,HPD,General,,2018-06,started,1798
+detail,HPD,General,,2018-06,started,1163
+type,HPD,Safety,,2018-06,started,733
+detail,HPD,Safety,,2018-06,started,423
+type,HPD,Unsanitary Condition,,2018-06,started,6762
+detail,HPD,Unsanitary Condition,,2018-06,started,5493
+type,NYPD,Abandoned Vehicle,,2018-06,started,438041
+detail,NYPD,Abandoned Vehicle,With License Plate,2018-06,started,438041
+type,NYPD,Animal-Abuse,,2018-06,started,63874
+detail,NYPD,Animal-Abuse,Other (complaint details),2018-06,started,14986
+detail,TLC,For Hire Vehicle Complaint,Driver Complaint - Passenger,2018-06,started,18373
+detail,TLC,Taxi Complaint,Driver Complaint - Non Passenger,2018-06,started,16723
+detail,TLC,Taxi Complaint,Driver Complaint - Passenger,2018-06,started,40071
+detail,DOF,DOF Property - Payment Issue,EFT or Online Payment Problem,2018-07,stopped,124
+detail,DCA,Consumer Complaint,Other,2018-08,started,875
+detail,DSNY,Literature Request,SAFEGUARD YOUR HOME/HARMFUL PRODUCTS,2018-08,stopped,1628
+detail,NYCEM,OEM Literature Request,Hurricane Preparedness - Russian,2018-08,stopped,100
+detail,NYCEM,OEM Literature Request,Ready NY - Spanish - Full Size,2018-08,stopped,192
+detail,NYCEM,OEM Literature Request,Ready NY - Spanish - Pocket Size,2018-08,stopped,116
+detail,DEP,Water Conservation,Illegal Use Of Hose - Private Residence,2018-09,started,120
+detail,DOB,Investigations and Discipline (IAD),Complaince Inspection,2018-09,stopped,1130
+detail,HPD,HPD Literature Request,Certificate of No Harassment or Exemption - SRO,2018-09,stopped,129
+detail,NYCEM,OEM Literature Request,Ready NY - English - Full Size,2018-09,stopped,1708
+detail,NYCEM,OEM Literature Request,Ready NY - English - Pocket Size,2018-09,stopped,652
+detail,NYPD,Animal-Abuse,Tortured,2018-09,started,8925
+detail,DCA,Consumer Complaint,Bodega/Deli/Supermarket,2018-10,started,4103
+detail,DCA,Consumer Complaint,Debt Collection Agency,2018-10,started,148
+type,DOB,Special Operations,,2018-10,started,495
+detail,DOF,DOF Parking - Payment Issue,Card - Charged Twice,2018-10,stopped,2429
+detail,DOF,DOF Parking - Payment Issue,Card - No DOF Confirmation Number Issued,2018-10,stopped,6964
+detail,DSNY,Electronics Waste,Recycling Electronics,2018-10,stopped,26471
+detail,NYCEM,OEM Literature Request,Ready NY My Emergency Plan - Spanish,2018-10,stopped,157
+detail,DCA,Consumer Complaint,Car Dealer - Used,2018-11,started,983
+type,DOT,Parking Card,,2018-11,stopped,383
+detail,DOT,Parking Card,Not Received - Vending Machine,2018-11,stopped,383
+detail,DOB,General Construction/Plumbing,Accident - Construction/Plumbing,2018-12,stopped,652
+detail,DSNY,Literature Request,ADOPT-A-BASKET FLYER,2018-12,stopped,863
+detail,DCA,Consumer Complaint,Car Rental,2019-01,started,126
+detail,DCA,Consumer Complaint,Tow Truck Company,2019-01,started,894
+detail,DCA,DCA / DOH New License Application Request,Process Server Organization License,2019-01,stopped,149
+detail,DCA,DCA / DOH New License Application Request,Tow Truck Driver License,2019-01,stopped,195
+type,DSNY,Request Xmas Tree Collection,,2019-01,stopped,1986
+detail,DSNY,Request Xmas Tree Collection,C1 Request Xmas Trees Collection,2019-01,stopped,1986
+detail,NYPD,Animal-Abuse,No Shelter,2019-01,started,4800
+detail,DCA,Consumer Complaint,Car Wash,2019-02,started,329
+detail,DOB,Construction Safety Enforcement,CSC - Full Demo Tracking,2019-02,started,755
+detail,DOB,Construction Safety Enforcement,CSC - Monitoring Tracking,2019-02,started,2916
+detail,DOB,Construction Safety Enforcement,CSC - Scaffolding,2019-02,started,126
+detail,DOB,Construction Safety Enforcement,CSE - Sweep,2019-02,started,2674
+detail,DSNY,Literature Request,RESIDENT CLEAN COMM. FLYER,2019-02,stopped,1124
+detail,NYPD,Animal-Abuse,Neglected,2019-02,started,31425
+detail,DCA,Consumer Complaint,High Pressure to Take on Loan/Debt,2019-03,stopped,154
+detail,DCA,DCA / DOH New License Application Request,Licensed Home Improvement Contractor Bumper Sticker,2019-03,stopped,117
+detail,DCA,DCA / DOH New License Application Request,Locksmith License,2019-03,stopped,123
+detail,DCA,DCA / DOH New License Application Request,Non Retail Food Processing Establishment License,2019-03,stopped,139
+detail,DEP,Air Quality,"Air: Dust, Other (Use Comments) (AE5)",2019-03,started,1361
+detail,DEP,Water Conservation,Illegal Use Of Hose - Private Residence  (CCR),2019-03,stopped,296
+detail,DEP,Water System,Plate Missing/Moved-Exposing Hole (WF4),2019-03,stopped,125
+detail,DOB,Construction Safety Enforcement,Interior Demo Tracking Complaint,2019-03,stopped,134
+type,HPD,Plumbing,,2019-03,started,1536
+detail,DCA,Consumer Complaint,Layaway Terms Not Provided,2019-04,stopped,181
+detail,DCA,Consumer Complaint,Non-Disclosure of Fees,2019-04,stopped,233
+detail,DCA,Consumer Complaint,Required Signage Not Posted,2019-04,stopped,164
+detail,DCA,DCA / DOH New License Application Request,Animal Grooming License,2019-04,stopped,125
+detail,DCA,DCA / DOH New License Application Request,Full Term Tattoo License,2019-04,stopped,348
+detail,DCA,DCA / DOH New License Application Request,General Vendor Distributor License,2019-04,stopped,104
+detail,DCA,DCA / DOH New License Application Request,Individual Process Server License,2019-04,stopped,477
+detail,DCA,DCA / DOH New License Application Request,Newsstand License,2019-04,stopped,242
+type,DFTA,Transportation Provider Complaint,,2019-04,stopped,183
+detail,DFTA,Transportation Provider Complaint,N/A,2019-04,stopped,183
+detail,DOB,Construction Safety Enforcement,Best - DM Tracking Complaint,2019-04,stopped,1382
+detail,DOB,Construction Safety Enforcement,SST Tracking Complaint,2019-04,stopped,5749
+detail,DOB,Forensic Engineering,Bowstring Truss Tracking Complaint,2019-04,stopped,241
+detail,DOB,Forensic Engineering,Building Under Structural Monitoring,2019-04,stopped,335
+detail,DOF,DOF Parking - Payment Issue,Finance Business Center - Not Reflected,2019-04,stopped,556
+detail,DOF,DOF Parking - Payment Issue,Marshal - Not Reflected,2019-04,stopped,285
+detail,DOF,DOF Parking - Payment Issue,Settlement Reduction Not Shown,2019-04,stopped,2400
+detail,DSNY,Literature Request,COLLECTION BIN REPORT FORM,2019-04,stopped,1192
+detail,HPD,HPD Literature Request,Senior Citizen Home Assistance Program (SCHAP) Loan,2019-04,stopped,243
+detail,NYCEM,OEM Literature Request,Ready NY - Kids - Middle and High School Students,2019-04,stopped,190
+detail,DCA,Consumer Complaint,Car Not Available,2019-05,stopped,557
+detail,DCA,Consumer Complaint,Closed without Notice,2019-05,stopped,981
+detail,DCA,Consumer Complaint,Clothing Damage,2019-05,stopped,1040
+detail,DCA,Consumer Complaint,Contract Dispute,2019-05,stopped,7416
+detail,DCA,Consumer Complaint,Damaged/Defective Parts,2019-05,stopped,387
+detail,DCA,Consumer Complaint,Debt Not Owed,2019-05,stopped,1523
+detail,DCA,Consumer Complaint,Demand for Cash,2019-05,stopped,1173
+detail,DCA,Consumer Complaint,Dissatisfaction with Provider,2019-05,stopped,637
+detail,DCA,Consumer Complaint,Dry Cleaner,2019-05,started,212
+detail,DCA,Consumer Complaint,Electronics Store,2019-05,started,134
+detail,DCA,Consumer Complaint,Employment Agency,2019-05,started,253
+detail,DCA,Consumer Complaint,Furniture Store,2019-05,started,650
+detail,DCA,Consumer Complaint,Garage/Parking Lot,2019-05,started,906
+detail,DCA,Consumer Complaint,Gas Station,2019-05,started,338
+detail,DCA,Consumer Complaint,Gender Pricing,2019-05,stopped,249
+detail,DCA,Consumer Complaint,Harassment,2019-05,stopped,1847
+detail,DCA,Consumer Complaint,Home Improvement Contractor,2019-05,started,628
+detail,DCA,Consumer Complaint,Hotel,2019-05,started,205
+detail,DCA,Consumer Complaint,House/Property Damaged,2019-05,stopped,659
+detail,DCA,Consumer Complaint,ID Requirement Not Posted,2019-05,stopped,169
+detail,DCA,Consumer Complaint,Illegal/Unfair Booting,2019-05,stopped,222
+detail,DCA,Consumer Complaint,Improper Sale of Items,2019-05,stopped,224
+detail,DCA,Consumer Complaint,Labor violation,2019-05,stopped,324
+detail,DCA,Consumer Complaint,Laundry,2019-05,started,593
+detail,DCA,Consumer Complaint,Lost Property,2019-05,stopped,128
+detail,DCA,Consumer Complaint,Mail Order,2019-05,started,119
+detail,DCA,Consumer Complaint,Non-Delivery of Papers,2019-05,stopped,278
+detail,DCA,Consumer Complaint,Paid in Advance,2019-05,stopped,885
+detail,DCA,Consumer Complaint,Pedicab,2019-05,started,124
+detail,DCA,Consumer Complaint,Rates Not Posted,2019-05,stopped,502
+detail,DCA,Consumer Complaint,Restaurant,2019-05,started,455
+detail,DCA,Consumer Complaint,Returns Not Filed,2019-05,stopped,430
+detail,DCA,Consumer Complaint,Storage Warehouse,2019-05,started,134
+detail,DCA,Consumer Complaint,Tax Preparer,2019-05,started,148
+detail,DCA,Consumer Complaint,Travel Agency,2019-05,started,158
+detail,DCA,DCA / DOH New License Application Request,Barbershop License,2019-05,stopped,234
+detail,DCA,DCA / DOH New License Application Request,Employment Agency License,2019-05,stopped,175
+detail,DCA,DCA / DOH New License Application Request,Food Service Establishment License,2019-05,stopped,1621
+detail,DCA,DCA / DOH New License Application Request,Frozen Dessert Manufacturer License,2019-05,stopped,293
+detail,DCA,DCA / DOH New License Application Request,Full Term Mobile Food Vendor License,2019-05,stopped,5363
+detail,DCA,DCA / DOH New License Application Request,Garage or Parking Lot License,2019-05,stopped,108
+detail,DCA,DCA / DOH New License Application Request,Home Improvement Contractor License,2019-05,stopped,2908
+detail,DCA,DCA / DOH New License Application Request,Home Improvement Salesperson License,2019-05,stopped,410
+detail,DCA,DCA / DOH New License Application Request,Seasonal Food Cart Vendor Permit,2019-05,stopped,155
+detail,DCA,DCA / DOH New License Application Request,Secondhand Dealer Auto License,2019-05,stopped,365
+detail,DCA,DCA / DOH New License Application Request,Secondhand Dealer General License,2019-05,stopped,445
+detail,DCA,DCA / DOH New License Application Request,Sidewalk Cafe License,2019-05,stopped,169
+detail,DCA,DCA / DOH New License Application Request,Stoop Line Stand License,2019-05,stopped,246
+detail,DCA,DCA / DOH New License Application Request,Street Fair Vendor License,2019-05,stopped,1133
+detail,DCA,DCA / DOH New License Application Request,Temporary Food Service Establishment Permit,2019-05,stopped,624
+type,DFTA,Bereavement Support Group,,2019-05,stopped,282
+detail,DFTA,Bereavement Support Group,N/A,2019-05,stopped,282
+type,DFTA,Case Management Agency Complaint,,2019-05,stopped,254
+detail,DFTA,Case Management Agency Complaint,N/A,2019-05,stopped,254
+type,DFTA,Elder Abuse,,2019-05,stopped,6033
+detail,DFTA,Elder Abuse,N/A,2019-05,stopped,6033
+type,DFTA,Housing - Low Income Senior,,2019-05,stopped,51517
+detail,DFTA,Housing - Low Income Senior,N/A,2019-05,stopped,51517
+detail,DFTA,Housing Options,Nursing Home,2019-05,stopped,1684
+type,DFTA,Senior Center Complaint,,2019-05,stopped,3113
+detail,DFTA,Senior Center Complaint,N/A,2019-05,stopped,3113
+detail,DOB,Construction Safety Enforcement,Best - High-Rise Tracking Complaint,2019-05,stopped,4749
+detail,DOB,Construction Safety Enforcement,Excavation Tracking Complaint,2019-05,stopped,6747
+detail,DOF,DOF Parking - Request Copy,Image of Ticket,2019-05,stopped,3535
+type,DOF,DOF Property - Payment Issue,,2019-05,stopped,53716
+detail,DOF,DOF Property - Payment Issue,Amount Owed Dispute,2019-05,stopped,1738
+detail,DOF,DOF Property - Payment Issue,Apply Payment or Credit,2019-05,stopped,1538
+detail,DOF,DOF Property - Payment Issue,Bill Received in Error,2019-05,stopped,755
+detail,DOF,DOF Property - Payment Issue,Interest Dispute,2019-05,stopped,4622
+detail,DOF,DOF Property - Payment Issue,Other Agency Charge,2019-05,stopped,579
+detail,DOF,DOF Property - Payment Issue,Payment Misapplied,2019-05,stopped,225
+detail,DOF,DOF Property - Payment Issue,Payment Not Posted,2019-05,stopped,2448
+detail,DOF,DOF Property - Payment Issue,Refund/Credit Info or Status,2019-05,stopped,3941
+detail,DOF,DOF Property - Reduction Issue,Commercial 421B Exemption,2019-05,stopped,219
+detail,DOF,DOF Property - Reduction Issue,Condo or Co-op Abatement,2019-05,stopped,15434
+detail,DOF,DOF Property - Reduction Issue,Homestead,2019-05,stopped,186
+detail,DOF,DOF Property - Reduction Issue,Personal Clergy Exemption,2019-05,stopped,235
+detail,DOF,DOF Property - Reduction Issue,Personal Other Exemption,2019-05,stopped,2123
+detail,DOF,DOF Property - RPIE Issue,Status of Request to file Paper RPIE,2019-05,stopped,582
+detail,DOF,DOF Property - Update Account,Property Address Incorrect,2019-05,stopped,581
+type,DOF,DRIE,,2019-05,stopped,4023
+detail,DOF,DRIE,Application Renewal,2019-05,stopped,975
+detail,DOF,DRIE,Copy of Approval Order,2019-05,stopped,754
+detail,DOF,DRIE,Initial Application,2019-05,stopped,503
+detail,DOF,DRIE,Miscellaneous,2019-05,stopped,682
+detail,DOF,DRIE,Rent Discrepancy,2019-05,stopped,508
+detail,DOF,DRIE,TAC Report,2019-05,stopped,247
+detail,DOF,DRIE,Update Tenant Information,2019-05,stopped,252
+detail,DOF,SCRIE,Application Appeal,2019-05,stopped,553
+detail,DOF,SCRIE,Application Portability,2019-05,stopped,103
+detail,DOF,SCRIE,Initial Application,2019-05,stopped,4496
+detail,DOF,SCRIE,TAC Report,2019-05,stopped,2061
+detail,DPR,DPR Internal,Locker Break-in/Incident,2019-05,stopped,264
+detail,DSNY,Literature Request,DOG OWNER FLYER,2019-05,stopped,3411
+detail,DSNY,Literature Request,INDOOR COMPOSTING WITH A WORM BIN,2019-05,stopped,913
+detail,DSNY,Literature Request,RECYCLING CHINESE CKECKLIST,2019-05,stopped,3024
+type,HPD,Appliance,,2019-05,started,563
+detail,HPD,HPD Literature Request,Housing Information Guide For Tenants and Owners Notice,2019-05,stopped,3143
+detail,HPD,HPD Literature Request,New Lead Law Rights and Requirements,2019-05,stopped,250
+detail,HPD,HPD Literature Request,The ABCs of Housing - Chinese,2019-05,stopped,200
+detail,HPD,HPD Literature Request,The ABCs of Housing - Russian,2019-05,stopped,128
+detail,NYCEM,OEM Literature Request,Hurricane Preparedness - English,2019-05,stopped,1592
+detail,NYCEM,OEM Literature Request,Ready NY - Kids - Elementary School Students,2019-05,stopped,311
+detail,NYCEM,OEM Literature Request,Ready NY - Pets - English,2019-05,stopped,219
+detail,NYCEM,OEM Literature Request,Ready NY - Reference Card,2019-05,stopped,120
+detail,NYCEM,OEM Literature Request,Ready NY Guide - Pocket Sized - English,2019-05,stopped,526
+detail,TLC,For Hire Vehicle Complaint,Driver Complaint,2019-05,stopped,35638
+type,ACS,Forms,,2019-06,stopped,1219
+detail,ACS,Forms,Community Outreach,2019-06,stopped,277
+detail,ACS,Forms,"Education Support, Policy, and Practice",2019-06,stopped,211
+detail,ACS,Forms,Mandated Reporters,2019-06,stopped,254
+detail,ACS,Forms,Media Inquiries,2019-06,stopped,118
+detail,ACS,Forms,Office of Preventive Technical Assistance/OPTA,2019-06,stopped,300
+detail,DCA,Consumer Complaint,Billing Dispute,2019-06,stopped,4070
+detail,DCA,Consumer Complaint,Cars Parked on Sidewalk/Street,2019-06,stopped,3463
+detail,DCA,Consumer Complaint,Cigarette Sale to Minor,2019-06,stopped,3737
+detail,DCA,Consumer Complaint,Contact Sign Not Posted,2019-06,stopped,791
+detail,DCA,Consumer Complaint,Credit Card Limitations Not Posted,2019-06,stopped,706
+detail,DCA,Consumer Complaint,Damaged Vehicle,2019-06,stopped,5747
+detail,DCA,Consumer Complaint,Damaged/Defective Goods,2019-06,stopped,13188
+detail,DCA,Consumer Complaint,Door Open with Air Conditioning On,2019-06,stopped,2701
+detail,DCA,Consumer Complaint,Electronics Repair Store,2019-06,started,120
+detail,DCA,Consumer Complaint,Exchange/Refund/Return,2019-06,stopped,23140
+detail,DCA,Consumer Complaint,False Advertising,2019-06,stopped,14938
+detail,DCA,Consumer Complaint,Illegal Tow,2019-06,stopped,2952
+detail,DCA,Consumer Complaint,Installation/Work Quality,2019-06,stopped,2311
+detail,DCA,Consumer Complaint,Mandatory Tip,2019-06,stopped,774
+detail,DCA,Consumer Complaint,Non-Delivery Goods/Services,2019-06,stopped,18897
+detail,DCA,Consumer Complaint,Over Capacity,2019-06,stopped,1305
+detail,DCA,Consumer Complaint,Overcharge,2019-06,stopped,17641
+detail,DCA,Consumer Complaint,Price Not Posted,2019-06,stopped,1704
+detail,DCA,Consumer Complaint,Prohibited Item Sale to Minor,2019-06,stopped,504
+detail,DCA,Consumer Complaint,Receipt Incomplete/Not Given,2019-06,stopped,1794
+detail,DCA,Consumer Complaint,Rental Hall,2019-06,started,120
+detail,DCA,Consumer Complaint,Scale Inaccurate/Broken,2019-06,stopped,890
+detail,DCA,Consumer Complaint,Sidewalk Blocked,2019-06,stopped,7322
+detail,DCA,Consumer Complaint,Sidewalk Cafe,2019-06,started,2111
+detail,DCA,Consumer Complaint,Stoop Line,2019-06,started,470
+detail,DCA,Consumer Complaint,Unlicensed,2019-06,stopped,10902
+type,DCA,DCA / DOH New License Application Request,,2019-06,stopped,26243
+detail,DCA,DCA / DOH New License Application Request,Full Term Mobile Food Unit Permit,2019-06,stopped,1277
+detail,DCA,DCA / DOH New License Application Request,General Street Vendor License,2019-06,stopped,4282
+detail,DCA,DCA / DOH New License Application Request,Seasonal Mobile Food Vendor License,2019-06,stopped,2415
+detail,DCA,DCA / DOH New License Application Request,Sightseeing Guide License,2019-06,stopped,167
+type,DCAS,Comments,,2019-06,stopped,159
+type,DCAS,Question,,2019-06,stopped,1714
+detail,DCAS,Question,Administration,2019-06,stopped,612
+detail,DCAS,Question,Citywide Procurement,2019-06,stopped,102
+detail,DCAS,Question,FOIL Request - Request for Records,2019-06,stopped,149
+detail,DCAS,Question,Human Capital,2019-06,stopped,430
+type,DEP,FATF,,2019-06,stopped,517
+detail,DEP,FATF,,2019-06,stopped,517
+type,DFTA,Alzheimer's Care,,2019-06,stopped,2611
+detail,DFTA,Alzheimer's Care,N/A,2019-06,stopped,2611
+type,DFTA,Home Care Provider Complaint,,2019-06,stopped,257
+detail,DFTA,Home Care Provider Complaint,N/A,2019-06,stopped,257
+type,DFTA,Housing Options,,2019-06,stopped,18080
+detail,DFTA,Housing Options,Assisted Living,2019-06,stopped,5355
+detail,DFTA,Housing Options,Other Housing Options,2019-06,stopped,11041
+detail,DOB,BEST/Site Safety,Demolition Notification Received,2019-06,stopped,12652
+detail,DOB,Construction Safety Enforcement,Best - Low-Rise Tracking Complaint,2019-06,stopped,4760
+detail,DOB,Construction Safety Enforcement,Construction Safety Compliance Action,2019-06,stopped,1231
+detail,DOB,Construction Safety Enforcement,CSC - Full Demo Tracking,2019-06,stopped,755
+detail,DOB,Construction Safety Enforcement,CSC - Scaffolding,2019-06,stopped,126
+detail,DOB,Emergency Response Team (ERT),M.A.R.C.H. Program (Interagency),2019-06,stopped,2464
+detail,DOB,Miscellaneous Categories,FDNY Referral - Pilot,2019-06,stopped,1028
+detail,DOB,Plumbing,Gas Utility Referral,2019-06,stopped,5256
+detail,DOB,Plumbing,Plumbing Enforcement Work Order (DOB),2019-06,stopped,127
+type,DOF,Advocate - Other,,2019-06,stopped,281
+detail,DOF,Advocate - Other,Property - Other Billing Issue,2019-06,stopped,280
+type,DOF,Advocate-Personal Exemptions,,2019-06,stopped,752
+detail,DOF,Advocate-Personal Exemptions,Personal SCHE Exemption,2019-06,stopped,491
+detail,DOF,Advocate-Personal Exemptions,Personal STAR Exemption,2019-06,stopped,141
+type,DOF,Advocate-Prop Refunds/Credits,,2019-06,stopped,485
+detail,DOF,Advocate-Prop Refunds/Credits,Property Refunds and Credits,2019-06,stopped,485
+type,DOF,DOF Parking - DMV Clearance,,2019-06,stopped,1991
+detail,DOF,DOF Parking - DMV Clearance,Registration Clearance Request,2019-06,stopped,1991
+type,DOF,DOF Parking - Payment Issue,,2019-06,stopped,72499
+detail,DOF,DOF Parking - Payment Issue,Applied to Wrong Ticket,2019-06,stopped,3946
+detail,DOF,DOF Parking - Payment Issue,Card - DOF Confirmation Number Issued,2019-06,stopped,3819
+detail,DOF,DOF Parking - Payment Issue,Mailed - Not Reflected,2019-06,stopped,6926
+detail,DOF,DOF Parking - Payment Issue,Status of Payment Adjustment,2019-06,stopped,8773
+detail,DOF,DOF Parking - Payment Issue,Status of PV Refund,2019-06,stopped,7054
+detail,DOF,DOF Parking - Payment Issue,Waive Penalty for Late Payment,2019-06,stopped,29139
+type,DOF,DOF Parking - Request Copy,,2019-06,stopped,9481
+detail,DOF,DOF Parking - Request Copy,Decision and Order,2019-06,stopped,4556
+detail,DOF,DOF Parking - Request Copy,List of Outstanding Tickets,2019-06,stopped,1389
+type,DOF,DOF Parking - Request Status,,2019-06,stopped,10330
+detail,DOF,DOF Parking - Request Status,Status of Appeal,2019-06,stopped,1883
+detail,DOF,DOF Parking - Request Status,Status of Hearing,2019-06,stopped,8444
+type,DOF,DOF Parking - Tax Exemption,,2019-06,stopped,6953
+detail,DOF,DOF Parking - Tax Exemption,Tax Exemption,2019-06,stopped,6953
+type,DOF,DOF Property - Owner Issue,,2019-06,stopped,63830
+detail,DOF,DOF Property - Owner Issue,ACRIS Incorrect,2019-06,stopped,1577
+detail,DOF,DOF Property - Owner Issue,Condo Billing Issue,2019-06,stopped,3659
+detail,DOF,DOF Property - Owner Issue,Remove Mortgage,2019-06,stopped,13840
+type,DOF,DOF Property - Property Value,,2019-06,stopped,2010
+detail,DOF,DOF Property - Property Value,Property Value Dispute,2019-06,stopped,2010
+type,DOF,DOF Property - Reduction Issue,,2019-06,stopped,108501
+detail,DOF,DOF Property - Reduction Issue,Commercial 421A Exemption,2019-06,stopped,1431
+detail,DOF,DOF Property - Reduction Issue,Commercial CEP or CRP Exemption,2019-06,stopped,247
+detail,DOF,DOF Property - Reduction Issue,Commercial Green Roof or Solar Panel Exemption,2019-06,stopped,515
+detail,DOF,DOF Property - Reduction Issue,Commercial ICIP or ICAP Exemption,2019-06,stopped,1515
+detail,DOF,DOF Property - Reduction Issue,Commercial J51 Exemption,2019-06,stopped,684
+detail,DOF,DOF Property - Reduction Issue,Commercial Not For Profit Exemption,2019-06,stopped,5826
+detail,DOF,DOF Property - Reduction Issue,Commercial Other Exemption,2019-06,stopped,368
+detail,DOF,DOF Property - Reduction Issue,Commercial UDAAP Exemption,2019-06,stopped,173
+detail,DOF,DOF Property - Reduction Issue,Personal DHE Exemption,2019-06,stopped,4551
+detail,DOF,DOF Property - Reduction Issue,Personal SCHE Exemption,2019-06,stopped,26244
+detail,DOF,DOF Property - Reduction Issue,Personal STAR Exemption,2019-06,stopped,27165
+detail,DOF,DOF Property - Reduction Issue,Personal Veteran Exemption,2019-06,stopped,5158
+type,DOF,DOF Property - Request Copy,,2019-06,stopped,61184
+detail,DOF,DOF Property - Request Copy,Copy of Account Information,2019-06,stopped,18115
+detail,DOF,DOF Property - Request Copy,Copy of Notice of Property Value,2019-06,stopped,5033
+detail,DOF,DOF Property - Request Copy,Copy of Statement,2019-06,stopped,38036
+type,DOF,DOF Property - RPIE Issue,,2019-06,stopped,3517
+detail,DOF,DOF Property - RPIE Issue,Filing and Technical Issues,2019-06,stopped,2922
+type,DOF,DOF Property - Update Account,,2019-06,stopped,21605
+detail,DOF,DOF Property - Update Account,Billing Address Incorrect,2019-06,stopped,14549
+detail,DOF,DOF Property - Update Account,Billing Name Incorrect,2019-06,stopped,6475
+type,DOF,SCRIE,,2019-06,stopped,87622
+detail,DOF,SCRIE,Application Renewal,2019-06,stopped,10784
+detail,DOF,SCRIE,Copy of Approval Order,2019-06,stopped,5684
+detail,DOF,SCRIE,Miscellaneous,2019-06,stopped,6787
+detail,DOF,SCRIE,Rent Discrepancy,2019-06,stopped,5538
+detail,DOF,SCRIE,Update Tenant Information,2019-06,stopped,2329
+type,DOF,Taxpayer Advocate Inquiry,,2019-06,stopped,351
+detail,DOF,Taxpayer Advocate Inquiry,Property - Other Billing Issue,2019-06,stopped,168
+detail,DOHMH,Tattooing,Dirty/Inadequate Eqp/Facility,2019-06,started,461
+detail,DOHMH,Tattooing,Dirty/Inadequate Equip./Facility,2019-06,stopped,330
+type,DPR,DPR Internal,,2019-06,stopped,9293
+detail,DPR,DPR Internal,Aided/Injury,2019-06,stopped,7516
+detail,DPR,DPR Internal,Illegal Dumping,2019-06,stopped,150
+detail,DPR,DPR Internal,Lost/Missing Person,2019-06,stopped,228
+detail,DPR,DPR Internal,Property,2019-06,stopped,1110
+type,DSNY,Dirty Condition,,2019-06,started,288957
+detail,DSNY,Dirty Condition,Dog Waste,2019-06,started,13566
+detail,DSNY,Literature Request,GRAFFITI WAIVER,2019-06,stopped,649
+detail,DSNY,Literature Request,"LAWN LITTER LAW 1,2,3 FAMILY PROPERTY OWNER",2019-06,stopped,582
+detail,DSNY,Literature Request,LAWN LITTER LAW MULTIPLE DWELLING PROPERTY,2019-06,stopped,168
+detail,DSNY,Literature Request,PROF. FEE FOR SERVICE FLYER,2019-06,stopped,953
+detail,DSNY,Literature Request,RECYCLABLES THEFT TIP FORM,2019-06,stopped,276
+detail,DSNY,Literature Request,RECYCLING AREA DECAL,2019-06,stopped,8167
+type,DSNY,Missed Collection,,2019-06,started,251282
+detail,DSNY,Missed Collection,Recycling - Paper/Metal/Glass/Rigid Plastic,2019-06,started,30190
+detail,DSNY,Missed Collection,Trash,2019-06,started,98188
+detail,HPD,General,,2019-06,stopped,1163
+type,HPD,HPD Literature Request,,2019-06,stopped,52830
+detail,HPD,HPD Literature Request,Home Ownership Kit,2019-06,stopped,4653
+detail,HPD,HPD Literature Request,HomeFirst Down Payment Information,2019-06,stopped,1810
+detail,HPD,HPD Literature Request,Mitchell-Lama Housing List,2019-06,stopped,2896
+detail,HPD,HPD Literature Request,Notice of Housing Code Enforcement Issues,2019-06,stopped,161
+detail,HPD,HPD Literature Request,The ABCs of Housing,2019-06,stopped,15221
+detail,HPD,HPD Literature Request,The ABCs of Housing - Spanish,2019-06,stopped,2427
+detail,HPD,Safety,,2019-06,stopped,423
+detail,HPD,Unsanitary Condition,,2019-06,stopped,5493
+type,HRA,Benefit Card Replacement,,2019-06,stopped,113953
+detail,HRA,Benefit Card Replacement,Food Stamp,2019-06,stopped,37756
+detail,HRA,Benefit Card Replacement,Medicaid,2019-06,stopped,73602
+type,NYCEM,OEM Literature Request,,2019-06,stopped,8746
+detail,NYCEM,OEM Literature Request,Ready NY My Emergency Plan - English,2019-06,stopped,753
+type,NYPD,Animal Abuse,,2019-06,stopped,52178
+detail,NYPD,Animal Abuse,Chained,2019-06,stopped,3512
+detail,NYPD,Animal Abuse,In Car,2019-06,stopped,1381
+detail,NYPD,Animal Abuse,Neglected,2019-06,stopped,24968
+detail,NYPD,Animal Abuse,No Shelter,2019-06,stopped,4433
+detail,NYPD,Animal Abuse,Other (complaint details),2019-06,stopped,12725
+detail,NYPD,Animal Abuse,Tortured,2019-06,stopped,5159
+detail,NYPD,Animal-Abuse,Chained,2019-06,started,2844
+detail,NYPD,Animal-Abuse,In Car,2019-06,started,894
+type,NYPD,Derelict Vehicle,,2019-06,stopped,207814
+detail,NYPD,Derelict Vehicle,With License Plate,2019-06,stopped,207814
+type,TAX,Question,,2019-06,stopped,430
+detail,TAX,Question,Other,2019-06,stopped,165
+detail,TAX,Question,Real Property Tax Assessment/Correction,2019-06,stopped,243
+detail,TLC,For Hire Vehicle Complaint,Driver Complaint - Non Passenger,2019-06,started,99268
+detail,TLC,For Hire Vehicle Report,Driver Report,2019-06,stopped,1510
+detail,TLC,For Hire Vehicle Report,Driver Report - Non Passenger,2019-06,started,1536
+detail,TLC,For Hire Vehicle Report,Driver Report - Passenger,2019-06,started,897
+type,TLC,Green Taxi Complaint,,2019-06,started,2254
+detail,TLC,Green Taxi Complaint,Driver Complaint - Passenger,2019-06,started,1417
+type,TLC,Green Taxi Report,,2019-06,started,241
+detail,TLC,Green Taxi Report,Driver Report - Non Passenger,2019-06,started,101
+detail,TLC,Lost Property,Bag/Wallet,2019-06,started,21403
+detail,TLC,Lost Property,Book/Stationery,2019-06,started,309
+detail,TLC,Lost Property,Clothing/Glasses,2019-06,started,3705
+detail,TLC,Lost Property,Electronics/Phones,2019-06,started,15252
+detail,TLC,Lost Property,Jewelry,2019-06,started,583
+detail,TLC,Lost Property,Other,2019-06,started,7269
+detail,TLC,Lost Property,Sports Equipment,2019-06,started,127
+detail,TLC,Taxi Report,Driver Report,2019-06,stopped,10728
+detail,TLC,Taxi Report,Driver Report - Non Passenger,2019-06,started,1173
+detail,TLC,Taxi Report,Driver Report - Passenger,2019-06,started,4080
+type,DOT,DEP Street Condition,,2019-07,started,943
+detail,DOT,DEP Street Condition,Cave-in,2019-07,started,766
+detail,DSNY,Literature Request,ILLEGAL DUMPING AFFIDAVIT,2019-07,stopped,1348
+detail,DSNY,Literature Request,ILLEGAL DUMPING TIPS FORM,2019-07,stopped,1309
+type,HPD,Electric,,2019-07,started,290
+detail,TLC,For Hire Vehicle Complaint,Driver Report - Non Passenger,2019-07,started,571
+detail,TLC,Green Taxi Complaint,Driver Complaint - Non Passenger,2019-07,started,760
+detail,TLC,Green Taxi Report,Driver Report - Passenger,2019-07,started,122
+detail,DEP,Noise,Noise: Loud Music/Nighttime(Mark Date And Time) (NP1),2019-08,stopped,308
+type,DOB,Construction,,2019-09,stopped,28311
+detail,DOB,Construction,Initial - Construction,2019-09,stopped,15459
+detail,DSNY,Missed Collection,Bulky Recycling,2019-09,started,15069
+detail,DOB,Special Operations,Special Operations Compliance Inspection,2019-10,started,226
+detail,DSNY,Literature Request,BLUE RECYCLING DECAL,2019-10,stopped,87911
+detail,DSNY,Literature Request,GREEN MIXED PAPER DECALS,2019-10,stopped,83808
+detail,DSNY,Sanitation Condition,15N Needle/Syringe on Street/Sidewalk,2019-10,started,846
+type,DOHMH,Construction Lead Dust,,2019-11,started,7097
+detail,DOHMH,Construction Lead Dust,Coming into Apartment,2019-11,started,2062
+detail,DOHMH,Construction Lead Dust,Common Areas and Apartment,2019-11,started,2426
+detail,DOHMH,Construction Lead Dust,In Common Areas,2019-11,started,2609
+type,DOHMH,Peeling Paint,,2019-12,started,129
+detail,DOHMH,Peeling Paint,Peeling Paint Inside Home,2019-12,started,129
+detail,DOITT,Public Payphone Complaint,Lost Coin,2019-12,stopped,1574
+type,DSNY,Literature Request,,2019-12,stopped,311162
+detail,DSNY,Literature Request,BULK FLYER/SPECIAL WASTE,2019-12,stopped,3503
+detail,DSNY,Literature Request,LIT Literature Request,2019-12,stopped,44629
+detail,DSNY,Literature Request,"NYC ""COMPOST-URBAN GUIDE""GUIDE",2019-12,stopped,1337
+detail,DSNY,Literature Request,RECYCLING CHECKLIST FLYER E/S,2019-12,stopped,25780
+detail,DSNY,Literature Request,RECYCLING CHECKLIST REMOVABLE STICKER,2019-12,stopped,12401
+type,DSNY,Snow Removal,,2019-12,started,2804
+detail,DSNY,Snow Removal,Not Plowed,2019-12,started,2746
+type,DHS,Encampment,,2020-01,started,66348
+detail,DHS,Encampment,N/A,2020-01,started,66347
+detail,DSNY,Missed Collection (All Materials),1L Missed Recycling Leaves,2020-01,stopped,600
+type,NYPD,Encampment,,2020-01,started,171485
+detail,NYPD,Encampment,N/A,2020-01,started,171485
+type,NYPD,Homeless Street Condition,,2020-01,started,15582
+detail,NYPD,Homeless Street Condition,N/A,2020-01,started,15582
+type,DEP,Sewer Maintenance,,2020-02,started,17174
+detail,DEP,Sewer Maintenance,Catch Basin Sunken,2020-02,started,882
+type,DFTA,Home Delivered Meal Complaint,,2020-02,stopped,897
+detail,DFTA,Home Delivered Meal Complaint,N/A,2020-02,stopped,897
+type,DOT,Ferry Permit,,2020-02,stopped,427
+detail,DOT,Ferry Permit,Performance,2020-02,stopped,427
+type,DSNY,Electronics Waste,,2020-02,stopped,26491
+detail,DSNY,Missed Collection,Bulky Trash,2020-02,started,29664
+detail,DEP,Sewer Maintenance,Backup,2020-03,started,4968
+type,DOB,COVID-19 Non-essential Construction,,2020-03,started,7322
+detail,DOB,COVID-19 Non-essential Construction,Construction,2020-03,started,7322
+detail,DOT,Sidewalk Condition,Sidewalk CafÃ©,2020-03,stopped,109
+detail,DSNY,Missed Collection (All Materials),1RO Missed Recycling Organics,2020-03,stopped,8568
+detail,NYPD,Non-Emergency Police Matter,Social Distancing,2020-03,started,59998
+type,NYPD,Homeless Encampment,,2020-04,stopped,38208
+detail,NYPD,Homeless Encampment,N/A,2020-04,stopped,38208
+detail,NYPD,Non-Emergency Police Matter,Face Covering Violation,2020-04,started,11112
+detail,DEP,Water Maintenance,Fire Hydrant Running,2020-05,started,4801
+detail,DEP,Water Maintenance,Fire Hydrant Leaking,2020-06,started,2360
+type,OSE,NonCompliance with Phased Reopening,,2020-06,started,65966
+detail,OSE,NonCompliance with Phased Reopening,Business not allowed to be open,2020-06,started,4885
+detail,OSE,NonCompliance with Phased Reopening,Business not in compliance,2020-06,started,54502
+type,DCA,Consumer Complaint,,2020-07,stopped,196932
+detail,DCA,Consumer Complaint,Bodega/Deli/Supermarket,2020-07,stopped,4103
+detail,DCA,Consumer Complaint,Car Dealer - Used,2020-07,stopped,983
+detail,DCA,Consumer Complaint,Car Rental,2020-07,stopped,126
+detail,DCA,Consumer Complaint,Car Wash,2020-07,stopped,329
+detail,DCA,Consumer Complaint,Cell Phone Store,2020-07,stopped,134
+detail,DCA,Consumer Complaint,Debt Collection Agency,2020-07,stopped,148
+detail,DCA,Consumer Complaint,Dry Cleaner,2020-07,stopped,212
+detail,DCA,Consumer Complaint,Electronics Repair Store,2020-07,stopped,120
+detail,DCA,Consumer Complaint,Electronics Store,2020-07,stopped,134
+detail,DCA,Consumer Complaint,Employment Agency,2020-07,stopped,253
+detail,DCA,Consumer Complaint,Furniture Store,2020-07,stopped,650
+detail,DCA,Consumer Complaint,Garage/Parking Lot,2020-07,stopped,906
+detail,DCA,Consumer Complaint,Gas Station,2020-07,stopped,338
+detail,DCA,Consumer Complaint,Home Improvement Contractor,2020-07,stopped,628
+detail,DCA,Consumer Complaint,Hotel,2020-07,stopped,205
+detail,DCA,Consumer Complaint,Laundry,2020-07,stopped,593
+detail,DCA,Consumer Complaint,Mail Order,2020-07,stopped,119
+detail,DCA,Consumer Complaint,Other,2020-07,stopped,875
+detail,DCA,Consumer Complaint,Pedicab,2020-07,stopped,124
+detail,DCA,Consumer Complaint,Rental Hall,2020-07,stopped,120
+detail,DCA,Consumer Complaint,Restaurant,2020-07,stopped,455
+detail,DCA,Consumer Complaint,Retail Store,2020-07,stopped,20042
+detail,DCA,Consumer Complaint,Sidewalk Cafe,2020-07,stopped,2111
+detail,DCA,Consumer Complaint,Stoop Line,2020-07,stopped,470
+detail,DCA,Consumer Complaint,Storage Warehouse,2020-07,stopped,134
+detail,DCA,Consumer Complaint,Tax Preparer,2020-07,stopped,148
+detail,DCA,Consumer Complaint,Tow Truck Company,2020-07,stopped,894
+detail,DCA,Consumer Complaint,Travel Agency,2020-07,stopped,158
+detail,DOHMH,Day Care,Day Care Facility,2020-07,started,9544
+detail,DOHMH,Day Care,Summer Camp,2020-07,started,676
+type,DOT,Outdoor Dining,,2020-07,started,32994
+detail,DOT,Outdoor Dining,Barrier Condition,2020-07,started,3154
+detail,DOT,Outdoor Dining,Sidewalk Zone Blocked,2020-07,started,12665
+detail,DOT,Outdoor Dining,Site Setup Condition,2020-07,started,11507
+detail,DOT,Outdoor Dining,Street Zone Blocked,2020-07,started,2952
+detail,DOT,Outdoor Dining,Table Not in Compliance,2020-07,started,253
+detail,DOT,Traffic Signal Condition,Bike Signal,2020-07,started,1190
+detail,DPR,Violation of Park Rules,Social Distancing,2020-07,started,4164
+detail,NYPD,Non-Emergency Police Matter,Face Covering Violation,2020-07,stopped,11112
+detail,NYPD,Non-Emergency Police Matter,Social Distancing,2020-07,stopped,59998
+type,DCWP,Consumer Complaint,,2020-08,started,129353
+detail,DCWP,Consumer Complaint,Bodega/Deli/Supermarket,2020-08,started,3149
+detail,DCWP,Consumer Complaint,Car Dealer - Used,2020-08,started,2295
+detail,DCWP,Consumer Complaint,Car Rental,2020-08,started,972
+detail,DCWP,Consumer Complaint,Car Wash,2020-08,started,4689
+detail,DCWP,Consumer Complaint,Cell Phone Store,2020-08,started,1420
+detail,DCWP,Consumer Complaint,Debt Collection Agency,2020-08,started,649
+detail,DCWP,Consumer Complaint,Dry Cleaner,2020-08,started,925
+detail,DCWP,Consumer Complaint,Electronics Repair Store,2020-08,started,273
+detail,DCWP,Consumer Complaint,Electronics Store,2020-08,started,1936
+detail,DCWP,Consumer Complaint,Employment Agency,2020-08,started,820
+detail,DCWP,Consumer Complaint,For-profit College,2020-08,started,127
+detail,DCWP,Consumer Complaint,Funeral Home,2020-08,started,207
+detail,DCWP,Consumer Complaint,Furniture Store,2020-08,started,2298
+detail,DCWP,Consumer Complaint,Garage/Parking Lot,2020-08,started,2713
+detail,DCWP,Consumer Complaint,Gas Station,2020-08,started,1063
+detail,DCWP,Consumer Complaint,Home Improvement Contractor,2020-08,started,3778
+detail,DCWP,Consumer Complaint,Hotel,2020-08,started,573
+detail,DCWP,Consumer Complaint,Laundry,2020-08,started,1066
+detail,DCWP,Consumer Complaint,Locksmith,2020-08,started,363
+detail,DCWP,Consumer Complaint,Mail Order,2020-08,started,248
+detail,DCWP,Consumer Complaint,Newsstand,2020-08,started,206
+detail,DCWP,Consumer Complaint,Other,2020-08,started,2290
+detail,DCWP,Consumer Complaint,Pawn Broker,2020-08,started,100
+detail,DCWP,Consumer Complaint,Pedicab,2020-08,started,787
+detail,DCWP,Consumer Complaint,Rental Hall,2020-08,started,144
+detail,DCWP,Consumer Complaint,Restaurant,2020-08,started,5211
+detail,DCWP,Consumer Complaint,Retail Store,2020-08,started,13528
+detail,DCWP,Consumer Complaint,Scale Dealer/Repairer,2020-08,started,140
+detail,DCWP,Consumer Complaint,Scrap Metal Processor,2020-08,started,139
+detail,DCWP,Consumer Complaint,Secondhand Dealer,2020-08,started,270
+detail,DCWP,Consumer Complaint,Stoop Line,2020-08,started,1467
+detail,DCWP,Consumer Complaint,Storage Warehouse,2020-08,started,1024
+detail,DCWP,Consumer Complaint,Street Fair Vendor,2020-08,started,2535
+detail,DCWP,Consumer Complaint,Tax Preparer,2020-08,started,468
+detail,DCWP,Consumer Complaint,Ticket Broker,2020-08,started,110
+detail,DCWP,Consumer Complaint,Tour Company,2020-08,started,120
+detail,DCWP,Consumer Complaint,Tow Truck Company,2020-08,started,7664
+detail,DCWP,Consumer Complaint,Travel Agency,2020-08,started,422
+detail,DOT,Outdoor Dining,Table Not in Compliance,2020-08,stopped,253
+detail,DOT,Outdoor Dining,Unauthorized Restaurant,2020-08,started,1419
+detail,DCWP,Consumer Complaint,Booting Company,2020-09,started,606
+type,DOB,Real Time Enforcement,,2020-09,started,34257
+detail,DOB,Real Time Enforcement,Work Without A Permit - Occupied Multiple Dwelling,2020-09,started,34255
+detail,DSNY,Missed Collection,Trash and Bulky Trash,2020-09,started,6379
+detail,OSE,NonCompliance with Phased Reopening,Restaurant/Bar Not in Compliance,2020-09,started,6579
+detail,DCWP,Consumer Complaint,Home Heating Oil Company,2020-10,started,217
+detail,DCWP,Consumer Complaint,Process Server,2020-10,started,201
+detail,DEP,Sewer Maintenance,Curb Piece,2020-10,started,119
+detail,DEP,Water Maintenance,Fire Hydrant Valve Box,2020-10,started,103
+type,DOB,AHV Inspection Unit,,2020-10,started,901
+detail,DOB,AHV Inspection Unit,After Hours Work - With An AHV Permit,2020-10,started,901
+type,NYPD,Mass Gathering Complaint,,2020-10,started,764
+detail,NYPD,Mass Gathering Complaint,Mass Gathering,2020-10,started,764
+type,NYPD,NonCompliance with Phased Reopening,,2020-10,started,351
+detail,NYPD,NonCompliance with Phased Reopening,Business not in compliance,2020-10,started,351
+type,OSE,Mass Gathering Complaint,,2020-10,started,2888
+detail,OSE,Mass Gathering Complaint,Mass Gathering,2020-10,started,2888
+type,OSE,Private or Charter School Reopening,,2020-10,started,2101
+detail,OSE,Private or Charter School Reopening,N/A,2020-10,started,2101
+detail,DOB,Building Marshals office,Illegal Activity,2020-11,stopped,4109
+detail,DPR,Overgrown Tree/Branches,Hitting Phone/Cable Lines,2020-11,started,8097
+detail,DPR,Overgrown Tree/Branches,Hitting Power Lines,2020-11,started,15951
+detail,DPR,Overgrown Tree/Branches,Hitting Power/Phone Lines,2020-11,stopped,36374
+type,DPR,Uprooted Stump,,2020-11,started,2741
+detail,DPR,Uprooted Stump,Remove Stump,2020-11,started,2741
+type,DPR,Wood Pile Remaining,,2020-11,started,5097
+detail,DPR,Wood Pile Remaining,Remove Debris,2020-11,started,5097
+detail,DCWP,Consumer Complaint,Mobile Food Vendor,2021-01,started,8267
+detail,DCWP,Consumer Complaint,Vendor,2021-01,started,7650
+detail,DEP,Water Maintenance,Fire Hydrant Running Full,2021-01,started,3275
+detail,DOB,Boilers,Boiler - Fumes/Smoke/Carbon Monoxide,2021-01,stopped,320
+detail,DOITT,Public Payphone Complaint,No Dial Tone,2021-01,stopped,478
+detail,DPR,Maintenance or Facility,Recreation Center,2021-01,started,2823
+detail,DSNY,Missed Collection (All Materials),1C Uncollected Xmas Trees,2021-01,stopped,3000
+type,NYPD,Vending,,2021-01,stopped,46600
+detail,NYPD,Vending,In Prohibited Area,2021-01,stopped,24967
+detail,NYPD,Vending,Unlicensed,2021-01,stopped,21633
+detail,DEP,Sewer,Plate Noisy/Sunken/Raised (SB5),2021-02,stopped,875
+detail,DHS,Homeless Person Assistance,N/A,2021-02,stopped,103751
+detail,DSNY,Snow,15I Street Condition Ice-Non Storm,2021-02,stopped,4711
+type,DSNY,Snow Removal,,2021-02,stopped,2804
+detail,DSNY,Snow Removal,Not Plowed,2021-02,stopped,2746
+detail,DEP,Industrial Waste,Grease,2021-03,started,104
+detail,DEP,Sewer,Plate Missing/Moved-Exposing Hole (SB4),2021-03,stopped,646
+detail,DEP,Sewer Maintenance,Odor,2021-03,started,737
+detail,DEP,Water Maintenance,Fire Hydrant Defective,2021-03,started,1106
+detail,DEP,Water Maintenance,Fire Hydrant Leaning/Missing,2021-03,started,699
+detail,DHS,Homeless Person Assistance,Non-Chronic,2021-03,started,46064
+detail,DOHMH,Indoor Air Quality,Human Feces,2021-03,started,1122
+detail,DOHMH,Indoor Air Quality,Sewage Odor,2021-03,started,7702
+detail,DOHMH,Indoor Sewage,Sewage Odor,2021-03,stopped,9219
+type,DSNY,Snow,,2021-03,stopped,88108
+detail,DSNY,Snow,15S Re-Plow/Spread/Ice-Snow Cond.,2021-03,stopped,28950
+detail,DSNY,Snow,E9 Snow / Icy Sidewalk,2021-03,stopped,53440
+type,NYPD,Homeless Street Condition,,2021-03,stopped,15582
+detail,NYPD,Homeless Street Condition,N/A,2021-03,stopped,15582
+type,NYPD,NonCompliance with Phased Reopening,,2021-03,stopped,351
+detail,NYPD,NonCompliance with Phased Reopening,Business not in compliance,2021-03,stopped,351
+detail,OSE,NonCompliance with Phased Reopening,Business not allowed to be open,2021-03,stopped,4885
+detail,DHS,Homeless Person Assistance,Chronic,2021-04,started,16979
+detail,DOHMH,Mold,Loft Building,2021-04,started,220
+detail,DCWP,Consumer Complaint,Other Store (Non-Food),2021-06,started,6892
+detail,DCWP,Consumer Complaint,Stoop Line Stand,2021-06,started,3231
+detail,DSNY,Missed Collection,Recycling - Paper,2021-06,started,23473
+type,DSNY,Sweeping/Missed-Inadequate,,2021-06,stopped,5913
+detail,DSNY,Sweeping/Missed-Inadequate,3 Sweeping/Missed-Inadequate,2021-06,stopped,5913
+detail,OSE,NonCompliance with Phased Reopening,Restaurant/Bar Not in Compliance,2021-06,stopped,6579
+type,OSE,NonCompliance with Phased Reopening,,2021-07,stopped,65966
+detail,OSE,NonCompliance with Phased Reopening,Business not in compliance,2021-07,stopped,54502
+detail,DCWP,Consumer Complaint,Gas Station Convenience Store,2021-08,started,368
+detail,DCWP,Consumer Complaint,General Vendor,2021-08,started,217
+type,DOHMH,Vaccine Mandate Non-Compliance,,2021-08,started,7399
+detail,DOHMH,Vaccine Mandate Non-Compliance,Customer Proof of Vaccination Not Checked,2021-08,started,6008
+detail,DOHMH,Vaccine Mandate Non-Compliance,Employee Proof of Vaccination Not Checked,2021-08,started,1068
+detail,DOHMH,Vaccine Mandate Non-Compliance,Vaccine Rules Not Posted,2021-08,started,323
+type,DOT,E-Scooter,,2021-08,started,2307
+detail,DOT,E-Scooter,Improperly Parked or Abandoned,2021-08,started,2204
+detail,DSNY,Other Enforcement,ECR Commercial Routing Sticker,2021-08,stopped,2037
+detail,DEP,Sewer Maintenance,Catch Basin Clogged,2021-09,started,5001
+detail,DEP,Sewer Maintenance,Manhole Cover Missing,2021-09,started,526
+detail,DEP,Water Maintenance,No Water,2021-09,started,1025
+detail,DOITT,Public Payphone Complaint,Phone Blocking Sidewalk,2021-09,stopped,337
+type,DSNY,Abandoned Bike,,2021-09,started,10779
+detail,DSNY,Abandoned Bike,Chained to Public Property,2021-09,started,10779
+detail,DSNY,Adopt-A-Basket,10A Adopt-A-Basket,2021-09,stopped,582
+type,DSNY,Collection Truck Noise,,2021-09,stopped,2264
+detail,DSNY,Collection Truck Noise,21 Collection Truck Noise,2021-09,stopped,2264
+type,DSNY,Commercial Disposal Complaint,,2021-09,started,12108
+detail,DSNY,Commercial Disposal Complaint,No Private Carter,2021-09,started,2315
+detail,DSNY,Commercial Disposal Complaint,Private Carter Decal Not Posted,2021-09,started,2336
+detail,DSNY,Commercial Disposal Complaint,Trash Not Separated from Recycling,2021-09,started,217
+detail,DSNY,Commercial Disposal Complaint,Waste Left in Front of Residence,2021-09,started,2731
+type,DSNY,Dead Animal,,2021-09,started,53704
+detail,DSNY,Dead Animal,Bird,2021-09,started,4076
+detail,DSNY,Dead Animal,Cat,2021-09,started,21216
+detail,DSNY,Dead Animal,Deer,2021-09,started,780
+detail,DSNY,Dead Animal,Dog,2021-09,started,2526
+detail,DSNY,Dead Animal,Opossum,2021-09,started,4348
+detail,DSNY,Dead Animal,Other,2021-09,started,3638
+detail,DSNY,Dead Animal,Raccoon,2021-09,started,6837
+detail,DSNY,Dead Animal,Rat or Mouse,2021-09,started,6604
+detail,DSNY,Dead Animal,Squirrel,2021-09,started,3679
+type,DSNY,Derelict Bicycle,,2021-09,stopped,16306
+detail,DSNY,Derelict Bicycle,14B Derelict Bicycle,2021-09,stopped,16306
+detail,DSNY,Dirty Condition,Broken Glass,2021-09,started,5620
+detail,DSNY,Dirty Condition,Debris from Car Accident,2021-09,started,2220
+detail,DSNY,Dirty Condition,Dirt or Gravel,2021-09,started,5682
+detail,DSNY,Dirty Condition,Syringes,2021-09,started,3933
+detail,DSNY,Dirty Condition,Trash,2021-09,started,257935
+type,DSNY,Dirty Conditions,,2021-09,stopped,417001
+detail,DSNY,Dirty Conditions,E1 Improper Disposal,2021-09,stopped,40939
+detail,DSNY,Dirty Conditions,E11 Litter Surveillance,2021-09,stopped,11867
+detail,DSNY,Dirty Conditions,E12 Illegal Dumping Surveillance,2021-09,stopped,31681
+detail,DSNY,Dirty Conditions,E13 Throw-Out,2021-09,stopped,2469
+detail,DSNY,Dirty Conditions,E15 Illegal Postering,2021-09,stopped,59334
+detail,DSNY,Dirty Conditions,E1A Litter Basket / Improper Use,2021-09,stopped,3827
+detail,DSNY,Dirty Conditions,E2 Receptacle Violation,2021-09,stopped,14230
+detail,DSNY,Dirty Conditions,E3 Dirty Sidewalk,2021-09,stopped,127967
+detail,DSNY,Dirty Conditions,E3A Dirty Area/Alleyway,2021-09,stopped,69278
+detail,DSNY,Dirty Conditions,"E4 18"" Law",2021-09,stopped,8657
+detail,DSNY,Dirty Conditions,E5 Loose Rubbish,2021-09,stopped,17298
+detail,DSNY,Dirty Conditions,E7 Private Carter Spillage,2021-09,stopped,360
+detail,DSNY,Dirty Conditions,E8 Canine Violation,2021-09,stopped,28872
+type,DSNY,Dumpster Complaint,,2021-09,started,9781
+detail,DSNY,Dumpster Complaint,Blocking Sidewalk or Street,2021-09,started,4103
+detail,DSNY,Dumpster Complaint,Overflowing,2021-09,started,2186
+detail,DSNY,Dumpster Complaint,Uncovered,2021-09,started,352
+type,DSNY,Illegal Dumping,,2021-09,started,183452
+detail,DSNY,Illegal Dumping,Chronic Dumping,2021-09,started,25641
+detail,DSNY,Illegal Dumping,Removal Request,2021-09,started,157809
+type,DSNY,Illegal Posting,,2021-09,started,22071
+detail,DSNY,Illegal Posting,Flyer or Handbill,2021-09,started,1144
+detail,DSNY,Illegal Posting,Poster or Sign,2021-09,started,18773
+detail,DSNY,Illegal Posting,Sticker or Decal,2021-09,started,2154
+type,DSNY,Institution Disposal Complaint,,2021-09,started,278
+detail,DSNY,Institution Disposal Complaint,Storage Area Not Provided,2021-09,started,183
+type,DSNY,Litter Basket / Request,,2021-09,stopped,31650
+detail,DSNY,Litter Basket / Request,10 Litter Basket / Request,2021-09,stopped,31650
+type,DSNY,Litter Basket Complaint,,2021-09,started,7639
+detail,DSNY,Litter Basket Complaint,Misuse,2021-09,started,1117
+detail,DSNY,Litter Basket Complaint,Overflowing,2021-09,started,6522
+type,DSNY,Litter Basket Request,,2021-09,started,19101
+detail,DSNY,Litter Basket Request,New Basket,2021-09,started,10129
+type,DSNY,Lot Condition,,2021-09,started,9443
+detail,DSNY,Lot Condition,Appliances,2021-09,started,207
+detail,DSNY,Lot Condition,Construction Debris,2021-09,started,950
+detail,DSNY,Lot Condition,Trash,2021-09,started,8286
+detail,DSNY,Missed Collection,Recycling - Metal/Glass/Rigid Plastic,2021-09,started,16881
+type,DSNY,Missed Collection (All Materials),,2021-09,stopped,344423
+detail,DSNY,Missed Collection (All Materials),1 Missed Collection,2021-09,stopped,146170
+detail,DSNY,Missed Collection (All Materials),1R Missed Recycling-All Materials,2021-09,stopped,52966
+detail,DSNY,Missed Collection (All Materials),1RB Missed Recycling - M/G/Pl,2021-09,stopped,23902
+detail,DSNY,Missed Collection (All Materials),1RG Missed Recycling Paper,2021-09,stopped,29527
+detail,DSNY,Missed Collection (All Materials),2 Bulk-Missed Collection,2021-09,stopped,56251
+detail,DSNY,Missed Collection (All Materials),2R Bulk-Missed Recy Collection,2021-09,stopped,23439
+type,DSNY,Obstruction,,2021-09,started,91556
+detail,DSNY,Obstruction,Donation Collection Bin,2021-09,started,191
+detail,DSNY,Obstruction,Merchandise,2021-09,started,9213
+detail,DSNY,Obstruction,Sidewalk Display,2021-09,started,976
+detail,DSNY,Obstruction,Sign,2021-09,started,3963
+detail,DSNY,Obstruction,Trash or Recycling,2021-09,started,26233
+detail,DSNY,Obstruction,Weeds or Grass,2021-09,started,17595
+type,DSNY,Other Enforcement,,2021-09,stopped,74083
+detail,DSNY,Other Enforcement,E10 Street Obstruction,2021-09,stopped,5645
+detail,DSNY,Other Enforcement,E14 ASP/Restricted Parking,2021-09,stopped,6203
+detail,DSNY,Other Enforcement,E2A Storage Of Receptacles,2021-09,stopped,26223
+detail,DSNY,Other Enforcement,E30 Transfer Station,2021-09,stopped,447
+detail,DSNY,Other Enforcement,E3B Sidewalk Obstruction,2021-09,stopped,12205
+detail,DSNY,Other Enforcement,E6 Commercial Waste Disposal,2021-09,stopped,8143
+type,DSNY,Overflowing Litter Baskets,,2021-09,stopped,16629
+detail,DSNY,Overflowing Litter Baskets,6 Overflowing Litter Baskets,2021-09,stopped,16629
+type,DSNY,Overflowing Recycling Baskets,,2021-09,stopped,196
+detail,DSNY,Overflowing Recycling Baskets,6R Overflowing Recycling Baskets,2021-09,stopped,196
+type,DSNY,Recycling Enforcement,,2021-09,stopped,9314
+detail,DSNY,Recycling Enforcement,ER1 Resident Recyc. (Owner/Manager,2021-09,stopped,5784
+detail,DSNY,Recycling Enforcement,ER2 Resident Recyc. (Tenant),2021-09,stopped,1689
+detail,DSNY,Recycling Enforcement,ER4 City Agency (Inst. Recycling),2021-09,stopped,154
+detail,DSNY,Recycling Enforcement,ER5 Comm. Recyc. (Bldg Mgmt),2021-09,stopped,790
+detail,DSNY,Recycling Enforcement,ER6 Comm. Recyc. (Comm. Tenant),2021-09,stopped,891
+type,DSNY,Residential Disposal Complaint,,2021-09,started,64087
+detail,DSNY,Residential Disposal Complaint,Containers Left Out After Collection,2021-09,started,991
+detail,DSNY,Residential Disposal Complaint,Mattress or Box Spring Uncovered,2021-09,started,2357
+detail,DSNY,Residential Disposal Complaint,Refrigerator or Freezer Door Attached,2021-09,started,647
+detail,DSNY,Residential Disposal Complaint,Storage Area Not Provided,2021-09,started,2776
+detail,DSNY,Residential Disposal Complaint,Trash Not Separated from Recycling,2021-09,started,2761
+detail,DSNY,Residential Disposal Complaint,Trash or Recycling Not Secure,2021-09,started,23280
+detail,DSNY,Residential Disposal Complaint,Waste Left in Front of Other Residence,2021-09,started,9276
+detail,DSNY,Residential Disposal Complaint,Waste Set Out Too Early or Too Late,2021-09,started,13002
+type,DSNY,Sanitation Condition,,2021-09,stopped,383019
+detail,DSNY,Sanitation Condition,12 Dead Animals,2021-09,stopped,101872
+detail,DSNY,Sanitation Condition,15 Street Cond/Dump-Out/Drop-Off,2021-09,stopped,257587
+detail,DSNY,Sanitation Condition,15N Needle/Syringe on Street/Sidewalk,2021-09,stopped,846
+detail,DSNY,Sanitation Condition,15R Street Cond/Ref.W Door,2021-09,stopped,1281
+detail,DSNY,Sanitation Condition,22 Weeds,2021-09,stopped,21266
+type,DSNY,Sanitation Worker or Vehicle Complaint,,2021-09,started,15871
+detail,DSNY,Sanitation Worker or Vehicle Complaint,Idling or Blocking Traffic,2021-09,started,744
+detail,DSNY,Sanitation Worker or Vehicle Complaint,Inappropriate Behavior,2021-09,started,5793
+detail,DSNY,Sanitation Worker or Vehicle Complaint,Noise,2021-09,started,2597
+detail,DSNY,Sanitation Worker or Vehicle Complaint,Spilled Garbage,2021-09,started,5472
+detail,DSNY,Sanitation Worker or Vehicle Complaint,Unsafe Driving,2021-09,started,1265
+type,DSNY,Storm,,2021-09,started,3005
+type,DSNY,Storm,,2021-09,stopped,3005
+detail,DSNY,Storm,2S Bulk-Storm Related,2021-09,started,3005
+detail,DSNY,Storm,2S Bulk-Storm Related,2021-09,stopped,3005
+type,DSNY,Street Sweeping Complaint,,2021-09,started,41824
+detail,DSNY,Street Sweeping Complaint,Inadequate Sweeping,2021-09,started,25901
+detail,DSNY,Street Sweeping Complaint,Street Not Swept,2021-09,started,15923
+type,DSNY,Sweeping/Inadequate,,2021-09,stopped,2627
+detail,DSNY,Sweeping/Inadequate,3B Sweeping/Inadequate,2021-09,stopped,2627
+type,DSNY,Sweeping/Missed,,2021-09,stopped,9531
+detail,DSNY,Sweeping/Missed,3A Sweeping/Missed,2021-09,stopped,9531
+type,DSNY,Vacant Lot,,2021-09,stopped,25452
+detail,DSNY,Vacant Lot,8 Request to Clean Vacant Lot,2021-09,stopped,25452
+type,DSNY,Incorrect Data,,2021-10,started,388
+detail,DSNY,Incorrect Data,Collection Days,2021-10,started,388
+type,DSNY,Recycling Basket Complaint,,2021-10,started,461
+detail,DSNY,Recycling Basket Complaint,Overflowing,2021-10,started,351
+detail,DSNY,Residential Disposal Complaint,Recycling Posters Not Posted,2021-10,started,156
+type,DSNY,Snow or Ice,,2021-10,started,83261
+detail,DSNY,Snow or Ice,Roadway,2021-10,started,17356
+type,DOB,Miscellaneous Categories,,2021-11,stopped,15614
+detail,DOB,Miscellaneous Categories,Inspection Work Order (DOB),2021-11,stopped,14586
+detail,DOITT,Public Payphone Complaint,Damaged Telephone,2021-11,stopped,2927
+detail,DSNY,Snow or Ice,Sidewalk,2021-11,started,47700
+detail,NYPD,Illegal Parking,Blocked Crosswalk,2021-11,started,149601
+detail,DOB,Elevator,Elevator - Dangerous Condition/Shaft Open/Unguarded,2021-12,stopped,2110
+type,DOB,Forensic Engineering,,2021-12,stopped,1167
+type,DOHMH,Face Covering Violation,,2021-12,started,1799
+detail,DOHMH,Face Covering Violation,Mandate Not Enforced,2021-12,started,1799
+type,DOHMH,Private School Vaccine Mandate Non-Compliance,,2021-12,started,219
+detail,DOHMH,Private School Vaccine Mandate Non-Compliance,Staff Not Vaccinated,2021-12,started,219
+type,DOITT,LinkNYC,,2021-12,stopped,965
+detail,DOITT,LinkNYC,Damaged/Defective,2021-12,stopped,451
+detail,DOITT,LinkNYC,WiFi/Internet Not Working/Slow,2021-12,stopped,326
+type,DOITT,Public Payphone Complaint,,2021-12,stopped,6468
+detail,DOITT,Public Payphone Complaint,Graffiti/Litter on Phone,2021-12,stopped,878
+detail,DSNY,Litter Basket Request,Replacement Basket,2021-12,started,8972
+detail,DSNY,Obstruction,Cone,2021-12,started,33368
+detail,DSNY,Recycling Basket Complaint,Misuse,2021-12,started,110
+type,DSNY,Seasonal Collection,,2021-12,started,790
+detail,DSNY,Seasonal Collection,Leaves,2021-12,started,111
+type,OSE,Mass Gathering Complaint,,2021-12,stopped,2888
+detail,OSE,Mass Gathering Complaint,Mass Gathering,2021-12,stopped,2888
+detail,DEP,Air Quality,Air: Odor/Fumes,2022-01,started,108
+type,DFTA,Home Delivered Meal - Missed Delivery,,2022-01,stopped,3799
+detail,DFTA,Home Delivered Meal - Missed Delivery,N/A,2022-01,stopped,3799
+detail,DSNY,Seasonal Collection,Christmas Tree,2022-01,started,679
+detail,DSNY,Snow or Ice,Bike Lane,2022-01,started,184
+detail,DSNY,Snow or Ice,Pedestrian Feature,2022-01,started,2272
+type,OTI,LinkNYC,,2022-01,started,920
+detail,OTI,LinkNYC,Damaged/Defective,2022-01,started,424
+detail,OTI,LinkNYC,WiFi/Internet Not Working/Slow,2022-01,started,212
+detail,DEP,Noise,Noise,2022-02,started,120
+detail,DOHMH,Vaccine Mandate Non-Compliance,Vaccine Rules Not Posted,2022-02,stopped,323
+type,NYPD,Mass Gathering Complaint,,2022-02,stopped,764
+detail,NYPD,Mass Gathering Complaint,Mass Gathering,2022-02,stopped,764
+type,DOB,COVID-19 Non-essential Construction,,2022-03,stopped,7322
+detail,DOB,COVID-19 Non-essential Construction,Construction,2022-03,stopped,7322
+type,DOB,Facades,,2022-03,stopped,2162
+detail,DOB,Facades,Facade (LL11/98)- Unsafe Notification,2022-03,stopped,2162
+detail,DOHMH,Vaccine Mandate Non-Compliance,Customer Proof of Vaccination Not Checked,2022-03,stopped,6008
+detail,DSNY,Missed Collection,Compost,2022-03,started,31438
+type,OSE,Private or Charter School Reopening,,2022-03,stopped,2101
+detail,OSE,Private or Charter School Reopening,N/A,2022-03,stopped,2101
+detail,OTI,LinkNYC,Touchscreen/Button Not Working,2022-03,started,106
+detail,DEP,Sewer,DAMAGE STRUCTURE/RAILING (SRGDM),2022-04,stopped,103
+detail,DEP,Water Maintenance,Water in Basement,2022-04,started,496
+detail,DOB,Electrical,Con Edison Referral,2022-04,stopped,457
+detail,DCWP,Consumer Complaint,Laundromat,2022-05,started,1569
+type,DOHMH,Building Drinking Water Tank,,2022-05,started,282
+detail,DOT,Traffic Signal Condition,Ver Mesage Sign RTPI,2022-05,started,616
+detail,OTI,LinkNYC,Graffiti/Dirty Condition,2022-05,started,117
+detail,DCWP,Consumer Complaint,"Bodega, Deli, or Convenience Store",2022-06,started,5077
+detail,DEP,Air Quality,Air: Odor/Fumes,2022-06,stopped,108
+detail,DEP,Noise,Noise,2022-06,stopped,120
+detail,DEP,Sewer,RAIN GARDEN DEBRIS (GIRGD),2022-06,started,1440
+detail,DEP,Sewer,RAIN GARDEN DEBRIS (SRGDBR),2022-06,stopped,670
+detail,DEP,Sewer,RAIN GARDEN PLANTING (GIRGP),2022-06,started,469
+detail,DEP,Sewer,RAIN GARDEN STRUCTURE (GIRGS),2022-06,started,343
+detail,DEP,Water Conservation,Illegal Use Of Hose - Private Residence,2022-06,stopped,120
+detail,DEP,Water Conservation,Illegal Use Of Hose - Private Residence (CCR),2022-06,started,176
+detail,DOHMH,Building Drinking Water Tank,Unsanitary Condition,2022-06,started,252
+detail,DEP,Industrial Waste,Waterway-Oil/Gasoline (IHB),2022-07,stopped,150
+detail,NYPD,Illegal Parking,Paper License Plates,2022-07,started,43157
+detail,TLC,For Hire Vehicle Complaint,Insurance Information Requested,2022-07,stopped,861
+detail,DOT,Bike Rack Condition,Chained Bike,2022-08,stopped,231
+detail,TLC,Taxi Complaint,Insurance Information Requested,2022-08,stopped,4652
+type,DOHMH,Vaccine Mandate Non-Compliance,,2022-09,stopped,7399
+detail,DOHMH,Vaccine Mandate Non-Compliance,Employee Proof of Vaccination Not Checked,2022-09,stopped,1068
+type,DSNY,Request Large Bulky Item Collection,,2022-09,stopped,1073753
+detail,DSNY,Request Large Bulky Item Collection,Request Large Bulky Item Collection,2022-09,stopped,1073753
+detail,DEP,Sewer,Manhole Cover Broken/Making Noise (SB),2022-10,stopped,19803
+detail,DEP,Water Maintenance,Low Pressure,2022-11,started,411
+detail,DSNY,Residential Disposal Complaint,Waste Not Separated,2022-11,started,5113
+detail,DEP,Industrial Waste,Natural Gas In Sewer/Catch Basin (IFB),2022-12,stopped,1289
+detail,DCWP,Consumer Complaint,Electronics or Appliance Repair,2023-01,started,266
+type,DOHMH,Private School Vaccine Mandate Non-Compliance,,2023-01,stopped,219
+detail,DOHMH,Private School Vaccine Mandate Non-Compliance,Staff Not Vaccinated,2023-01,stopped,219
+detail,DCWP,Consumer Complaint,Rental Hall,2023-02,stopped,144
+detail,DEP,Sewer,Sewer Break (SBR),2023-02,stopped,1052
+detail,DEP,Water System,Defective Street Cut (WZZ1),2023-02,stopped,3555
+detail,DEP,Sewer,Manhole Sunken/Damaged/Raised (SB1),2023-03,stopped,3470
+type,DSNY,Vendor Enforcement,,2023-03,started,90409
+detail,DSNY,Vendor Enforcement,Food Vendor,2023-03,started,60679
+detail,DSNY,Vendor Enforcement,Non-Food Vendor,2023-03,started,29730
+detail,DCWP,Consumer Complaint,Garage or Parking Lot,2023-04,started,3489
+detail,DCWP,Consumer Complaint,Used Car Dealer,2023-04,started,2106
+detail,DEP,Industrial Waste,OTHER INDUSTRIAL WASTE PROBLEM (USE COMMENTS) FOR DEP INTERNAL USE ONLY (IZ),2023-04,stopped,255
+detail,DEP,Sewer,Other Sewer Problem (Use Comments) (SZZ),2023-04,stopped,3870
+detail,DEP,Water System,Other Water Problem (Use Comments) (WZZ),2023-04,stopped,16462
+detail,DCWP,Consumer Complaint,"Barber Shop, Beauty Salon, or Nail Salon",2023-05,started,1129
+detail,DCWP,Consumer Complaint,Bodega/Deli/Supermarket,2023-05,stopped,3149
+detail,DCWP,Consumer Complaint,Car Dealer - Used,2023-05,stopped,2295
+detail,DCWP,Consumer Complaint,"Clothing, Shoe, or Accessories Store",2023-05,started,1309
+detail,DCWP,Consumer Complaint,Construction Labor Provider,2023-05,started,259
+detail,DCWP,Consumer Complaint,Dealer in Products for the Disabled,2023-05,started,212
+detail,DCWP,Consumer Complaint,Department Store or Megastore,2023-05,started,641
+detail,DCWP,Consumer Complaint,Drug Store or Pharmacy,2023-05,started,1394
+detail,DCWP,Consumer Complaint,E-Cigarette Sales,2023-05,started,1168
+detail,DCWP,Consumer Complaint,Electronics Repair Store,2023-05,stopped,273
+detail,DCWP,Consumer Complaint,For-profit College,2023-05,stopped,127
+detail,DCWP,Consumer Complaint,Garage/Parking Lot,2023-05,stopped,2713
+detail,DCWP,Consumer Complaint,Gas Station,2023-05,stopped,1063
+detail,DCWP,Consumer Complaint,Gas Station Pumps,2023-05,started,801
+detail,DCWP,Consumer Complaint,Home Appliance Store,2023-05,started,343
+detail,DCWP,Consumer Complaint,Hotel,2023-05,stopped,573
+detail,DCWP,Consumer Complaint,Hotel or Motel,2023-05,started,1516
+detail,DCWP,Consumer Complaint,Jewelry Store,2023-05,started,240
+detail,DCWP,Consumer Complaint,Laundry,2023-05,stopped,1066
+detail,DCWP,Consumer Complaint,Mail Order,2023-05,stopped,248
+detail,DCWP,Consumer Complaint,Moving Company,2023-05,started,186
+detail,DCWP,Consumer Complaint,Online or Mail Order,2023-05,started,289
+detail,DCWP,Consumer Complaint,Other,2023-05,stopped,2290
+detail,DCWP,Consumer Complaint,Pawn Broker,2023-05,stopped,100
+detail,DCWP,Consumer Complaint,Pawnbroker,2023-05,started,182
+detail,DCWP,Consumer Complaint,Residential Rental Agency,2023-05,started,396
+detail,DCWP,Consumer Complaint,Retail Store,2023-05,stopped,13528
+detail,DCWP,Consumer Complaint,Scale Dealer/Repairer,2023-05,stopped,140
+detail,DCWP,Consumer Complaint,Secondhand Dealer,2023-05,stopped,270
+detail,DCWP,Consumer Complaint,Shipping Company,2023-05,started,425
+detail,DCWP,Consumer Complaint,Stoop Line,2023-05,stopped,1467
+detail,DCWP,Consumer Complaint,Supermarket or Grocery Store,2023-05,started,4061
+detail,DCWP,Consumer Complaint,Tax Preparation Services,2023-05,started,242
+detail,DCWP,Consumer Complaint,Tax Preparer,2023-05,stopped,468
+detail,DCWP,Consumer Complaint,Third-Party Food Delivery Service,2023-05,started,430
+detail,DCWP,Consumer Complaint,Ticket Broker,2023-05,stopped,110
+detail,DCWP,Consumer Complaint,Ticket Seller,2023-05,started,287
+detail,DCWP,Consumer Complaint,Tobacco Sales,2023-05,started,3543
+detail,DCWP,Consumer Complaint,Tour Bus,2023-05,started,112
+detail,DCWP,Consumer Complaint,Tour Company,2023-05,stopped,120
+detail,DCWP,Consumer Complaint,Tour Guide,2023-05,started,214
+detail,DCWP,Consumer Complaint,Used Goods Dealer,2023-05,started,398
+detail,DCWP,Consumer Complaint,Vendor,2023-05,stopped,7650
+detail,DEP,Water Maintenance,Leak,2023-05,started,3041
+detail,DOB,Special Projects Inspection Team (SPIT),Contrary To LL 58/87(Handicapped Access),2023-05,stopped,2381
+detail,DCWP,Consumer Complaint,"Gift, Novelty, or Souvenir Store",2023-06,started,214
+detail,DCWP,Consumer Complaint,Hardware Store,2023-06,started,189
+detail,DCWP,Consumer Complaint,"Smoking, Cigar, or Vape Store",2023-06,started,435
+detail,DEP,Noise,Construction,2023-06,started,8709
+detail,DOB,Construction Safety Enforcement,CSE - Sweep,2023-06,stopped,2674
+type,DOHMH,Bottled Water,,2023-06,stopped,193
+type,DOHMH,Face Covering Violation,,2023-06,stopped,1799
+detail,DOHMH,Face Covering Violation,Mandate Not Enforced,2023-06,stopped,1799
+detail,TLC,Taxi Complaint,Driver Complaint,2023-06,stopped,149397
+detail,NYPD,Illegal Parking,License Plate Obscured,2023-07,started,43118
+detail,DEP,Water Maintenance,Water Main Break,2023-08,started,1640
+type,DOB,Quality of Life,,2023-08,stopped,1495
+detail,DOB,Quality of Life,Illegal Conversion No Access Follow - UP,2023-08,stopped,1495
+detail,HPD,Appliance,Electric/Gas Range,2023-08,started,307
+detail,HPD,Appliance,Refrigerator,2023-08,started,252
+type,HPD,Door/Window,,2023-08,started,1258
+detail,HPD,Door/Window,Door,2023-08,started,573
+detail,HPD,Door/Window,Window Frame,2023-08,started,482
+detail,HPD,Electric,Power Outage,2023-08,started,200
+detail,HPD,General,Cooking Gas,2023-08,started,118
+type,HPD,Heat/Hot Water,,2023-08,started,1814
+detail,HPD,Heat/Hot Water,Entire Building,2023-08,started,1254
+type,HPD,Paint/Plaster,,2023-08,started,2187
+detail,HPD,Paint/Plaster,Wall,2023-08,started,852
+detail,HPD,Plumbing,Basin/Sink,2023-08,started,450
+detail,HPD,Plumbing,Toilet,2023-08,started,235
+detail,HPD,Unsanitary Condition,Mold,2023-08,started,1257
+type,HPD,Water Leak,,2023-08,started,3077
+detail,HPD,Water Leak,Slow Leak,2023-08,started,992
+detail,DEP,Sewer Maintenance,Flooding on Street,2023-09,started,2907
+detail,DEP,Water System,Request To Open A Hydrant (WC4),2023-09,stopped,733
+type,DOB,Water Drainage,,2023-09,started,136
+detail,DOB,Water Drainage,Drain/Pipe Clogged,2023-09,started,136
+detail,DSNY,Commercial Disposal Complaint,Waste Disposal,2023-09,started,4509
+detail,HPD,Door/Window,Door Frame,2023-09,started,116
+type,HPD,Flooring/Stairs,,2023-09,started,695
+detail,HPD,Flooring/Stairs,Floor,2023-09,started,694
+detail,HPD,General,Bell/Buzzer/Intercom,2023-09,started,210
+detail,HPD,General,Cabinet,2023-09,started,228
+detail,HPD,Heat/Hot Water,Apartment Only,2023-09,started,559
+detail,HPD,Paint/Plaster,Ceiling,2023-09,started,1224
+detail,HPD,Plumbing,Bathtub/Shower,2023-09,started,334
+detail,HPD,Plumbing,Water Supply,2023-09,started,418
+detail,HPD,Water Leak,Damp Spot,2023-09,started,299
+detail,HPD,Water Leak,Heavy Flow,2023-09,started,1786
+type,DOB,Water Drainage,,2023-10,stopped,136
+detail,DOB,Water Drainage,Drain/Pipe Clogged,2023-10,stopped,136
+type,DSNY,Electronics Waste Appointment,,2023-10,stopped,87962
+detail,DSNY,Electronics Waste Appointment,Ewaste appointment,2023-10,stopped,87962
+detail,DSNY,Snow or Ice,Snow Tracking,2023-10,started,15749
+type,HPD,Appliance,,2023-10,stopped,563
+detail,HPD,Appliance,Electric/Gas Range,2023-10,stopped,307
+detail,HPD,Appliance,Refrigerator,2023-10,stopped,252
+type,HPD,Door/Window,,2023-10,stopped,1258
+detail,HPD,Door/Window,Door,2023-10,stopped,573
+detail,HPD,Door/Window,Door Frame,2023-10,stopped,116
+detail,HPD,Door/Window,Window Frame,2023-10,stopped,482
+type,HPD,Electric,,2023-10,stopped,290
+detail,HPD,Electric,Power Outage,2023-10,stopped,200
+type,HPD,Flooring/Stairs,,2023-10,stopped,695
+detail,HPD,Flooring/Stairs,Floor,2023-10,stopped,694
+type,HPD,General,,2023-10,stopped,1798
+detail,HPD,General,Bell/Buzzer/Intercom,2023-10,stopped,210
+detail,HPD,General,Cabinet,2023-10,stopped,228
+detail,HPD,General,Cooking Gas,2023-10,stopped,118
+type,HPD,Heat/Hot Water,,2023-10,stopped,1814
+detail,HPD,Heat/Hot Water,Apartment Only,2023-10,stopped,559
+detail,HPD,Heat/Hot Water,Entire Building,2023-10,stopped,1254
+type,HPD,Paint/Plaster,,2023-10,stopped,2187
+detail,HPD,Paint/Plaster,Ceiling,2023-10,stopped,1224
+detail,HPD,Paint/Plaster,Wall,2023-10,stopped,852
+type,HPD,Plumbing,,2023-10,stopped,1536
+detail,HPD,Plumbing,Basin/Sink,2023-10,stopped,450
+detail,HPD,Plumbing,Bathtub/Shower,2023-10,stopped,334
+detail,HPD,Plumbing,Toilet,2023-10,stopped,235
+detail,HPD,Plumbing,Water Supply,2023-10,stopped,418
+type,HPD,Unsanitary Condition,,2023-10,stopped,6762
+detail,HPD,Unsanitary Condition,Mold,2023-10,stopped,1257
+type,HPD,Water Leak,,2023-10,stopped,3077
+detail,HPD,Water Leak,Damp Spot,2023-10,stopped,299
+detail,HPD,Water Leak,Heavy Flow,2023-10,stopped,1786
+detail,HPD,Water Leak,Slow Leak,2023-10,stopped,992
+detail,DEP,Water System,Remove Hydrant Locking Device (WC6),2023-11,stopped,465
+type,DOHMH,Smoking or Vaping,,2023-12,started,17151
+detail,DOHMH,Smoking or Vaping,Allowed in Smoke Free Area,2023-12,started,16890
+detail,DSNY,Seasonal Collection,Leaves,2023-12,stopped,111
+type,DSNY,Seasonal Collection,,2024-01,stopped,790
+detail,DSNY,Seasonal Collection,Christmas Tree,2024-01,stopped,679
+detail,DEP,Water System,Hydrant Locking Device Request (Use Comments) (WC5),2024-02,stopped,10174
+detail,DOHMH,Mobile Food Vendor,Garbage,2024-02,stopped,466
+detail,DOHMH,Mobile Food Vendor,Placement,2024-02,stopped,1534
+type,DOB,Sustainability Enforcement,,2024-04,stopped,6415
+detail,DOB,Sustainability Enforcement,Sustainability Enforcement Work Order,2024-04,stopped,6415
+detail,DSNY,Commercial Disposal Complaint,No Private Carter,2024-04,stopped,2315
+detail,DSNY,Commercial Disposal Complaint,Private Carter Decal Not Posted,2024-04,stopped,2336
+detail,DSNY,Commercial Disposal Complaint,Trash Not Separated from Recycling,2024-04,stopped,217
+detail,DSNY,Dumpster Complaint,Overflowing,2024-04,stopped,2186
+detail,DSNY,Dumpster Complaint,Overflowing dumpster,2024-04,started,2626
+detail,DSNY,Dumpster Complaint,Small uncovered dumpster,2024-04,started,514
+detail,DSNY,Dumpster Complaint,Uncovered,2024-04,stopped,352
+type,DOB,Executive Inspections,,2024-06,stopped,1289
+detail,DOB,Executive Inspections,Enforcement Work Order (DOB),2024-06,stopped,1289
+detail,DOHMH,Smoking,Flavored Tobacco,2024-06,stopped,166
+detail,DOHMH,Smoking,Smoking Violation,2024-06,stopped,35088
+detail,DOT,Highway Condition,Litter,2024-06,stopped,8995
+type,DSNY,Highway Condition,,2024-06,started,1916
+detail,DSNY,Highway Condition,Litter,2024-06,started,1916
+detail,DOHMH,Indoor Air Quality,Unsafe Mold Cleanup,2024-07,started,488
+type,DOT,Bench,,2024-07,started,302
+detail,DOT,Bench,Damaged/Bent/Loose/Leaning,2024-07,started,226
+type,DOT,Bike Rack,,2024-07,started,1468
+detail,DOT,Bike Rack,Damaged/Bent/Loose/Leaning,2024-07,started,535
+detail,DOT,Bike Rack,Missing,2024-07,started,123
+type,DOT,Bike Rack Condition,,2024-07,stopped,2165
+detail,DOT,Bike Rack Condition,Bike Rack Repair,2024-07,stopped,1934
+detail,DEP,Air Quality,"Air: Smoke, Other (Use Comments) (AA5)",2024-08,stopped,768
+detail,DEP,Noise,Noise: Vehicle (NR2),2024-08,stopped,143
+type,DOB,Stalled Sites,,2024-08,stopped,759
+detail,DOB,Stalled Sites,Stalled Construction Site,2024-08,stopped,759
+detail,DOHMH,Smoking,Shisha,2024-08,stopped,110
+detail,DOT,Street Light Condition,Fire Alarm Lamp Out,2024-08,stopped,245
+detail,DEP,Noise,Jackhammer,2024-09,started,901
+detail,DOB,Investigations and Discipline (IAD),Electrical - Unlicensed/Illegal/Improper Work In Progress,2024-10,stopped,2805
+type,DSNY,Adopt-A-Basket,,2024-10,stopped,3401
+detail,DSNY,Adopt-A-Basket,Adopt-A-Basket,2024-10,stopped,2819
+detail,DEP,Water Maintenance,Dirty Water,2024-11,started,3503
+type,DOHMH,Smoking,,2024-11,stopped,35426
+detail,DOT,Bike Rack,Abandoned Bike,2024-11,started,800
+detail,DEP,Noise,Dog,2024-12,started,2866
+detail,DOB,Elevator,Accident - Elevator,2024-12,stopped,424
+type,DOHMH,Peeling Paint,,2024-12,stopped,129
+detail,DOHMH,Peeling Paint,Peeling Paint Inside Home,2024-12,stopped,129
+detail,DOHMH,Smoking or Vaping,Sign Inadequate,2024-12,started,192
+type,DOHMH,Tobacco or Non-Tobacco Sale,,2024-12,started,268
+detail,DOHMH,Tobacco or Non-Tobacco Sale,Banned Tobacco Flavors Sold,2024-12,started,112
+detail,DOHMH,Tobacco or Non-Tobacco Sale,Original Labels or Packaging Not Kept,2024-12,started,124
+detail,DOB,Borough Office,Construction Enforcement Work Order (DOB),2025-03,stopped,7766
+detail,DOT,Traffic Signal Condition,LED Lense,2025-03,stopped,31437
+detail,DSNY,Residential Disposal Complaint,Trash Not Separated from Recycling,2025-03,stopped,2761
+detail,DSNY,Residential Disposal Complaint,Bin Not Used,2025-04,started,3659
+detail,DHS,Homeless Person Assistance,,2025-05,stopped,184300
+detail,DOHMH,Pet Shop,Dogs or Cats Not Sold,2025-05,stopped,443
+detail,DOT,Bus Stop Shelter Placement,Relocation of Bus Stop Shelter,2025-05,stopped,521
+detail,DOT,Outdoor Dining,Restaurant Status,2025-05,started,1008
+detail,DOT,Outdoor Dining,Unauthorized Restaurant,2025-05,stopped,1419
+type,DOHMH,Pet Sale,,2025-06,started,418
+detail,DOHMH,Pet Sale,Animals Sold From Residence,2025-06,started,231
+type,DOHMH,Pet Shop,,2025-06,stopped,1291
+detail,DOHMH,Pet Shop,Dogs or Cats Sold,2025-06,stopped,848
+detail,DOT,Street Light Condition,In-Line Fuse Missing,2025-06,stopped,631
+detail,DOT,Traffic Signal Condition,BBS Failure,2025-06,stopped,533
+detail,DCWP,Consumer Complaint,Landlord or Real Estate Agent,2025-07,started,827
+type,OOS,Cannabis Retailer,,2025-09,started,5189
+detail,OOS,Cannabis Retailer,Product Concerns,2025-09,started,232
+detail,OOS,Cannabis Retailer,Sales to Minors Under 21,2025-09,started,1765
+detail,OOS,Cannabis Retailer,Suspicious Activity,2025-09,started,654
+detail,OOS,Cannabis Retailer,Too Close to a House of Worship,2025-09,started,138
+detail,OOS,Cannabis Retailer,Too Close to a School,2025-09,started,342
+detail,OOS,Cannabis Retailer,Unlicensed,2025-09,started,2058
+detail,DOB,Construction Safety Enforcement,CSC - Monitoring Tracking,2025-10,stopped,2916
+detail,DEP,Water Quality,Other Water Problem (Use Comments) (QZZ),2025-11,stopped,348
+detail,DOT,Street Light Condition,Fire Alarm Lamp Missing,2025-11,stopped,161
+type,NYPD,Bike/Roller/Skate,,2025-11,started,2056
+detail,NYPD,Bike/Roller/Skate,N/A,2025-11,started,2056
+type,NYPD,Bike/Roller/Skate Chronic,,2025-11,stopped,20170
+detail,NYPD,Bike/Roller/Skate Chronic,N/A,2025-11,stopped,20170
+detail,DEP,Noise,Lawn Care Equipment,2025-12,started,804
+detail,DEP,Hazardous Material,Chemical Spill,2026-01,started,194
+detail,DEP,Noise,Air Conditioner/Ventilation,2026-01,started,1636
+detail,DEP,Noise,Alarm,2026-01,started,2372
+detail,DEP,Plant,Plants- Noise Related Problems (PN1),2026-01,stopped,124
+detail,DOE,School Maintenance,Asbestos,2026-01,stopped,133
+detail,DOE,School Maintenance,Leaky Roof,2026-01,stopped,159
+detail,DOT,Street Light Condition,Wood Pole Leaning,2026-01,stopped,158
+detail,DOE,School Maintenance,Air Conditioning Problem,2026-02,stopped,3735
+detail,DOE,School Maintenance,Broken Fence,2026-02,stopped,155
+detail,DOE,School Maintenance,Broken Water Fountain,2026-02,stopped,203
+detail,DOE,School Maintenance,Lack of Supplies,2026-02,stopped,234
+detail,DOE,School Maintenance,Snow/Ice,2026-02,stopped,1403
+detail,DOT,Bridge Condition,Snow on Overpass,2026-02,stopped,505
+detail,DOT,Municipal Parking Facility,Snow Removal,2026-02,stopped,174
+detail,DOT,Street Condition,Maintenance Cover,2026-02,stopped,397
+detail,DOT,Street Light Condition,Photocell (PEC) Missing,2026-02,stopped,5974
+detail,DOT,Traffic Signal Condition,Weather Head,2026-02,stopped,229
+detail,DSNY,Snow or Ice,Bike Lane,2026-02,stopped,184
+detail,DSNY,Snow or Ice,Pedestrian Feature,2026-02,stopped,2272
+detail,DSNY,Snow or Ice,Snow Tracking,2026-02,stopped,15749
+detail,DEP,Hazardous Material,Oil Spill Large,2026-03,started,136
+detail,DEP,Noise,Private Garbage Truck,2026-03,started,413
+detail,DEP,Plant,DRY WEATHER DISCHARGE - DWD,2026-03,stopped,151
+detail,DEP,Sewer Maintenance,Culvert,2026-03,started,324
+detail,DEP,Sewer Maintenance,Manhole Overflow,2026-03,started,814
+type,DOE,School Maintenance,,2026-03,stopped,26708
+detail,DOE,School Maintenance,Graffiti,2026-03,stopped,410
+detail,DOE,School Maintenance,Heating Problem,2026-03,stopped,3165
+detail,DOE,School Maintenance,Other School Condition,2026-03,stopped,5476
+detail,DOE,School Maintenance,Plumbing Problem,2026-03,stopped,829
+detail,DOE,School Maintenance,Rodents/Mice,2026-03,stopped,3570
+detail,DOE,School Maintenance,Unclean Condition,2026-03,stopped,7030
+detail,DOT,Bus Stop Shelter Complaint,Snow Removal Requested,2026-03,stopped,3579
+detail,DSNY,Snow or Ice,Sidewalk,2026-03,stopped,47700
+type,HPD,Safety,,2026-03,stopped,733
+type,NYC311-PRD,Street Condition,,2026-03,started,307
+detail,NYC311-PRD,Street Condition,Cave-in,2026-03,started,112
+detail,DEP,Noise,Construction Equipment,2026-04,started,2694
+detail,DEP,Noise,Manufacturing Business/Plant,2026-04,started,703
+detail,DEP,Sewer Maintenance,Catch Basin Search,2026-04,started,711
+detail,DEP,Water Quality,Odor/Taste,2026-04,started,303
+type,DOB,Building Marshals office,,2026-04,stopped,7117
+detail,DOB,Building Marshals office,Unlicensed/Illegal/Improper Work In Progress,2026-04,stopped,3008
+type,DOB,Construction Safety Enforcement,,2026-04,stopped,31241
+detail,DOT,Sidewalk Condition,Defacement,2026-04,stopped,471
+type,NYC311-PRD,Street Condition,,2026-04,stopped,307
+detail,NYC311-PRD,Street Condition,Cave-in,2026-04,stopped,112
+detail,DEP,Air Quality,"Air: Odor/Fumes, Dry Cleaners (AD1)",2026-05,stopped,264
+type,DEP,Green Infrastructure,,2026-05,started,332
+detail,DEP,Green Infrastructure,Rain Garden,2026-05,started,332
+detail,DEP,Noise,Ice Cream Truck,2026-05,started,400
+detail,DEP,Sewer,RAIN GARDEN FLOODING (SRGFLD),2026-05,stopped,153
+detail,DEP,Water Conservation,Water Meter Stolen/Missing - Other (CLO),2026-05,stopped,234
+detail,DOT,Highway Sign - Damaged,Electronic Sign - Overhead,2026-05,stopped,453
+detail,DOT,Traffic Signal Condition,Pedestrian Sign,2026-05,stopped,122
+detail,DOT,Traffic Signal Condition,Sign,2026-05,stopped,193
+detail,TLC,Found Property,Jewelry,2026-05,stopped,107
+detail,DEP,Air Quality,Dust from Construction,2026-06,started,495
+detail,DEP,Air Quality,Restaurant Odor,2026-06,started,404
+detail,DEP,Air Quality,Vehicle Exhaust Smoke,2026-06,started,192
+detail,DEP,Air Quality,Vehicle Idling Odor,2026-06,started,2058
+detail,DEP,Lead,Lead Kit,2026-06,started,5518
+detail,DEP,Noise,Animal Other Than Dog,2026-06,started,132
+detail,DEP,Noise,Boat,2026-06,started,375
+detail,DEP,Noise,Noise: Other Noise Sources (Use Comments) (NZZ),2026-06,stopped,2156
+detail,DEP,Water Conservation,Fire Hydrant,2026-06,started,493
+detail,DEP,Water Maintenance,Fire Hydrant Emergency,2026-06,started,2215
+detail,DEP,Water Quality,"Clear Water With Organisms (Insects, Worms) (QE2)",2026-06,stopped,232
+detail,DEP,Water Quality,"Cloudy Or Milky, Other (Use Comments) (QBZ)",2026-06,stopped,1147
+detail,DOB,General Construction/Plumbing,Safety Inspection-Retaining Walls (May 2005),2026-06,stopped,271
+detail,DOT,Sidewalk Condition,Unsafe Worksite,2026-06,stopped,1349
+detail,DOT,Street Condition,Strip Paving,2026-06,stopped,146
+detail,DOT,Street Light Condition,Fire Globe Missing,2026-06,stopped,171
+detail,DOT,Traffic Signal Condition,Flashing Hazard,2026-06,stopped,650
+detail,DEP,Air Quality,"Air: Dust, Construction/Demolition (AE4)",2026-07,stopped,21505
+detail,DEP,Air Quality,"Air: Dust, Other (Use Comments) (AE5)",2026-07,stopped,1361
+detail,DEP,Air Quality,"Air: Odor, Nail Salon (AD8)",2026-07,stopped,1151
+detail,DEP,Air Quality,"Air: Odor, Sweet From Unknown Source (AZ1)",2026-07,stopped,579
+detail,DEP,Air Quality,"Air: Odor/Fumes, Restaurant (AD2)",2026-07,stopped,13638
+detail,DEP,Air Quality,"Air: Odor/Fumes, Vehicle Idling (AD3)",2026-07,stopped,60863
+detail,DEP,Air Quality,Air: Other Air Problem (Use Comments) (AZZ),2026-07,stopped,7503
+detail,DEP,Air Quality,"Air: Smoke, Chimney or vent (AS1)",2026-07,stopped,15704
+detail,DEP,Air Quality,"Air: Smoke, Vehicular (AA4)",2026-07,stopped,9451
+detail,DEP,Air Quality,Asbestos Disturbance,2026-07,started,498
+detail,DEP,Air Quality,Chimney/Vent Smoke,2026-07,started,164
+type,DEP,Asbestos,,2026-07,stopped,20711
+detail,DEP,Asbestos,Asbestos Complaint (B1),2026-07,stopped,20618
+type,DEP,Hazardous Materials,,2026-07,stopped,40637
+detail,DEP,Hazardous Materials,Chemical Odor (HD1),2026-07,stopped,20673
+detail,DEP,Hazardous Materials,Chemical Spill/Release (HA1),2026-07,stopped,5363
+detail,DEP,Hazardous Materials,"Oil Spill On Street, Large (HQL)",2026-07,stopped,6319
+detail,DEP,Hazardous Materials,"Oil Spill On Street, Small (HQS)",2026-07,stopped,2532
+detail,DEP,Hazardous Materials,"Unsafe Chemical, Abandoned (HC2)",2026-07,stopped,2891
+detail,DEP,Hazardous Materials,"Unsafe Chemical, Storage (HC1)",2026-07,stopped,2039
+detail,DEP,Industrial Waste,Chemical Spill (IAC),2026-07,stopped,1708
+detail,DEP,Industrial Waste,Concrete In Catch Basin (IEA),2026-07,stopped,3137
+detail,DEP,Industrial Waste,Gasoline Spill (IAA),2026-07,stopped,484
+detail,DEP,Industrial Waste,Grease In Sewer/Catch Basin (IDG),2026-07,stopped,2954
+detail,DEP,Industrial Waste,Odor,2026-07,started,102
+detail,DEP,Industrial Waste,Odor In Sewer/Catch Basin (ICB),2026-07,stopped,941
+detail,DEP,Industrial Waste,Oil Spill Into Basin/Sewer - Large (IABL),2026-07,stopped,1879
+detail,DEP,Industrial Waste,Oil Spill Into Basin/Sewer - Small (IABS),2026-07,stopped,1028
+detail,DEP,Industrial Waste,Wastewater,2026-07,started,104
+detail,DEP,Industrial Waste,Wastewater Into Catch Basin (IEB),2026-07,stopped,5364
+detail,DEP,Industrial Waste,Waterway-Color (IHD),2026-07,stopped,266
+detail,DEP,Industrial Waste,Waterway-Sewage (IHA),2026-07,stopped,254
+detail,DEP,Lead,Lead Kit Request (Residential) (L10),2026-07,stopped,144845
+detail,DEP,Noise,"Noise, Barking Dog (NR5)",2026-07,stopped,115828
+detail,DEP,Noise,"Noise, Ice Cream Truck (NR4)",2026-07,stopped,24980
+detail,DEP,Noise,"Noise, Other Animals (NR6)",2026-07,stopped,3710
+detail,DEP,Noise,Noise:  lawn care equipment (NCL),2026-07,stopped,10525
+detail,DEP,Noise,Noise: air condition/ventilation equipment (NV1),2026-07,stopped,61963
+detail,DEP,Noise,Noise: Alarms (NR3),2026-07,stopped,66063
+detail,DEP,Noise,"Noise: Boat(Engine,Music,Etc) (NR10)",2026-07,stopped,4046
+detail,DEP,Noise,Noise: Construction Before/After Hours (NM1),2026-07,stopped,328605
+detail,DEP,Noise,Noise: Construction Equipment (NC1),2026-07,stopped,114491
+detail,DEP,Noise,Noise: Jack Hammering (NC2),2026-07,stopped,48495
+detail,DEP,Noise,Noise: Manufacturing Noise (NK1),2026-07,stopped,5702
+detail,DEP,Noise,Noise: Private Carting Noise (NQ1),2026-07,stopped,17012
+type,DEP,Plant,,2026-07,stopped,3481
+detail,DEP,Plant,Plants- Odor Related Problems (PO1),2026-07,stopped,3205
+type,DEP,Sewer,,2026-07,stopped,552275
+detail,DEP,Sewer,Catch Basin Clogged/Flooding (Use Comments) (SC),2026-07,stopped,129959
+detail,DEP,Sewer,Catch Basin Grating Missing (SA4),2026-07,stopped,4899
+detail,DEP,Sewer,Catch Basin Search (SC2),2026-07,stopped,9162
+detail,DEP,Sewer,Catch Basin Sunken/Damaged/Raised (SC1),2026-07,stopped,36308
+detail,DEP,Sewer,Culvert Blocked/Needs Cleaning (SE),2026-07,stopped,5639
+detail,DEP,Sewer,Defective/Missing Curb Piece (SC4),2026-07,stopped,10107
+detail,DEP,Sewer,Highway Flooding (SH),2026-07,stopped,3322
+detail,DEP,Sewer,Manhole Cover Missing (Emergency) (SA3),2026-07,stopped,23455
+detail,DEP,Sewer,Manhole Overflow (Use Comments) (SA1),2026-07,stopped,12283
+detail,DEP,Sewer,RAIN GARDEN DEBRIS (GIRGD),2026-07,stopped,1440
+detail,DEP,Sewer,RAIN GARDEN PLANTING (GIRGP),2026-07,stopped,469
+detail,DEP,Sewer,RAIN GARDEN STRUCTURE (GIRGS),2026-07,stopped,343
+detail,DEP,Sewer,Sewer Backup (Use Comments) (SA),2026-07,stopped,213879
+detail,DEP,Sewer,Sewer Odor (SA2),2026-07,stopped,22556
+detail,DEP,Sewer,Street Flooding (SJ),2026-07,stopped,47200
+type,DEP,Waste Water Treatment Plant,,2026-07,started,115
+detail,DEP,Waste Water Treatment Plant,Odor,2026-07,started,114
+detail,DEP,Water Conservation,Illegal Use Of A Hydrant (CIN),2026-07,stopped,19776
+detail,DEP,Water Conservation,Illegal Use Of Hose - Other (CCO),2026-07,stopped,507
+detail,DEP,Water Conservation,Illegal Use Of Hose - Private Residence (CCR),2026-07,stopped,176
+detail,DEP,Water Conservation,Rooftank Leak Or Overflow (CKO),2026-07,stopped,1071
+detail,DEP,Water Conservation,"Wasting Faucets,Sinks,Flushometer,Urinal,Etc. - Other (CWO)",2026-07,stopped,1821
+detail,DEP,Water Conservation,"Wasting Faucets,Sinks,Flushometer,Urinal,Etc. - Private Residence (CWR)",2026-07,stopped,3332
+detail,DEP,Water Conservation,Water Meter Broken/Leaking,2026-07,started,489
+detail,DEP,Water Conservation,Water Meter Broken/Leaking - Other (CMO),2026-07,stopped,8282
+detail,DEP,Water Conservation,Water Meter Broken/Leaking - Private Residence (CMR),2026-07,stopped,29308
+detail,DEP,Water Conservation,Water Meter Stolen/Missing - Private Residence (CLR),2026-07,stopped,936
+detail,DEP,Water Conservation,Water Waste,2026-07,started,102
+detail,DEP,Water Quality,Clear Water With Other Particles (Use Comments) (QEZ),2026-07,stopped,2126
+detail,DEP,Water Quality,Cloudy Or Milky Water (QB1),2026-07,stopped,2354
+detail,DEP,Water Quality,Defective Water Sampling Station (QSS),2026-07,stopped,331
+detail,DEP,Water Quality,"No Sampling Required, Requested Information (QG2)",2026-07,stopped,1603
+detail,DEP,Water Quality,"Oil, Grease In Water (QD1)",2026-07,stopped,504
+detail,DEP,Water Quality,"Taste/Odor, Bitter/Metallic (QA3)",2026-07,stopped,2293
+detail,DEP,Water Quality,"Taste/Odor, Chemical (QA2)",2026-07,stopped,2238
+detail,DEP,Water Quality,"Taste/Odor, Chlorine (QA1)",2026-07,stopped,1842
+detail,DEP,Water Quality,"Taste/Odor, Musty/Stale (QA4)",2026-07,stopped,3607
+detail,DEP,Water Quality,"Taste/Odor, Sewer (QA5)",2026-07,stopped,1764
+detail,DEP,Water Quality,unknown odor/taste in drinking water (QA6),2026-07,stopped,2792
+type,DEP,Water System,,2026-07,stopped,1070457
+detail,DEP,Water System,Dirty Water (WE),2026-07,stopped,140059
+detail,DEP,Water System,Excessive Water In Basement (WEFB),2026-07,stopped,19154
+detail,DEP,Water System,Fire Hydrant Emergency (FHE),2026-07,stopped,100372
+detail,DEP,Water System,High Water Pressure (WHP),2026-07,stopped,854
+detail,DEP,Water System,Hyd Valve Box Cover Missing (WV2),2026-07,stopped,2625
+detail,DEP,Water System,Hydrant Defective (WC2),2026-07,stopped,44258
+detail,DEP,Water System,Hydrant Knocked Over/Missing (WC),2026-07,stopped,22973
+detail,DEP,Water System,Hydrant Leaking (WC1),2026-07,stopped,83229
+detail,DEP,Water System,Hydrant Running (WC3),2026-07,stopped,147595
+detail,DEP,Water System,Hydrant Running Full (WA4),2026-07,stopped,160924
+detail,DEP,Water System,installation of hydrant side post (WHFP),2026-07,stopped,403
+detail,DEP,Water System,Leak (Use Comments) (WA2),2026-07,stopped,188124
+detail,DEP,Water System,LOW WATER PRESSURE - WLWP,2026-07,stopped,17846
+detail,DEP,Water System,No Water (WNW),2026-07,stopped,29059
+detail,DEP,Water System,Possible Water Main Break (Use Comments) (WA1),2026-07,stopped,49414
+detail,DOB,General Construction/Plumbing,Deck Inspection,2026-07,stopped,188
+detail,DOT,Ferry Complaint,Homeless Issue,2026-07,stopped,196
+detail,DOT,Highway Sign - Dangling,Exit/Route,2026-07,stopped,195
+type,NYPD,Squeegee,,2026-07,stopped,282
+detail,NYPD,Squeegee,N/A,2026-07,stopped,282
+detail,TLC,Found Property,Clothing/Glasses,2026-07,stopped,350
+detail,DEP,Water Maintenance,Fire Hydrant Emergency,2026-08,stopped,2215
+detail,DOHMH,Lifeguard,Absent,2026-08,stopped,141
+detail,DOHMH,Standing Water,Fountain - Over 5 Gallons,2026-08,stopped,267
+detail,DOHMH,Window Guard,Inside Apartment,2026-08,stopped,2219
+detail,DOT,Municipal Parking Facility,"Dirt, Litter, Debris - Lot",2026-08,stopped,144
+detail,DOT,Street Condition,Depression Maintenance,2026-08,stopped,605
+detail,DOT,Street Condition,General Bad Condition,2026-08,stopped,565
+detail,DOT,Street Light Condition,Foreign Attachment On Wood Pole,2026-08,stopped,542
+detail,DOT,Traffic Signal Condition,On Structure,2026-08,stopped,181
+detail,DOT,Traffic Signal Condition,Sidewalk Pull Box Co,2026-08,stopped,131
+detail,DOT,Traffic Signal Condition,Time Switch,2026-08,stopped,950
