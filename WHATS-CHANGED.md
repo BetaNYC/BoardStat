@@ -7,6 +7,13 @@ This page lists the changes to BoardStat that a reader would notice: new pages, 
 
 BetaNYC uploads BoardStat 2.0 to www.beta.nyc/boardstat/ by hand, so a change reaches the site at the next upload. Entries since November 2026 are dated by the day the change was merged on GitHub. BetaNYC's [nyc-311-mcp](https://github.com/BetaNYC/nyc-311-mcp) server reads BoardStat's data files, so a change to BoardStat's data can change its answers too. To report a bug or ask for a new feature, email [boardstat@beta.nyc](mailto:boardstat@beta.nyc) or [open an issue on GitHub](https://github.com/BetaNYC/BoardStat/issues).
 
+## Unreleased: Charts mark when a problem's name changed
+
+- **Tags:** Site
+- **What changed:** The City sometimes renames, splits or retires 311 problem names, so a chart for the old name drops to almost nothing even though people kept reporting the same things under a new name. When you filter a page to a problem, the Requests per month chart now draws a dashed line at each month when that name was first or last used, and lists the changes under the chart. For example, DEP's Water System was last used in July 2026. A new Help section, "When a problem's name changes", explains where the dates come from. The markers are notes only. BoardStat does not join old and new names, and no number changes.
+- **Who it affects:** Anyone who filters by problem, especially for DEP water and sewer problems (July 2026) and DSNY sanitation problems (September 2021).
+- **More detail:** [When a problem's name changes](https://www.beta.nyc/boardstat/help.html#name-changes), [history back to 2010](https://github.com/BetaNYC/BoardStat/issues/108)
+
 ## 2026-12-04: BoardStat also counts visits with GoatCounter
 
 - **Tags:** Site

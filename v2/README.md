@@ -577,6 +577,45 @@ text columns from the file). The tradeoff: before, the whole file was already
 in the browser, so moving the From date back cost no download; now it costs
 about one more file's worth. If that proves common, split files by year.
 
+## Name-change markers (#108, #111; plan step 1)
+
+The City renames, splits and retires 311 complaint types in waves (HPD in March 2014,
+DSNY in September 2021, DEP in July 2026). BoardStat treats each name as its own
+Problem, so a rename looks like requests falling to zero. Step 1 only **marks** the
+month; it joins no names and changes no count. Joining checked names is step 2 (its own
+PR, not started).
+
+- **The list:** `pipeline/type_changes.csv`, one row per start or stop: `level` (`type`
+  for a Problem, `detail` for a Problem Detail), `agency`, `complaint_type`, `descriptor`,
+  `month` (YYYY-MM), `event` (`started` = first month used, `stopped` = last month used)
+  and `requests` (under that name over its whole life). Rows with 100+ requests only,
+  minus the timeline's `may be data start-up` (names that "start" in 2010) and
+  `too recent to tell` (stops from September 2026 on) rows. 1,808 rows, 827 from 2020 on.
+- **Source:** `timeline.csv` from BetaNYC's 311 name-timeline analysis (workspace
+  `people/noel/work/2026-12-16-311-timeline-2010-2026/`, not in this repository; file dated
+  2026-12-16, sha256 `54792d94f506…`), built from local monthly counts of NYC Open Data
+  311 Service Requests (`76ig-c548` and `erm2-nwe9`, published by OTI), requests created
+  through 2026-11-14. The start and stop months come from counting. AI assistants helped
+  with the analysis; staff have not reviewed every row.
+- **Making it:** `cd v2/pipeline && uv run python type_changes.py build <path to timeline.csv>`
+  re-makes the CSV and `site/js/typechanges-data.js` (the rows from 2020 on, the months
+  BoardStat holds). After a hand edit to the CSV (for example deleting a row a reviewer
+  found wrong), `uv run python type_changes.py js` re-makes the JS module;
+  `tests/test_type_changes.py` fails while the two differ. Standard library only; it never
+  calls NYC Open Data. `complaint_type_map.csv` is read, never written.
+- **On the page** (`site/js/typechanges.js`, no DOM, tested under Node): when the page is
+  filtered to one or more Problems, Requests per month draws a dashed line at each month a
+  matching name was first or last used ("Name change", or "Jul 2026: name change" on the
+  one-line-per-year chart), and lists the changes under the chart with a "See what
+  changed" link to `help.html#name-changes`. A Problem matches by the same case- and
+  space-blind key the build groups spellings by (`type_key`), so markers attach to the
+  displayed name. A Problem Detail change is marked only when the page is filtered to that
+  description; an agency filter keeps only its agencies' changes. With no Problem filter
+  nothing is marked, and the list (about 15 KB gzip) is not downloaded.
+- **Not yet:** the full-page map's stats bar has no markers.
+- Tests: `tests-js/typechanges.test.mjs`, `pipeline/tests/test_type_changes.py`,
+  `tests-browser/test_name_changes.py` (the fixture's DEP Water System chart marks July 2026).
+
 ## Whole-borough view (#144)
 
 `district.html?geo=boro&id=<slug>` (and `map.html` with the same parameters)
