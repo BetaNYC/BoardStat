@@ -117,7 +117,9 @@
   if (root.document.readyState === 'loading') root.document.addEventListener('DOMContentLoaded', countVisit);
   else countVisit();
 
-  var active = HOSTS.indexOf(root.location.hostname) >= 0;
+  // explore.html sets boardstatNoGoogle: its address changes as people use the map and can name a spot
+  // they tapped, and Google's own "history event" page views cannot be turned off from code (above).
+  var active = HOSTS.indexOf(root.location.hostname) >= 0 && !root.boardstatNoGoogle;
   /** Send one BoardStat event: boardstatTrack('filter_changed', { filter: 'type' }). No-op off beta.nyc. */
   root.boardstatTrack = function () {};
   if (!active) return;

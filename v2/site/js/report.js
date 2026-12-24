@@ -29,7 +29,7 @@ export const PAGE_PARAMS = ['geo', 'id', 'start', 'end', 'type', 'desc', 'descx'
 // The pages whose "Report a data problem" link hands their address to the form, as
 // help.html?from=<page>&<their parameters>. Only these exact file names are read back:
 // any other `from` is ignored, so the Help page's link can never point page_url anywhere else.
-export const REPORT_FROM_PAGES = ['district.html', 'map.html', 'address.html'];
+export const REPORT_FROM_PAGES = ['district.html', 'map.html', 'address.html', 'explore.html'];
 const REPORT_ANCHOR = '#report-h';
 
 /**
