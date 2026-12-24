@@ -49,7 +49,10 @@ license does not change. A link to the current terms page is tracked in
 
 ## Street map
 
-The street map is not part of the data outputs above. The site uses the City's
-NYC basemap. If that cannot load, it switches to a Protomaps street map built
-from © OpenStreetMap contributors data, which is itself under the ODbL
-(https://www.openstreetmap.org/copyright).
+The street map is not part of the data outputs above. Every map uses one
+[Protomaps](https://protomaps.com) street map, which we host ourselves. It is
+built from © OpenStreetMap contributors data, which is itself under the ODbL
+(https://www.openstreetmap.org/copyright). The maps credit
+"Protomaps © OpenStreetMap". Zoomed far out, the file also carries Natural Earth
+land and water (public domain) and land cover from
+[ESA WorldCover 2020](https://esa-worldcover.org/en/data-access) (CC BY 4.0).
