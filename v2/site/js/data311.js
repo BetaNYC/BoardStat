@@ -1,7 +1,7 @@
 // The explore map's data (#206): BetaNYC's shared 311 files at data.beta.nyc. Only this file knows their
 // addresses and column names. They are made again every night from NYC Open Data (erm2-nwe9), 2022 to today,
 // one Parquet file for each community district and year, plus monthly counts for every kind of area.
-// How they are made: BetaNYC/mcp-server, docs/data-refresh.md.
+// What is in them: https://data.beta.nyc/dataset/311.
 import { parquetMetadataAsync, parquetRead } from 'https://cdn.jsdelivr.net/npm/hyparquet@1.34.3/+esm';
 import { compressors } from 'https://cdn.jsdelivr.net/npm/hyparquet-compressors@1.1.1/+esm';
 import { nameKey } from './typechanges.js';
