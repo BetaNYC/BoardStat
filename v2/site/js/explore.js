@@ -677,6 +677,7 @@ async function setArea(k, i = null, zoom = true) {
   pin?.remove();
   pin = null;
   const same = k === kind;
+  if (shape()) (map.typed ??= []).push(map.getCenter().toArray(), ...(S?.ring ?? [])); // where someone drew stays out of the link after they leave it
   kind = k;
   id = i;
   S = null;
@@ -948,7 +949,8 @@ $('#ag').addEventListener('change', (e) => {
 // ---- loading: only the months, columns and kinds of area these choices need. Most phones are on a slow connection.
 let OLD = {},
   last = '',
-  drawn = null; // what the map shows now, so it is not made again when only the words change
+  drawn = null, // what the map shows now, so it is not made again when only the words change
+  shown = 0; // the turn (busy) that is on the page. Behind busy: something is loading, or did not load
 /** Months x to y with everything, and from lo to count (the year before). closed: with closing dates. */
 function need() {
   const t = ui.tab(),
@@ -985,6 +987,13 @@ async function refresh() {
     return render(); // nothing new to read, like a change of tab
   }
   if (wait) $('#total').textContent = $('#now').textContent = 'Loading…';
+  if (full() && !DS.some((d) => covers(d, w, w.x))) {
+    // the circles are for other months: take them away, so nobody reads them, or taps one, as these
+    piles = [];
+    drawn = null;
+    map.getSource('q').setData(fc([]));
+    columns();
+  }
   if (ui.tab() !== 'map') PG.innerHTML = '<h2>Loading…</h2><p class="loading"></p>';
   try {
     await DB.loadCounts(w.ys, kinds);
@@ -1047,6 +1056,7 @@ function failed(n, e) {
 document.addEventListener('click', (e) => e.target.closest('[data-again]') && refresh());
 
 function render() {
+  shown = busy;
   bar();
   more = 60;
   ui.value('kinds', filterWords().join(', ') || 'All');
@@ -1329,7 +1339,7 @@ function older(m, list) {
     }).then(
       (r) => {
         if (!o[m]?.full) o[m] = r;
-        if (o === OLD && ['response', 'report'].includes(ui.tab())) page(ui.tab());
+        if (o === OLD && shown === busy && ['response', 'report'].includes(ui.tab())) page(ui.tab()); // else the page is drawn when its own requests are in
       },
       () => {
         delete o[k];
