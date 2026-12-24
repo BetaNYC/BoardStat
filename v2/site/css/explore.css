@@ -1542,7 +1542,7 @@ a.jump {
   }
 }
 
-/* a line across the top: old data, or a link this map cannot follow all the way */
+/* a line above the bottom strip: old data, or a link this map cannot follow all the way */
 #notice {
   display: flex;
   align-items: center;
@@ -1624,4 +1624,26 @@ a.jump {
   border-radius: 4px;
   font-size: 13px;
   transform: translateX(-50%);
+}
+
+#key .note {
+  flex-basis: 100%;
+  color: #595959;
+}
+/* an open card and the tower button share the bottom left corner */
+@media (max-width: 767px) {
+  #stage:has(#card:not([hidden])) #tower {
+    display: none;
+  }
+}
+@media (min-width: 768px) and (min-height: 600px) {
+  #stage:has(#card:not([hidden])) #tower {
+    left: 382px;
+  }
+}
+/* phones: an open card needs the caveat's two lines, and has a note of its own */
+@media (max-width: 767px) {
+  #main:has(#card:not([hidden])) #key .note {
+    display: none;
+  }
 }

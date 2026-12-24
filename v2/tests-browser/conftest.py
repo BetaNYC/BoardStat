@@ -11,6 +11,8 @@
   sees the DuckDB worker's requests).
   Fill it once, with network access, by running the tests with BOARDSTAT_RECORD_VENDOR=1.
   That run fetches from those two hosts only; every other host stays blocked.
+- The explore map (#206) reads BetaNYC's shared 311 files at data.beta.nyc. Those requests are
+  answered from `fixture-data/shared/` (see make_shared_fixture.py), byte ranges included.
 - A test fails if the page asked for anything outside localhost and the cache, or logged a
   console error (QA round 1), except the one listed in ALLOWED_CONSOLE_ERRORS.
 - A test can refuse a URL on purpose (`network.refuse`), to check what the page does
@@ -33,6 +35,8 @@ V2 = HERE.parent
 FIXTURE = HERE / "fixture-data"
 VENDOR = HERE / ".vendor"
 VENDOR_HOSTS = {"cdn.jsdelivr.net", "extensions.duckdb.org"}  # extensions.duckdb.org: DuckDB-WASM loads its Parquet reader from there
+SHARED = FIXTURE / "shared"
+SHARED_URL = "https://data.beta.nyc/311/"
 LOCAL_HOSTS = {"127.0.0.1", "localhost"}
 RECORD = os.environ.get("BOARDSTAT_RECORD_VENDOR") == "1"
 # Chromium's DNS: every name fails except localhost. Routing still answers CDN URLs from
@@ -59,6 +63,17 @@ def vendor_file(url: str) -> Path:
     key = hashlib.sha256(url.encode()).hexdigest()[:16]
     name = parts.path.strip("/").replace("/", "__").replace("+", "plus")[-120:]
     return VENDOR / parts.hostname / f"{key}-{name}"
+
+
+def fulfill_shared(route) -> None:
+    """A file of fixture-data/shared/, whole or the bytes asked for, as data.beta.nyc answers."""
+    body = (SHARED / urlsplit(route.request.url).path.removeprefix("/311/")).read_bytes()
+    headers = {"access-control-allow-origin": "*", "access-control-allow-headers": "range", "content-type": "application/octet-stream"}
+    asked = serve.RANGE_RE.match(route.request.headers.get("range", ""))
+    if not asked:
+        return route.fulfill(status=200, body=body, headers=headers)
+    a, b = int(asked[1]), min(int(asked[2]), len(body) - 1)
+    route.fulfill(status=206, body=body[a : b + 1], headers={**headers, "content-range": f"bytes {a}-{b}/{len(body)}"})
 
 
 @pytest.fixture(scope="session")
@@ -88,15 +103,19 @@ class Network:
         self.vendor: list[tuple[str, int]] = []  # (url, bytes) answered from the cache
         self.refuse: list[str] = []  # URL parts a test refuses on purpose
         self.refused: list[str] = []  # the URLs it refused
+        self.asked: list[str] = []  # every URL the page asked for, with what it sent
 
     def handle(self, route):
         url = route.request.url
         host = urlsplit(url).hostname or ""
+        self.asked.append(url + (route.request.post_data or ""))
         if any(part in url for part in self.refuse):
             self.refused.append(url)
             return route.abort("connectionrefused")
         if host in LOCAL_HOSTS:
             return route.continue_()
+        if url.startswith(SHARED_URL):
+            return fulfill_shared(route)
         if host in VENDOR_HOSTS:
             path = vendor_file(url)
             meta = path.with_suffix(path.suffix + ".json")

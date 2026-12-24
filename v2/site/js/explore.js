@@ -126,7 +126,7 @@ $('#boxes').innerHTML = GROUP_LABELS.map(
 $('#aboutmap').innerHTML = `<p>${NOWHERE} That goes for one area and for the whole city. So these counts are a little lower than the City’s own.</p><p>In 3D, one disk is one request, with no limit. Some columns are taller than the screen: the number tag, or the card, gives the full count.</p>${SRC}`;
 if (hoursSince(LIST.generated_at) > STALE_HOURS)
   notice(`This data was made ${Math.floor(hoursSince(LIST.generated_at) / 24)} days ago and may be out of date.`);
-/** A line across the top of the page, with a way to close it. */
+/** A line above the bottom strip, or above a tab's page, with a way to close it. */
 function notice(html) {
   const p = $('#notice');
   p.innerHTML = `<span>${html}</span><button type="button" class="x" aria-label="Close this note">×</button>`;
@@ -1065,9 +1065,10 @@ function render() {
       : id !== null
         ? `<li><span class="sw r q" style="--c:#c2410c"></span>${esc(nm())}</li><li>Totals only, so no dots here.</li>`
         : `<li id="ramp">Fewer ${RAMP.map((x) => `<i style="background:${x}"></i>`).join('')} More requests</li><li id="toofar" hidden>Zoom out to compare areas by shade.</li><li>Tap ${kind === 'city' ? 'a district' : an(KN[kind])}.</li>`;
+  $('#key').insertAdjacentHTML('beforeend', `<li class="note">${CAVEAT}</li>`);
   columns();
   if (ui.tab() !== 'map') page(ui.tab());
-  window.boardstatMap = { map, columns: TW.layer, piles, kind, id, from: firstDay(), to: lastDay(), n, ready: !full() || !!D, years: D?.years }; // for the browser tests
+  window.boardstatMap = { map, setArea, columns: TW.layer, piles, kind, id, from: firstDay(), to: lastDay(), n, ready: !full() || !!D, years: D?.years }; // for the browser tests
 }
 const sumOf = (o) => {
   const v = ms.map(() => 0);
@@ -1257,7 +1258,7 @@ function requests() {
   if (!D) return less('Every request');
   if (none()) return empty('Every request');
   const l = ix(a, b);
-  return `<h2>Every request</h2>${showing()}<p>${fmt(l.length)} requests, newest first. ${fmt(Math.min(more, l.length))} shown.</p>${l.length ? '<button class="go noprint" id="csv">Download all of them (CSV)</button>' : ''}<ul class="rows">${l
+  return `<h2>Every request</h2>${showing()}<p>${fmt(l.length)} requests, newest first. ${fmt(Math.min(more, l.length))} shown. ${CAVEAT}</p>${l.length ? '<button class="go noprint" id="csv">Download all of them (CSV)</button>' : ''}<ul class="rows">${l
     .slice(0, more)
     .map(
       (i) =>
@@ -1346,17 +1347,17 @@ function monthly() {
    <div class="two"><p><span class="big" id="nnew">${fmt(fresh.length)}</span> new in ${name}</p><p><span class="big" id="nold">${fmt(old.length)}</span> still open from before</p></div>
    <p class="small" id="means"><b>Still open from before</b> means: opened before ${day(first)}, and not closed as of ${asOfDay}. It is not a picture of the day ${name} ended. ${since ? `Another ${fmt(since)} were still open when ${name} ended and have closed since, so they are not on the list.` : ''}</p>
    <button class="go f noprint" id="mcsv">Download both lists (CSV, ${fmt(all.length)} rows)</button> <button class="go noprint" id="prt">Print this summary</button> <a class="go noprint jump" href="#lnew">Go to the lists</a>
-   <h3>Top new problems</h3>${T(
+   <h3>Most common new requests</h3>${T(
      ['Problem', 'New', 'Closed so far', 'Average days to close'],
      top(fresh).map(([p, l]) => tr([esc(p), num(l.length), num(l.filter((r) => r.status === 'Closed').length), avgCell(l)])),
      ['New', 'descending'],
-     'Top new problems',
+     'Most common new requests',
    )}
-   <h3>Top problems still open from before</h3>${T(
+   <h3>Most common requests still open from before</h3>${T(
      ['Problem', 'Still open', 'Oldest'],
      top(old).map(([p, l]) => tr([esc(p), num(l.length), [day(l[0].date), l[0].date.replaceAll('-', '')]])),
      ['Still open', 'descending'],
-     'Top problems still open',
+     'Most common requests still open',
    )}
    <h3>By agency</h3>${T(
      ['Agency', 'New', 'Still open from before', 'Average days to close'],

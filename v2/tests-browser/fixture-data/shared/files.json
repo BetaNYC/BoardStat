@@ -1,0 +1,354 @@
+{
+ "title": "NYC 311 service requests",
+ "generated_at": "2026-12-24T05:48:07Z",
+ "publisher": "BetaNYC",
+ "source": {
+  "publisher": "NYC 311",
+  "datasets": {
+   "erm2-nwe9": "https://data.cityofnewyork.us/d/erm2-nwe9"
+  }
+ },
+ "changes": "BetaNYC modified this data. We added the area_ columns by placing each request's map point inside NYC Planning's lines of today. We left out the City's `location` column, which repeats latitude and longitude, sorted the rows, and split them into files. City columns keep the City's names and values, problem names included: some changed over the years, and we joined none.",
+ "license": {
+  "name": "Open Database License (ODbL) 1.0",
+  "url": "https://opendatacommons.org/licenses/odbl/1-0/",
+  "attribution": "BetaNYC, built from NYC Open Data (311)",
+  "source_terms": "City records remain subject to the City's terms of use."
+ },
+ "columns": "column-guide.csv",
+ "years": [
+  {
+   "year": 2024,
+   "first_day": "2024-01-01",
+   "last_day": "2024-12-31",
+   "finished": true,
+   "total": 3457597,
+   "unlocated": 52738,
+   "no_district": 707,
+   "source": "erm2-nwe9",
+   "source_url": "https://data.cityofnewyork.us/d/erm2-nwe9",
+   "source_last_updated": "2026-12-24T02:33:43Z",
+   "made_at": "2026-12-24T05:44:04Z",
+   "counts": "2024/nyc-311-2024-monthly-counts.parquet",
+   "counts_bytes": 34633,
+   "files": [
+    {
+     "cd": 480,
+     "label": "Queens Joint Interest Area 480",
+     "boro": "Queens",
+     "path": "2024/requests/nyc-311-2024-queens-joint-area-480.parquet",
+     "rows": 1309,
+     "bytes": 63876,
+     "sha256": "b247d75a8951390f52dfc7994da548caf14027d105e088ceadef52f8e645778b"
+    }
+   ]
+  },
+  {
+   "year": 2025,
+   "first_day": "2025-01-01",
+   "last_day": "2025-12-31",
+   "finished": true,
+   "total": 3655761,
+   "unlocated": 50159,
+   "no_district": 675,
+   "source": "erm2-nwe9",
+   "source_url": "https://data.cityofnewyork.us/d/erm2-nwe9",
+   "source_last_updated": "2026-12-24T02:33:43Z",
+   "made_at": "2026-12-24T05:46:03Z",
+   "counts": "2025/nyc-311-2025-monthly-counts.parquet",
+   "counts_bytes": 34201,
+   "files": [
+    {
+     "cd": 480,
+     "label": "Queens Joint Interest Area 480",
+     "boro": "Queens",
+     "path": "2025/requests/nyc-311-2025-queens-joint-area-480.parquet",
+     "rows": 1891,
+     "bytes": 74959,
+     "sha256": "1c76ea1a297e1b0ea6199ce0e00f99738df61de3195d3bae09b74af8c67d81bd"
+    }
+   ]
+  },
+  {
+   "year": 2026,
+   "first_day": "2026-01-01",
+   "last_day": "2026-12-23",
+   "finished": false,
+   "total": 3914379,
+   "unlocated": 85312,
+   "no_district": 761,
+   "source": "erm2-nwe9",
+   "source_url": "https://data.cityofnewyork.us/d/erm2-nwe9",
+   "source_last_updated": "2026-12-24T02:33:43Z",
+   "made_at": "2026-12-24T05:48:07Z",
+   "counts": "2026/nyc-311-2026-monthly-counts.parquet",
+   "counts_bytes": 35251,
+   "files": [
+    {
+     "cd": 480,
+     "label": "Queens Joint Interest Area 480",
+     "boro": "Queens",
+     "path": "2026/requests/nyc-311-2026-queens-joint-area-480.parquet",
+     "rows": 1743,
+     "bytes": 64777,
+     "sha256": "65db0fa382b3f2196033ce970ecae8023213c6c1491afd389986e2275fb771de"
+    }
+   ]
+  }
+ ],
+ "areas": {
+  "boro": {
+   "column": "area_borough",
+   "source": "5crt-au7u",
+   "source_url": "https://data.cityofnewyork.us/d/5crt-au7u",
+   "release": "26c",
+   "lines": "boundaries/26c/boro.geojson",
+   "ids": {
+    "Queens": {
+     "label": "Queens",
+     "boro": "Queens",
+     "boros": [
+      "Queens"
+     ],
+     "cds": [
+      401,
+      402,
+      403,
+      404,
+      405,
+      406,
+      407,
+      408,
+      409,
+      410,
+      411,
+      412,
+      413,
+      414,
+      480,
+      481,
+      482,
+      483,
+      484
+     ]
+    }
+   }
+  },
+  "cd": {
+   "column": "area_community_district",
+   "source": "5crt-au7u",
+   "source_url": "https://data.cityofnewyork.us/d/5crt-au7u",
+   "release": "26c",
+   "lines": "boundaries/26c/cd.geojson",
+   "ids": {
+    "401": {
+     "label": "Queens CD 1",
+     "boro": "Queens",
+     "boros": [
+      "Queens"
+     ],
+     "cds": [
+      401
+     ]
+    },
+    "403": {
+     "label": "Queens CD 3",
+     "boro": "Queens",
+     "boros": [
+      "Queens"
+     ],
+     "cds": [
+      403
+     ]
+    },
+    "480": {
+     "label": "Queens Joint Interest Area 480",
+     "boro": "Queens",
+     "boros": [
+      "Queens"
+     ],
+     "cds": [
+      480
+     ]
+    }
+   }
+  },
+  "cc": {
+   "column": "area_council_district",
+   "source": "872g-cjhh",
+   "source_url": "https://data.cityofnewyork.us/d/872g-cjhh",
+   "release": "26c",
+   "lines": "boundaries/26c/cc.geojson",
+   "ids": {
+    "21": {
+     "label": "Council District 21",
+     "boro": "Queens",
+     "boros": [
+      "Queens"
+     ],
+     "cds": [
+      401,
+      403,
+      404,
+      407,
+      480,
+      481
+     ]
+    },
+    "22": {
+     "label": "Council District 22",
+     "boro": "Queens",
+     "boros": [
+      "Queens"
+     ],
+     "cds": [
+      401,
+      403,
+      480
+     ]
+    }
+   }
+  },
+  "nta": {
+   "column": "area_nta2020",
+   "source": "9nt8-h7nd",
+   "source_url": "https://data.cityofnewyork.us/d/9nt8-h7nd",
+   "release": "26c",
+   "lines": "boundaries/26c/nta.geojson",
+   "ids": {
+    "QN0101": {
+     "label": "Astoria (North)-Ditmars-Steinway",
+     "boro": "Queens",
+     "boros": [
+      "Queens"
+     ],
+     "cds": [
+      401,
+      480
+     ]
+    },
+    "QN0302": {
+     "label": "East Elmhurst",
+     "boro": "Queens",
+     "boros": [
+      "Queens"
+     ],
+     "cds": [
+      403,
+      480
+     ]
+    },
+    "QN8081": {
+     "label": "LaGuardia Airport",
+     "boro": "Queens",
+     "boros": [
+      "Queens"
+     ],
+     "cds": [
+      480
+     ]
+    }
+   }
+  },
+  "pp": {
+   "column": "area_police_precinct",
+   "source": "y76i-bdw7",
+   "source_url": "https://data.cityofnewyork.us/d/y76i-bdw7",
+   "release": "26c",
+   "lines": "boundaries/26c/pp.geojson",
+   "ids": {
+    "114": {
+     "label": "Precinct 114",
+     "boro": "Queens",
+     "boros": [
+      "Queens",
+      "Manhattan"
+     ],
+     "cds": [
+      108,
+      202,
+      401,
+      480
+     ]
+    },
+    "115": {
+     "label": "Precinct 115",
+     "boro": "Queens",
+     "boros": [
+      "Queens"
+     ],
+     "cds": [
+      401,
+      402,
+      403,
+      480
+     ]
+    }
+   }
+  },
+  "ad": {
+   "column": "area_state_assembly",
+   "source": "5yfv-9hkp",
+   "source_url": "https://data.cityofnewyork.us/d/5yfv-9hkp",
+   "release": "26c",
+   "lines": "boundaries/26c/ad.geojson",
+   "ids": {
+    "34": {
+     "label": "Assembly District 34",
+     "boro": "Queens",
+     "boros": [
+      "Queens"
+     ],
+     "cds": [
+      401,
+      403,
+      404,
+      480
+     ]
+    },
+    "35": {
+     "label": "Assembly District 35",
+     "boro": "Queens",
+     "boros": [
+      "Queens"
+     ],
+     "cds": [
+      401,
+      403,
+      404,
+      406,
+      480,
+      481
+     ]
+    }
+   }
+  },
+  "ss": {
+   "column": "area_state_senate",
+   "source": "afns-vxeu",
+   "source_url": "https://data.cityofnewyork.us/d/afns-vxeu",
+   "release": "26c",
+   "lines": "boundaries/26c/ss.geojson",
+   "ids": {
+    "11": {
+     "label": "State Senate District 11",
+     "boro": "Queens",
+     "boros": [
+      "Queens"
+     ],
+     "cds": [
+      401,
+      403,
+      407,
+      408,
+      411,
+      412,
+      413,
+      480,
+      481
+     ]
+    }
+   }
+  }
+ }
+}

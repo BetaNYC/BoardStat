@@ -1,0 +1,403 @@
+"""The explore map (#206) in a real browser, offline, on a slice of the shared 311 files: Queens Joint
+Interest Area 480 (LaGuardia Airport), 2024 to 2026 (make_shared_fixture.py)."""
+import math
+import re
+from urllib.parse import parse_qs, unquote, urlsplit
+
+import pytest
+from conftest import wait_for_data
+from test_counter import LIVE, _live_context
+from test_full_map import number
+
+AREA = "explore.html?geo=cd&id=480"
+# Every size BetaNYC's maps are tested at. The first four are an iPhone Duo: closed, closed with Safari's
+# toolbar shrunk (Safari's own buttons then cover the right 84 pixels), open, and open on its side.
+SIZES = {
+    "duo": (377, 580, True),
+    "duo-full": (466, 678, True),
+    "duo-open": (669, 820, True),
+    "duo-side": (951, 537, True),
+    "phone": (390, 844, True),
+    "desk": (1440, 900, False),
+}
+HERE = (40.7740, -73.8730)  # inside the airport
+CAMERA = "(() => { const m = boardstatMap.map, c = m.getCenter(); return [m.getZoom(), c.lng, c.lat, m.getPitch(), m.getBearing()]; })()"
+CARD = "(document.querySelector('#card').hidden ? null : document.querySelector('#card').innerText)"
+
+
+def still(page) -> None:
+    page.wait_for_timeout(150)
+    page.wait_for_function("() => boardstatMap.ready && !boardstatMap.map.isMoving()")
+
+
+def go(page, base_url, path=AREA):
+    page.goto("about:blank")  # a change after the # alone would not load the page again
+    page.goto(base_url + path if "://" not in path else path)
+    page.wait_for_selector("body[data-ready]", state="attached", timeout=30_000)
+    still(page)
+    return page
+
+
+def words(page) -> dict:
+    """The link's words, before and after the #."""
+    u = urlsplit(page.url)
+    return {k: v[0] for part in (u.query, u.fragment) for k, v in parse_qs(part).items()}
+
+
+def n(page) -> int:
+    return page.evaluate("boardstatMap.n")
+
+
+@pytest.fixture()
+def sized(browser, network, request):
+    """A page at one of SIZES, with nothing outside localhost reachable."""
+    w, h, touch = SIZES[request.param]
+    ctx = browser.new_context(viewport={"width": w, "height": h}, screen={"width": w, "height": h}, has_touch=touch, is_mobile=touch)
+    ctx.route("**/*", network.handle)
+    yield ctx.new_page()
+    ctx.close()
+    assert not network.blocked, network.blocked
+
+
+# ------------------------------------------------------------------ counts and links
+
+
+def test_counts_match_the_map_people_use_today(page, base_url):
+    """The same link gives the same number on map.html, which reads BoardStat's nightly files."""
+    for q in ("", "&agency=DOT", "&agency=DOT|TLC", "&status=Closed"):
+        link = f"?geo=cd&id=480&start=2024-02-10&end=2024-09-17{q}"
+        page.goto(base_url + "map.html" + link)
+        wait_for_data(page)
+        today = number(page, "#k-total")
+        go(page, base_url, "explore.html" + link)
+        assert n(page) == today > 0, q
+        assert words(page) == {k: v[0] for k, v in parse_qs(link[1:]).items()}, "the link stays as it was"
+
+
+def test_several_problems_descriptions_and_a_status(page, base_url):
+    go(page, base_url, AREA + "&start=2025-01-01&end=2025-12-31")
+    every = n(page)
+    page.locator("#problem").click()
+    names = page.locator("#problem-l li").all_inner_texts()[:2]
+    page.locator("#problem-l li").first.click()
+    still(page)
+    one = n(page)
+    page.locator("#problem").click()
+    page.locator("#problem-l li").first.click()  # the first pick is gone from the list
+    still(page)
+    two = n(page)
+    assert 0 < one < two < every
+    assert words(page)["type"] == "|".join(names)
+    page.locator("#description").click()
+    page.locator("#description-l li").first.click()
+    kept = n(page)
+    page.get_by_label("Leave these descriptions out").check()
+    assert kept + n(page) == two
+    assert words(page)["descx"] == "1"
+    link, count = page.url, n(page)
+    go(page, base_url, link)
+    assert (page.url, n(page)) == (link, count)
+    page.get_by_role("button", name=f"Remove problem {names[0]}").click()
+    still(page)
+    assert words(page)["type"] == names[1]
+    page.locator("#status").select_option("Closed")
+    assert words(page)["status"] == "Closed" and n(page) <= count
+
+
+def test_a_link_from_before_the_data_says_so(page, base_url):
+    go(page, base_url, AREA + "&start=2020-03-01&end=2024-06-30")
+    note = page.locator("#notice")
+    assert "This link asks for 311 from Mar 1, 2020" in note.inner_text()
+    assert page.evaluate(FITS) == [] and page.evaluate("(() => { const r = document.querySelector('#notice a').getBoundingClientRect(); return document.elementFromPoint(r.x + 5, r.y + 5).tagName; })()") == "A"
+    assert "map.html?geo=cd&id=480&start=2020-03-01" in unquote(note.locator("a").get_attribute("href"))
+    note.get_by_role("button", name="Close this note").click()
+    assert note.is_hidden()
+
+
+def test_a_borough_shows_totals_and_says_what_it_leaves_out(page, base_url):
+    go(page, base_url, "explore.html?geo=boro&id=queens&agency=DOT&start=2025-01-01&end=2025-12-31")
+    assert words(page) == {"geo": "boro", "id": "queens", "agency": "DOT", "start": "2025-01-01", "end": "2025-12-31"}
+    assert "every description, status and agency" in page.locator("#total").inner_text()
+    assert page.locator("#fine").is_hidden() and page.locator("#broad").is_visible()
+
+
+def test_the_link_remembers_the_map_and_a_tapped_spot(page, base_url):
+    go(page, base_url)
+    assert "#" not in page.url  # nothing moved yet
+    page.locator("#tilt").click()
+    page.wait_for_timeout(1000)
+    still(page)
+    assert words(page)["3d"] == "1"
+    page.locator("#tabs [data-t=requests]").click()
+    page.locator("#page [data-a]").first.click()
+    page.wait_for_function(f"() => {CARD}")
+    page.wait_for_timeout(800)
+    still(page)
+    u = urlsplit(page.url)
+    assert "card=311:" in u.fragment and "v=" in u.fragment
+    assert "card" not in u.query and "v=" not in u.query  # the part after the # never goes to a web server
+    link, card, camera = page.url, page.evaluate(CARD), page.evaluate(CAMERA)
+    go(page, base_url, link)
+    assert page.evaluate(CARD) == card
+    assert all(abs(a - b) < t for a, b, t in zip(page.evaluate(CAMERA), camera, (0.02, 5e-5, 5e-5, 1, 1), strict=True))
+    page.locator("#card .x").click()
+    assert "card" not in words(page)
+
+
+@pytest.mark.parametrize("bad", ["#v=99/40.7/-73.9", "#v=junk", "#card=junk", "#card=at:x", "&start=2025-13-01&end=nope", "#shape=1,2;3,4"])
+def test_broken_links_still_open_the_map(page, base_url, bad):
+    go(page, base_url, AREA + bad)
+    assert n(page) > 0 and page.evaluate(CARD) is None
+
+
+def test_words_in_a_link_stay_words(page, base_url):
+    x = "%3Cimg%20src%3Dx%20onerror%3Dwindow.hacked%3D1%3E"
+    go(page, base_url, f"{AREA}&type={x}&desc={x}&agency={x}&status={x}#card=at:{HERE[1]},{HERE[0]}:{x}")
+    assert page.evaluate("!window.hacked && !document.querySelector('img')")
+
+
+# ------------------------------------------------------------------ what must stay private
+
+CLIPBOARD = "window.copied = []; Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (t) => copied.push(t) } })"
+
+
+def test_a_typed_address_stays_out_until_copied(page, base_url):
+    page.add_init_script(CLIPBOARD)
+    answer = {"features": [{"geometry": {"coordinates": [HERE[1], HERE[0]]}, "properties": {"label": "102-05 Ditmars Boulevard, Queens, NY, USA"}}]}
+    page.route("https://geosearch.planninglabs.nyc/**", lambda r: r.fulfill(json=answer, headers={"access-control-allow-origin": "*"}))
+    go(page, base_url)
+    page.locator("#q").fill("102-05 Ditmars")
+    page.locator("#hits li").first.click()
+    page.wait_for_function(f"() => {CARD}?.includes('Ditmars')")
+    page.wait_for_timeout(700)
+    still(page)
+    assert set(words(page)) == {"geo", "id"} and "itmars" not in page.url
+    page.get_by_role("button", name="Copy a link to this address").click()
+    copied = urlsplit(page.evaluate("copied[0]"))
+    assert "Ditmars" in unquote(copied.fragment) and "itmars" not in copied.query
+    assert "itmars" not in page.url
+
+
+def test_a_drawn_shape_stays_out_until_copied(page, base_url):
+    page.add_init_script(CLIPBOARD)
+    ring = "-73.87800,40.77600;-73.86800,40.77600;-73.86800,40.77000;-73.87800,40.77000"
+    go(page, base_url, f"explore.html?geo=draw#shape={ring}")
+    assert n(page) > 0
+    assert words(page) == {}
+    page.get_by_role("button", name="Copy a link to this shape").click()
+    page.wait_for_function("() => copied.length")
+    copied = urlsplit(page.evaluate("copied[0]"))
+    assert f"shape={ring}" in unquote(copied.fragment) and "shape" not in copied.query
+
+
+def meters(a, b) -> float:
+    return 111_195 * math.hypot(a[0] - b[0], (a[1] - b[1]) * math.cos(math.radians(a[0])))
+
+
+SPY = """
+window.links = [location.href]; window.asks = 0;
+const say = history.replaceState;
+history.replaceState = function (...a) { say.apply(this, a); links.push(location.href); };
+const ask = Geolocation.prototype.getCurrentPosition;
+Geolocation.prototype.getCurrentPosition = function (...a) { asks++; return ask.apply(this, a); };
+"""
+
+
+def test_near_me_leaves_no_trace(page, base_url, context, network):
+    context.grant_permissions(["geolocation"])
+    context.set_geolocation({"latitude": HERE[0], "longitude": HERE[1], "accuracy": 12})
+    page.add_init_script(SPY)
+    go(page, base_url, "explore.html")
+    assert page.evaluate("asks") == 0
+    page.locator("#near").click()
+    page.wait_for_function(f"() => {CARD}?.includes('Near you, in')")
+    still(page)
+    assert page.evaluate("asks") == 1
+    # The count, again, from the circles on the map.
+    said = int(re.search(r"([\d,]+) 311 request", page.evaluate(CARD))[1].replace(",", ""))
+    spots = page.evaluate("boardstatMap.piles.map((p) => [p.y, p.x, p.n])")
+    assert said == sum(k for y, x, k in spots if meters((y, x), HERE) <= 304.8) > 0
+    page.evaluate("void boardstatMap.map.panBy([80, 60], { duration: 0 })")
+    still(page)
+    digits = re.compile(rf"{HERE[0]:.3f}|{abs(HERE[1]):.3f}")
+    for link in page.evaluate("links"):
+        assert not digits.search(link), link
+        for y, x in re.findall(r"v=[\d.]+/([-\d.]+)/([-\d.]+)", link):
+            assert meters((float(y), float(x)), HERE) >= 1000, link
+    kept = page.evaluate("JSON.stringify([{ ...localStorage }, { ...sessionStorage }, document.cookie, history.state])")
+    assert not digits.search(kept)
+    assert not [u for u in network.asked if digits.search(u)]
+
+    # Rough: said, and drawn. Far too rough: no counts. Outside the city: said.
+    for where, accuracy, says in ((HERE, 88, "within about 300 feet"), (HERE, 2500, "too rough")):
+        context.set_geolocation({"latitude": where[0], "longitude": where[1], "accuracy": accuracy})
+        page.evaluate("document.querySelector('#near').click()")
+        page.wait_for_function(f"() => {CARD}?.includes('{says}')")
+    assert "four short blocks" not in page.evaluate(CARD)
+    context.set_geolocation({"latitude": 40.7178, "longitude": -74.0431, "accuracy": 12})  # New Jersey
+    page.evaluate("document.querySelector('#near').click()")
+    page.wait_for_function("() => document.querySelector('#nearsay').innerText.includes('outside New York City')")
+
+
+def test_near_me_refused(page, base_url):
+    go(page, base_url, "explore.html")
+    before = page.evaluate(CAMERA)
+    page.locator("#near").click()
+    page.wait_for_function("() => document.querySelector('#nearsay').innerText.includes('not shared')")
+    assert page.evaluate(CAMERA) == before and page.locator("#q").is_visible()
+
+
+def test_the_visit_counters_never_get_a_spot(browser):
+    """On beta.nyc: one GoatCounter visit with the district only, and Google's tag never loads."""
+    counts, asked = [], []
+    ctx = _live_context(browser, counts)
+    ctx.on("request", lambda r: asked.append(r.url))
+    p = ctx.new_page()
+    p.goto(LIVE + "explore.html?geo=cd&id=480&type=Noise#v=16.00/40.77400/-73.87300&card=at:-73.873,40.774:102-05+Ditmars")
+    p.wait_for_load_state("load")
+    p.wait_for_timeout(500)
+    ctx.close()
+    assert len(counts) == 1
+    assert parse_qs(urlsplit(counts[0]).query)["p"] == ["www.beta.nyc/boardstat/explore.html?geo=cd&id=480"]
+    assert not re.search(r"itmars|40\.77|Noise", unquote(counts[0]))
+    assert not [u for u in asked if "googletagmanager" in u]
+
+
+# ------------------------------------------------------------------ 3D, tabs, keyboard
+
+
+def test_one_disk_is_one_request(page, base_url):
+    go(page, base_url, AREA + "&3d=1")
+    page.wait_for_timeout(500)
+    disks, columns, spots = page.evaluate("[boardstatMap.columns.disks(), boardstatMap.columns.count(), boardstatMap.piles.length]")
+    assert disks == n(page) and columns == spots
+    # A disk is the same size on the screen at every zoom.
+    size = "(() => { const c = boardstatMap.columns.last(); return [c.px.r, c.px.step]; })()"
+    sizes = []
+    for z in (11, 14, 17):
+        page.evaluate(f"void boardstatMap.map.jumpTo({{ zoom: {z} }})")
+        page.wait_for_timeout(200)
+        sizes.append(page.evaluate(size))
+    assert sizes[0] == sizes[1] == sizes[2]
+    page.get_by_role("button", name="See whole tower").click()
+    page.wait_for_timeout(1500)
+    assert words(page)["whole"] == "1"
+    assert page.evaluate(size)[1] < sizes[0][1]
+    page.get_by_role("button", name="Back to big disks").click()
+    assert "whole" not in words(page)
+
+
+def test_every_tab_and_the_monthly_report(page, base_url):
+    go(page, base_url)
+    for tab, heading in {"changes": "Are reports going up or down?", "response": "Is the City responding?", "requests": "Every request"}.items():
+        page.locator(f"#tabs [data-t={tab}]").click()
+        page.locator("#page h2", has_text=heading).wait_for()
+    page.locator("#tabs [data-t=report]").click()
+    page.locator("#nnew").wait_for()
+    text = page.locator("#page").inner_text()
+    assert "Not an official City report" in text and "BetaNYC modified this data" in text
+    new = int(page.locator("#nnew").inner_text().replace(",", ""))
+    with page.expect_download() as d:
+        page.locator("#mcsv").click()
+    lines = d.value.path().read_text().splitlines()
+    assert sum('"New in ' in line for line in lines) == new > 0
+    assert words(page)["tab"] == "report"
+
+
+def test_the_caveat_is_on_the_map_and_every_tab(page, base_url):
+    go(page, base_url)
+    says = "311 counts are reports, not problems. Closed doesn’t mean fixed."
+    assert says in page.locator("#key").inner_text()
+    for tab in ("changes", "response", "requests", "report"):
+        page.locator(f"#tabs [data-t={tab}]").click()
+        page.locator("#page h2").first.wait_for()
+        page.wait_for_function("(says) => document.querySelector('#page').innerText.includes(says)", arg=says)
+
+
+def test_an_area_by_keyboard(page, base_url):
+    go(page, base_url, "explore.html")
+    page.locator("[data-kind=nta]").focus()
+    page.keyboard.press("Enter")
+    page.locator("#area").focus()
+    page.keyboard.type("laguardia")
+    page.keyboard.press("Enter")
+    page.wait_for_function("() => boardstatMap.kind === 'nta' && boardstatMap.id")
+    still(page)
+    assert "(Queens)" in page.locator("#where").inner_text()  # a neighborhood always says its borough
+    page.keyboard.press("Escape")
+    assert page.locator("#panel").is_hidden()
+
+
+# ------------------------------------------------------------------ every screen size
+
+FITS = """() => {
+  const vis = (e) => e && !e.closest('[hidden]') && e.getClientRects().length;
+  const box = (e) => e.getBoundingClientRect(), bad = [], name = (e) => e.id || String(e.className) || e.textContent.slice(0, 30);
+  const hit = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+  const parts = ['#head', '#tools', '#hello', '#card', '#open', '#strip', '#tower', '.maplibregl-ctrl-attrib'].map((s) => document.querySelector(s)).filter(vis);
+  parts.forEach((a, i) => parts.slice(i + 1).forEach((b) => hit(box(a), box(b)) && bad.push(`${name(a)} over ${name(b)}`)));
+  if (document.documentElement.scrollWidth > innerWidth) bad.push('the page scrolls sideways');
+  const things = [...document.querySelectorAll('button, select, input, summary, #key li, #total')].filter((e) => vis(e) && !e.closest('.maplibregl-control-container, .tag, .tw'));
+  if (innerWidth === 466) for (const e of things) if (box(e).right > 382.5) bad.push(`under Safari's buttons: ${name(e)}`);
+  if (matchMedia('(pointer: coarse)').matches)
+    for (const e of things) if (e.matches('button, select, summary, input:not([type=checkbox])') && box(e).height < 43.5) bad.push(`small: ${name(e)} ${box(e).height}`);
+  return bad;
+}"""
+
+
+@pytest.mark.parametrize("sized", SIZES, indirect=True)
+def test_nothing_overlaps(sized, base_url):
+    page = go(sized, base_url, "explore.html")
+    assert page.evaluate(FITS) == [], "first visit"
+    page.evaluate("void boardstatMap.setArea('cd', '480')")
+    page.wait_for_function("() => boardstatMap.id === '480' && boardstatMap.ready")
+    still(page)
+    assert page.evaluate(FITS) == [], "a district"
+    page.evaluate("document.querySelector('#tabs [data-t=requests]').click(); document.querySelector('#page [data-a]').click()")
+    page.wait_for_function(f"() => {CARD}")
+    page.wait_for_timeout(800)
+    assert page.evaluate(FITS) == [], "an open card"
+    page.evaluate("void boardstatMap.setArea('cd', '480')")  # back to the whole district
+    still(page)
+    page.wait_for_timeout(800)
+    page.evaluate("document.querySelector('#tilt').click()")
+    page.wait_for_timeout(1200)
+    assert page.evaluate(FITS) == [], "3D"
+    page.evaluate("document.querySelector('.tag:not([hidden])').click()")
+    page.wait_for_timeout(800)
+    assert page.evaluate(FITS) == [], "3D with an open card"
+    page.locator("#card .x").click()
+    if page.locator("#open").is_visible():
+        page.locator("#open").click()
+        page.evaluate("document.querySelectorAll('#panel details').forEach((d) => (d.open = true))")
+        page.wait_for_timeout(200)
+        # On a phone the panel is a sheet over the map, so only the panel's own parts are checked there.
+        assert [b for b in page.evaluate(FITS) if " over " not in b] == [], "the panel"
+    page.evaluate("document.querySelector('#tabs [data-t=report]').click()")
+    page.locator("#nnew").wait_for()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), "the report"
+
+
+@pytest.mark.parametrize("sized", ["phone", "desk"], indirect=True)
+def test_axe(sized, base_url):
+    page = go(sized, base_url)
+    page.add_script_tag(url="https://cdn.jsdelivr.net/npm/axe-core@4.10.2/axe.min.js")
+
+    def check(at):
+        found = page.evaluate(
+            "async () => (await axe.run(document, { exclude: [['.maplibregl-control-container']] })).violations.map((v) => `${v.impact} ${v.id} ${v.nodes[0].target}`)"
+        )
+        assert found == [], at
+
+    check("flat")
+    page.evaluate("document.querySelector('#tilt').click()")
+    page.wait_for_timeout(1200)
+    check("3D")
+    if page.locator("#open").is_visible():
+        page.locator("#open").click()
+    page.evaluate("document.querySelectorAll('#panel details').forEach((d) => (d.open = true))")
+    check("the panel")
+    for tab in ("changes", "response", "requests", "report"):
+        page.evaluate(f"document.querySelector('#tabs [data-t={tab}]').click()")
+        page.wait_for_timeout(500)
+        check(tab)

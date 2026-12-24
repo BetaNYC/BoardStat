@@ -816,6 +816,45 @@ everything else. Until then the live manifest has no `borough_files`, and the ne
 site code loads borough pages the old way, so the site can go up before or after
 that run. Rolling back the site code alone is safe too; the extra files are ignored.
 
+## Explore map (#206)
+
+`site/explore.html` is one map for every kind of area: Citywide, Borough, Community Board, City
+Council District, Neighborhood (NTA), NYPD Precinct, Assembly District, Senate District, and a shape
+someone draws. It sits beside the full-page map (`map.html`), and no page links to it yet.
+
+- **Files.** `explore.html` has the page. `js/mapshell.js` runs its shape: tabs, search, panel, card,
+  bottom strip, dates and the address bar. `js/explore.js` has the counting, the map, the filters and the
+  tabs. `js/data311.js` reads the data. `js/columns.js` and `js/towers.js` draw the 3D columns.
+  `js/shapes.js` and `js/addresssearch.js` are plain functions. The rest comes from the modules the other
+  pages use: `map.js` (street map), `piles.js` (agency groups, circles), `filterstate.js`,
+  `typechanges.js`, `place.js`, `report.js`.
+- **Data.** Not the nightly build in `site/data/`, but BetaNYC's shared 311 files,
+  `https://data.beta.nyc/311/files.json`: one Parquet file for each community district and year, with
+  the area ids already in it, and monthly counts for every kind of area. They are made again every night
+  from the same City dataset, 2022 to today ([how](https://github.com/BetaNYC/mcp-server/blob/main/docs/data-refresh.md)).
+  Read with [hyparquet](https://github.com/hyparam/hyparquet) (0.1 MB) instead of DuckDB-WASM (7.7 MB).
+  A link that starts before 2022 says so and points to `map.html`.
+- **Totals or every request.** The city and the boroughs come from the monthly counts, by problem only, so
+  description, status, agency and exact days do not apply there, and the page says so. Every smaller area
+  loads its requests, for the years picked and the year before.
+- **The link.** The words `district.html` uses mean the same here: `geo`, `id`, `start`, `end`, `type`,
+  `desc`, `descx`, `agency`, `status`. `geo` also takes `nta`, `pp`, `ad`, `ss` and `draw`; `agency` also takes
+  `Other` (every agency without a color) and `none`. `tab`, `report`, `month`, `3d` and `whole` are the
+  page's own. What says where someone is looking goes **after the #**, which browsers never send to a
+  server: `v` (zoom/lat/lon), `pitch`, `bearing`, `card` (the open card) and `shape`.
+- **Privacy.** A spot someone taps on the map may be in the link, address and all. An address someone types and
+  a shape someone draws stay out until they press "Copy a link". "Near me" asks for a location only when
+  tapped; the spot is never in the link, in storage, or in a request our code makes, and `v` stays out while
+  the map is within a kilometer of it. Google's tag does not run on this page (`boardstatNoGoogle` in
+  `analytics.js`), because its "history event" page views would send the address bar and cannot be turned
+  off from code. GoatCounter counts the visit, with the district only.
+- **3D.** One disk is one request, with no limit. Columns keep one size on the screen at every zoom
+  (`columns.js`, a MapLibre custom layer). "See whole tower" squeezes every disk alike until the tallest fits.
+- **iPhone Duo, closed.** When Safari shrinks its toolbar the page is 466x678 and Safari's own buttons sit on its
+  right 84 pixels. `--r` in `css/explore.css` keeps every button and line of text clear of them.
+
+Tests: `tests-browser/test_explore.py` (its data: `make_shared_fixture.py`) and `tests-js/explore.test.mjs`.
+
 ## Traffic measurement (Google Analytics)
 
 Every page loads `site/js/analytics.js`, which adds the beta.nyc Google tag
@@ -930,6 +969,10 @@ uv run pytest                             # every time after: offline
   come back and the map takes the room; Enter on a month applies it through the form; 3D
   tilts the map; at phone width the panel is a sheet behind "« Filters" that closes after
   Reset.
+- `test_explore.py` (#206): the explore map counts what `map.html` counts for the same link; links
+  round-trip; a typed address, a drawn shape and a person's location stay out of the link, storage and
+  requests; the visit counters never get a spot; one disk is one request; nothing overlaps at six screen
+  sizes; axe finds nothing.
 - `test_agent.py` (#187): UI SDK's agent bridge, `createAgent` from `@ui-sdk/web/agent`
   (imported in the page through its import map), sees every setting in "Agency, problem and
   description", sets an agency, two problems, a description and Exclude, presses Apply, and the link
@@ -1155,6 +1198,7 @@ Run on office-mac, 2026-11-04, with an app token, default window.
 | [pytest](https://pytest.org) | >=8.3,<10 (dev) | MIT | Tests |
 | [@duckdb/duckdb-wasm](https://github.com/duckdb/duckdb-wasm) | 1.32.0 | MIT | In-browser queries |
 | [maplibre-gl](https://maplibre.org) | 6.16.0 | BSD-3-Clause | Map |
+| [hyparquet](https://github.com/hyparam/hyparquet), [hyparquet-compressors](https://github.com/hyparam/hyparquet-compressors) | 1.34.3, 1.1.1 | MIT | Reads the explore map's data files (#206) |
 | [@observablehq/plot](https://observablehq.com/plot/) | 0.6.18 | ISC | Charts (pulls in D3, ISC) |
 | [pmtiles](https://docs.protomaps.com/pmtiles/) | 4.5.0 (JS), CLI 1.31.2 | BSD-3-Clause | Reading / extracting the street map file |
 | [@protomaps/basemaps](https://docs.protomaps.com/basemaps/maplibre) | 5.7.2 | BSD-3-Clause | Street map style |
