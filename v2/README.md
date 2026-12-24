@@ -944,7 +944,7 @@ uv run pytest                             # every time after: offline
 |---|---|---|
 | 311 Service Requests from 2020 to Present | [`erm2-nwe9`](https://data.cityofnewyork.us/d/erm2-nwe9) | Updated daily. Pulled month by month, from 2020-01-01. |
 | 311 Service Requests 2010–2019 | [`76ig-c548`](https://data.cityofnewyork.us/d/76ig-c548) | Same 48 columns and types. Rows last changed 2025-12-24. Downloaded once by `fetch-history` to a local cache (#162); **not on the site yet** (phase 2 of #108). |
-| Community Districts (DCP) | [`5crt-au7u`](https://data.cityofnewyork.us/d/5crt-au7u) | 71 features: 59 CDs + 12 Joint Interest Areas. Release 26c at build time. |
+| Community Districts (DCP) | [`5crt-au7u`](https://data.cityofnewyork.us/d/5crt-au7u) | 71 features: 59 CDs + 12 Joint Interest Areas. Release 26c at build time. The build stops if this layer and the council districts are on different releases (#201). |
 | City Council Districts (DCP) | [`872g-cjhh`](https://data.cityofnewyork.us/d/872g-cjhh) | 51 features. Release 26c at build time. |
 
 The exact `rowsUpdatedAt` of each source at build time is recorded in
