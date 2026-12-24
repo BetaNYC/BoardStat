@@ -36,76 +36,56 @@ export function problemName(raw) {
 export const fileUrl = (p) => new URL(p, LIST_URL).href + `?v=${encodeURIComponent(LIST.generated_at)}`;
 export const getLines = (k) => get(fileUrl(LIST.areas[k].lines));
 
-// ---- Reading Parquet: ask for the index, then for every wanted part at once. In the data server's speed test
-// (2026-12-23) this was about twice as fast on phone internet as DuckDB, with 0.1 MB of code instead of 7.7 MB.
-const NEAR = 65536; // parts closer than this come in one request
-async function part(u, a, b) {
-  const r = await fetch(u, { headers: { Range: `bytes=${a}-${b - 1}` } });
-  if (!r.ok) throw new Error(`${r.status} for ${u}`);
-  const d = await r.arrayBuffer();
-  return r.status === 206 ? d : d.slice(a, b);
-} // 200: the server sent the whole file
-/** Columns of one file, as {name: array}. may(stats): could this group of rows have what we want? */
-async function columns(path, size, want, may = () => true) {
+// ---- Reading Parquet. A file is cut into groups of rows. Its index, at the end, says where each column of each
+// group is, and the lowest and highest value in it. So: read the index, then only the parts we want, all at once.
+// In the data server's speed test (2026-12-23) this was about twice as fast on phone internet as DuckDB, with
+// 0.1 MB of code instead of 7.7 MB.
+const INDEX = 49152, // most indexes fit in this many bytes
+  NEAR = 16384, // parts closer than this come in one request
+  TIMES = { parsers: { timestampFromMilliseconds: Number, timestampFromMicroseconds: (t) => Number(t / 1000n) } }; // a time is a number: milliseconds since 1970
+async function part(u, a, b, again = true) {
+  try {
+    const r = await fetch(u, { headers: { Range: `bytes=${a}-${b - 1}` } });
+    if (!r.ok) throw new Error(`${r.status} for ${u}`);
+    const d = await r.arrayBuffer();
+    return r.status === 206 ? d : d.slice(a, b); // 200: the server sent the whole file
+  } catch (e) {
+    if (again) return part(u, a, b, false); // phones lose the connection for a moment
+    throw e;
+  }
+}
+/** The groups of rows in a file: { n: how many rows, stats(column): [lowest, highest], cols: the columns read so far } */
+async function groupsOf(path, size) {
   const u = fileUrl(path),
     go = async (size) => {
-      const t = Math.min(size, NEAR),
-        have = [[size - t, size, await part(u, size - t, size)]],
-        file = {
-          byteLength: size,
-          slice: (a, b = size) => {
-            const h = have.find((x) => x[0] <= a && b <= x[1]);
-            return h ? h[2].slice(a - h[0], b - h[0]) : part(u, a, b);
-          },
-        };
-      const metadata = await parquetMetadataAsync(file),
-        cols = want.filter((c) => metadata.schema.some((x) => x.name === c)),
-        out = Object.fromEntries(want.map((c) => [c, []])),
-        runs = [],
-        keep = [];
+      const at = Math.max(0, size - INDEX),
+        end = await part(u, at, size),
+        file = { byteLength: size, slice: (a, b = size) => (a >= at ? end.slice(a - at, b - at) : part(u, a, b)) },
+        metadata = await parquetMetadataAsync(file, { ...TIMES, initialFetchSize: INDEX }); // else it asks for half a megabyte of every file
       let row = 0;
-      for (const g of metadata.row_groups) {
-        const n = Number(g.num_rows),
-          M = Object.fromEntries(g.columns.map((c) => [c.meta_data.path_in_schema[0], c.meta_data])),
-          stats = (c) => {
+      return metadata.row_groups.map((g) => {
+        const M = Object.fromEntries(g.columns.map((c) => [c.meta_data.path_in_schema[0], c.meta_data])),
+          first = row,
+          n = Number(g.num_rows);
+        row += n;
+        return {
+          u, size, metadata, first, n, cols: {},
+          bytes: async (a, b) => {
+            // the end of the file is here already, from reading the index
+            if (b <= at) return part(u, a, b);
+            if (a >= at) return end.slice(a - at, b - at);
+            return new Blob([await part(u, a, at), end.slice(0, b - at)]).arrayBuffer();
+          },
+          stats: (c) => {
             const s = M[c]?.statistics;
             return [s?.min_value ?? s?.min, s?.max_value ?? s?.max];
-          };
-        if (may(stats)) {
-          keep.push([row, row + n]);
-          for (const c of cols) {
-            const a = Number(M[c].dictionary_page_offset ?? M[c].data_page_offset),
-              b = a + Number(M[c].total_compressed_size);
-            runs.push([a, b]);
-          }
-        }
-        row += n;
-      }
-      const join = [];
-      for (const [a, b] of runs.sort((x, y) => x[0] - y[0])) {
-        const l = join.at(-1);
-        if (l && a - l[1] < NEAR) l[1] = Math.max(l[1], b);
-        else join.push([a, b]);
-      }
-      await Promise.all(join.map(async ([a, b]) => have.push([a, b, await part(u, a, b)])));
-      for (const [rowStart, rowEnd] of keep) {
-        const base = out[want[0]].length;
-        for (const c of want) out[c].length = base + rowEnd - rowStart;
-        await parquetRead({
-          file,
-          metadata,
-          columns: cols,
-          rowStart,
-          rowEnd,
-          compressors,
-          onChunk: ({ columnName, columnData, rowStart: from }) => {
-            const o = out[columnName];
-            for (let i = Math.max(0, rowStart - from); i < columnData.length && from + i < rowEnd; i++)
-              o[base + from + i - rowStart] = columnData[i];
           },
-        });
-      }
-      return out;
+          where: (c) => {
+            const a = M[c] && Number(M[c].dictionary_page_offset ?? M[c].data_page_offset);
+            return M[c] && [a, a + Number(M[c].total_compressed_size)];
+          },
+        };
+      });
     };
   try {
     return await go(size);
@@ -115,38 +95,93 @@ async function columns(path, size, want, may = () => true) {
     return go(+(await fetch(u, { method: 'HEAD' })).headers.get('Content-Length'));
   }
 }
+/** Read columns into their groups. jobs: [[group, [column, ...]], ...]. What is there already is not read again.
+ *  A group with `keep` holds only those rows. note(done, all) hears how many bytes are in. */
+async function read(jobs, note) {
+  const files = new Map();
+  for (const [g, cols] of jobs)
+    for (const c of cols) {
+      if (g.cols[c]) continue;
+      const w = g.where(c);
+      if (!w) g.cols[c] = Array(g.keep?.length ?? g.n); // this file does not have the column
+      else files.set(g.u, [...(files.get(g.u) ?? []), { g, c, a: w[0], b: w[1] }]);
+    }
+  const runs = [];
+  for (const l of files.values()) {
+    let run = null;
+    for (const x of l.sort((x, y) => x.a - y.a)) {
+      if (run && x.a - run.b < NEAR) {
+        run.b = Math.max(run.b, x.b);
+        run.has.push(x);
+      } else runs.push((run = { a: x.a, b: x.b, has: [x] }));
+    }
+  }
+  const all = runs.reduce((s, r) => s + r.b - r.a, 0);
+  let done = 0;
+  if (all) await note?.(0, all); // it can wait here, to ask first
+  await Promise.all(
+    runs.map(async ({ a, b, has }) => {
+      const bytes = await has[0].g.bytes(a, b);
+      for (const { g, c } of has) {
+        const o = Array(g.n);
+        await parquetRead({
+          file: { byteLength: g.size, slice: (x, y) => bytes.slice(x - a, y - a) },
+          metadata: g.metadata,
+          columns: [c],
+          rowStart: g.first,
+          rowEnd: g.first + g.n,
+          compressors,
+          ...TIMES,
+          onChunk: ({ columnData, rowStart }) => {
+            for (let i = 0; i < columnData.length; i++) o[rowStart - g.first + i] = columnData[i];
+          },
+        });
+        g.cols[c] = g.keep && g.keep.length < g.n ? Array.from(g.keep, (i) => o[i]) : o;
+        await breathe();
+      }
+      note?.((done += b - a), all);
+    }),
+  );
+}
+/** Let the page draw and answer taps, if it has been waiting. */
+let drew = 0;
+async function breathe() {
+  if (performance.now() - drew < 40) return;
+  await new Promise((r) => setTimeout(r));
+  drew = performance.now();
+}
 
-// ---- counts: every area type, by month and problem
+// ---- counts: every area type, by month and problem. The rows come sorted by kind, so one kind is a small part of a file.
 const got = new Map(),
   CN = {}; // CN[kind] = {id, m, p, n}
-export const haveCounts = (ys) => ys.every((y) => got.get(y) === 'in');
-export const loadCounts = (ys) =>
-  Promise.all(
-    ys
-      .filter((y) => got.get(y) !== 'in')
-      .map((y) => {
-        if (!got.has(y))
-          got.set(
-            y,
-            (async () => {
-              const f = LIST.years.find((x) => x.year === y),
-                t = await columns(f.counts, f.counts_bytes, ['geo_kind', 'geo_id', 'year_month', 'complaint_type', 'n']);
-              t.geo_kind.forEach((k, i) => {
-                const c = (CN[k] ??= { id: [], m: [], p: [], n: [] });
-                c.id.push(String(t.geo_id[i]));
-                c.m.push(t.year_month[i]);
-                c.p.push(problemName(t.complaint_type[i]));
-                c.n.push(Number(t.n[i]));
-              });
-              got.set(y, 'in');
-            })().catch((e) => {
-              got.delete(y);
-              throw e;
-            }),
-          );
-        return got.get(y);
-      }),
-  );
+export const haveCounts = (ys, kinds) => ys.every((y) => kinds.every((k) => got.get(y + k) === 'in'));
+export async function loadCounts(ys, kinds) {
+  const need = ys.map((y) => [y, kinds.filter((k) => !got.has(y + k))]).filter((x) => x[1].length);
+  for (const [y, ks] of need) {
+    const p = (async () => {
+      const f = LIST.years.find((x) => x.year === y),
+        gs = (await groupsOf(f.counts, f.counts_bytes)).filter((g) => {
+          const [lo, hi] = g.stats('geo_kind');
+          return lo === undefined || ks.some((k) => lo <= k && k <= hi);
+        });
+      await read(gs.map((g) => [g, ['geo_kind', 'geo_id', 'year_month', 'complaint_type', 'n']]));
+      for (const { n, cols: t } of gs)
+        for (let i = 0; i < n; i++) {
+          const k = t.geo_kind[i];
+          if (!ks.includes(k)) continue;
+          const c = (CN[k] ??= { id: [], m: [], p: [], n: [] });
+          c.id.push(String(t.geo_id[i]));
+          c.m.push(t.year_month[i]);
+          c.p.push(problemName(t.complaint_type[i]));
+          c.n.push(Number(t.n[i]));
+        }
+      for (const k of ks) got.set(y + k, 'in');
+    })();
+    for (const k of ks) got.set(y + k, p);
+    p.catch(() => ks.forEach((k) => got.delete(y + k)));
+  }
+  await Promise.all(ys.flatMap((y) => kinds.map((k) => got.get(y + k))));
+}
 /** { area id: [one number for each month] }, for these problems, or for all when the list is empty. */
 export function monthsBy(k, probs, ms) {
   const at = new Map(ms.map((m, i) => [m, i])),
@@ -179,169 +214,254 @@ export function problemMonths() {
   return o;
 }
 
-// ---- requests: one file for each district and year
+// ---- requests: one file for each district and year. In a file, each group is one neighborhood, or a few, for part of the year.
 /** Which rows are in an area: a column and the value it must have. */
 export const areaFilter = (k, id) => ({ col: LIST.areas[k].column, is: k === 'nta' ? id : +id });
-const WANT = [
-  'created_date',
-  'closed_date',
-  'complaint_type',
-  'descriptor',
-  'agency',
-  'agency_name',
-  'status',
-  'incident_address',
-  'intersection_street_1',
-  'intersection_street_2',
-  'longitude',
-  'latitude',
-];
-/** One year of the wanted requests. spec: {cds, where} for an official area, or {cds, box, inside} for a shape. Kept while the area stays picked. */
-function year(spec, y) {
-  return (
-    (spec.kept ??= new Map()).get(y) ??
-    (() => {
-      const w = spec.where,
-        b = spec.box,
-        cols = w ? [...WANT, w.col] : WANT,
-        may = w
-          ? (s) => {
-              const [lo, hi] = s(w.col);
-              return (
-                lo === undefined || (Number.isFinite(w.is) ? Number(lo) <= w.is && Number(hi) >= w.is : lo <= w.is && hi >= w.is)
-              );
-            }
-          : (s) => {
-              const [x, X] = s('longitude'),
-                [z, Z] = s('latitude');
-              return x === undefined || (x <= b[1][0] && X >= b[0][0] && z <= b[1][1] && Z >= b[0][1]);
-            };
-      const p = Promise.all(
-        LIST.years
-          .find((x) => x.year === y)
-          .files.filter((f) => spec.cds.includes(f.cd) || (spec.inside && f.cd === 'no-district'))
-          .map((f) => columns(f.path, f.bytes, cols, may)),
-      )
-        .then((parts) => {
-          const o = [],
-            seen = new Map();
-          for (const t of parts)
-            for (let i = 0; i < t.latitude.length; i++) {
-              const la = t.latitude[i],
-                lo = t.longitude[i];
-              if (la == null || lo == null) continue;
-              if (w) {
-                if ((typeof w.is === 'number' ? Number(t[w.col][i]) : t[w.col][i]) !== w.is) continue;
-              } else {
-                if (lo < b[0][0] || lo > b[1][0] || la < b[0][1] || la > b[1][1]) continue;
-                const k = lo + ',' + la;
-                let z = seen.get(k);
-                if (z === undefined) seen.set(k, (z = spec.inside([lo, la])));
-                if (!z) continue;
-              } // test each different point once, as Crash Mapper does
-              const a = t.incident_address[i]?.trim().replace(/\s+/g, ' ').toUpperCase() || null;
-              o.push({
-                c: t.created_date[i],
-                x: t.closed_date[i],
-                p: problemName(t.complaint_type[i]),
-                t: t.descriptor[i] ?? '',
-                g: t.agency[i],
-                gn: t.agency_name[i],
-                s: t.status[i] ?? '',
-                k: `${a ?? '(none)'}|${la.toFixed(4)}|${lo.toFixed(4)}`,
-                ad:
-                  a ??
-                  ([t.intersection_street_1[i], t.intersection_street_2[i]].filter(Boolean).join(' and ') || 'No address given'),
-                lo,
-                la,
-              });
-            }
-          return o;
-        })
-        .catch((e) => {
-          spec.kept.delete(y);
-          throw e;
-        });
-      spec.kept.set(y, p);
-      return p;
-    })()
-  );
+const COUNT = ['created_date', 'complaint_type', 'descriptor', 'agency', 'agency_name', 'status'], // enough to count with every filter
+  PLACE = ['incident_address', 'intersection_street_1', 'intersection_street_2', 'longitude', 'latitude'], // and to draw it
+  CLOSED = 'closed_date';
+/** The groups with requests of this area from t0 up to t1. Each one's `keep` says which rows.
+ *  spec: {cds, where} for an official area, or {cds, box, inside} for a shape. It holds what was read while the area stays picked. */
+async function groupsIn(spec, t0, t1) {
+  const w = spec.where,
+    b = spec.box,
+    y0 = new Date(t0).getUTCFullYear(),
+    y1 = new Date(t1 - 1).getUTCFullYear(),
+    files = LIST.years
+      .filter((y) => y.year >= y0 && y.year <= y1)
+      .flatMap((y) => y.files.filter((f) => spec.cds.includes(f.cd) || (spec.inside && f.cd === 'no-district')));
+  spec.files ??= new Map();
+  for (const f of files) if (!spec.files.has(f.path)) spec.files.set(f.path, groupsOf(f.path, f.bytes));
+  const may = (g) => {
+      const [c0, c1] = g.stats('created_date');
+      if (c0 !== undefined && (c0 >= t1 || c1 < t0)) return false;
+      if (w) {
+        const [lo, hi] = g.stats(w.col);
+        return lo === undefined || (lo <= w.is && hi >= w.is);
+      }
+      const [x, X] = g.stats('longitude'),
+        [z, Z] = g.stats('latitude');
+      return x === undefined || (x <= b[1][0] && X >= b[0][0] && z <= b[1][1] && Z >= b[0][1]);
+    },
+    gs = (await Promise.all(files.map((f) => spec.files.get(f.path)))).flat().filter(may),
+    look = gs.filter((g) => !g.ready);
+  const p = lookAt(spec, look);
+  for (const g of look) g.ready = p; // someone else may ask for the same groups before this is done
+  await Promise.all(gs.map((g) => g.ready));
+  return gs.filter((g) => g.keep.length);
+}
+/** Find which rows of these groups are in the area. */
+async function lookAt(spec, look) {
+  const w = spec.where,
+    b = spec.box;
+  // The area column is tiny. Reading it first leaves out groups that only seemed to have this area.
+  const by = w ? [w.col] : ['longitude', 'latitude'],
+    whole = (g) => w && g.stats(w.col)[0] === w.is && g.stats(w.col)[1] === w.is;
+  await read(look.filter((g) => !whole(g)).map((g) => [g, by]));
+  const seen = (spec.seen ??= new Map()); // test each different point once, as Crash Mapper does
+  for (const g of look) {
+    const all = [...Array(g.n).keys()],
+      [p, q] = by.map((c) => g.cols[c]);
+    g.keep = Int32Array.from(
+      whole(g)
+        ? all
+        : w
+          ? all.filter((i) => (typeof w.is === 'number' ? Number(p[i]) : p[i]) === w.is)
+          : all.filter((i) => {
+              if (p[i] == null || q[i] == null || p[i] < b[0][0] || p[i] > b[1][0] || q[i] < b[0][1] || q[i] > b[1][1]) return false;
+              const k = p[i] + ',' + q[i];
+              if (!seen.has(k)) seen.set(k, spec.inside([p[i], q[i]]));
+              return seen.get(k);
+            }),
+    );
+    for (const c of by) if (p) g.cols[c] = Array.from(g.keep, (i) => g.cols[c][i]);
+  }
+}
+/** If a file was made again while the page was open, what we know about it is wrong: forget it and start over, once. */
+async function fresh(spec, f) {
+  try {
+    return await f();
+  } catch (e) {
+    console.info('starting over:', e.message);
+    spec.files = null;
+    return f();
+  }
 }
 const DAY = 864e5,
   D0 = Date.UTC(2000, 0, 1),
-  rank = (l, f) => {
-    const c = new Map();
-    for (const r of l) c.set(f(r), (c.get(f(r)) ?? 0) + 1);
-    const v = [...c].sort((x, y) => y[1] - x[1] || (x[0] < y[0] ? -1 : 1)).map((x) => x[0]);
-    return [v, new Map(v.map((x, i) => [x, i]))];
-  };
+  SEC = 1000,
+  ROOM = 2 ** 22; // ponytail: 4 million requests in one area. The biggest has under 2 million in all five years.
 /** Days are numbers here: days since January 1, 2000. */
 export const dstr = (n) => new Date(D0 + n * DAY).toISOString().slice(0, 10);
 export const dayNumber = (iso) => (Date.parse(iso) - D0) / DAY;
-/** Every request, as columns of small numbers that point into short lists. Newest first. */
-export async function loadRequests(spec, ys, ms) {
-  const l = (await Promise.all(ys.map((y) => year(spec, y)))).flat().sort((x, y) => y.c - x.c),
-    at = new Map(ms.map((m, i) => [+m.slice(0, 4) * 12 + +m.slice(5, 7) - 1, i])),
-    made = +new Date(LIST.generated_at);
-  const [problems, P] = rank(l, (r) => r.p),
-    [status, S] = rank(l, (r) => r.s),
-    [desc, T] = rank(l, (r) => r.t),
-    [ag, G] = rank(l, (r) => r.g),
-    names = new Map(l.map((r) => [r.g, r.gn])),
-    A = new Map(),
-    addr = [];
-  for (const r of l) {
-    let i = A.get(r.k);
-    if (i === undefined) {
-      A.set(r.k, (i = addr.length));
-      addr.push([r.ad, 0, 0, 0]);
-    }
-    const z = addr[i];
-    z[1] += r.lo;
-    z[2] += r.la;
-    z[3]++;
-  }
-  const col = (f) => Float64Array.from(l, f);
-  return {
-    years: ys,
-    problems,
-    status,
-    desc,
-    agencies: ag.map((g) => [g, names.get(g)]),
-    addr: [...A.keys()].map((key, i) => {
-      const [n, x, y, k] = addr[i];
-      return [n, Math.round((x / k) * 1e5) / 1e5, Math.round((y / k) * 1e5) / 1e5, key];
-    }),
-    m: col((r) => at.get(r.c.getUTCFullYear() * 12 + r.c.getUTCMonth())),
-    day: col((r) => Math.floor((r.c - D0) / DAY)),
-    p: col((r) => P.get(r.p)),
-    g: col((r) => G.get(r.g)),
-    s: col((r) => S.get(r.s)),
-    t: col((r) => T.get(r.t)),
-    a: col((r) => A.get(r.k)),
-    d: col((r) => (r.s !== 'Closed' ? -1 : !r.x || r.x < r.c || r.x > made ? -2 : (r.x - r.c) / DAY)),
-  }; // days to close. -1: not closed. -2: closed, but the dates are missing or impossible
-}
-/** Requests from before a day that were not closed by then: the ones still open today, and how many closed since. */
-export async function loadOlder(spec, ys, first, next) {
-  const l = (await Promise.all(ys.map((y) => year(spec, y))))
-      .flat()
-      .filter((r) => +r.c < Date.parse(first))
-      .sort((x, y) => x.c - y.c),
-    open = l.filter((r) => r.s !== 'Closed'),
-    shut = l.filter((r) => r.s === 'Closed');
-  return {
-    older: open.map((r) => ({
-      date: r.c.toISOString().slice(0, 10),
-      problem: r.p,
-      agency: r.g,
-      status: r.s,
-      address: r.ad,
-      desc: r.t,
-      days: -1,
-    })),
-    since: shut.filter((r) => r.x && +r.x >= Date.parse(next)).length,
-    blank: shut.filter((r) => !r.x).length,
-    names: Object.fromEntries(open.map((r) => [r.g, r.gn])),
+/** f(x), worked out once for each different x. */
+const once = (f) => {
+  const m = new Map();
+  return (x) => {
+    let v = m.get(x);
+    if (v === undefined) m.set(x, (v = f(x)));
+    return v;
   };
+};
+const street = once((a) => a?.trim().replace(/\s+/g, ' ').toUpperCase() || null),
+  four = once((x) => x.toFixed(4)),
+  known = once(problemName);
+/** Numbers for these words: their places in `list`. Words it does not have go on the end, the most used first. */
+async function places(list, v, Kind = Int32Array) {
+  const at = new Map(list.map((x, i) => [x, i])),
+    c = new Map();
+  for (const x of v) if (!at.has(x)) c.set(x, (c.get(x) ?? 0) + 1);
+  for (const [x] of [...c].sort((x, y) => y[1] - x[1] || (x[0] < y[0] ? -1 : 1))) at.set(x, list.push(x) - 1);
+  await breathe();
+  return Kind.from(v, (x) => at.get(x));
 }
+const join = (a, b) => {
+  const o = new a.constructor(a.length + b.length);
+  o.set(a);
+  o.set(b, a.length);
+  return o;
+};
+/** The first moment of the month at place i in ms, and of the month after it. */
+const start = (m, next = 0) => Date.UTC(+m.slice(0, 4), +m.slice(5, 7) - 1 + next, 1);
+
+/** Requests of months x to y (places in ms), as columns of small numbers that point into short lists. Newest first.
+ *  closed: read the closing dates too. D: put these after the requests D has, which must all be newer, and read only
+ *  what counting needs, not where they are. */
+export const loadRequests = (spec, x, y, ms, { closed = false, D = null, note } = {}) =>
+  fresh(spec, async () => {
+    const t0 = start(ms[x]),
+      t1 = start(ms[y], 1),
+      gs = await groupsIn(spec, t0, t1),
+      cols = [...COUNT, ...(D ? [] : PLACE), ...(closed ? [CLOSED] : [])];
+    await read(gs.map((g) => [g, cols]), note);
+    // Sort by time. One number holds the time and the row, because sorting plain numbers is many times faster.
+    const from = [];
+    let n = 0;
+    for (const g of gs) from.push((n += g.keep.length) - g.keep.length);
+    let k = 0;
+    const key = new Float64Array(n);
+    gs.forEach((g, j) => {
+      const c = g.cols.created_date;
+      for (let i = 0; i < c.length; i++)
+        if (c[i] >= t0 && c[i] < t1) key[k++] = ((c[i] - D0) / SEC) * ROOM + (ROOM - 1 - from[j] - i);
+    });
+    const order = key.subarray(0, k).sort().reverse(),
+      G = new Uint16Array(k),
+      R = new Uint32Array(k);
+    await breathe();
+    for (let q = 0; q < k; q++) {
+      const f = ROOM - 1 - (order[q] % ROOM);
+      let lo = 0,
+        hi = gs.length - 1;
+      while (lo < hi) {
+        const mid = (lo + hi + 1) >> 1;
+        from[mid] <= f ? (lo = mid) : (hi = mid - 1);
+      }
+      G[q] = lo;
+      R[q] = f - from[lo];
+    }
+    const col = async (c, f = (v) => v) => {
+      const at = gs.map((g) => g.cols[c]),
+        o = Array(k);
+      for (let q = 0; q < k; q++) o[q] = f(at[G[q]][R[q]]);
+      await breathe();
+      return o;
+    };
+    const o = D ?? { problems: [], status: [], desc: [], agencies: [], addr: [] },
+      made = Date.parse(LIST.generated_at),
+      months = ms.map((m) => start(m)),
+      t = await col('created_date'),
+      codes = o.agencies.map((g) => g[0]),
+      status = await col('status', (v) => v ?? ''),
+      agency = await col('agency'),
+      name = await col('agency_name');
+    let month = y;
+    const N = {
+      m: Int16Array.from(t, (v) => {
+        while (v < months[month]) month--; // newest first, so the month only goes down
+        return month;
+      }),
+      day: Int32Array.from(t, (v) => Math.floor((v - D0) / DAY)),
+      p: await places(o.problems, await col('complaint_type', known)),
+      g: await places(codes, agency),
+      s: await places(o.status, status),
+      t: await places(o.desc, await col('descriptor', (v) => v ?? '')),
+      a: new Int32Array(k).fill(-1), // not read, for the ones that are only counted
+    };
+    codes.slice(o.agencies.length).forEach((g) => o.agencies.push([g, name[agency.indexOf(g)]]));
+    if (closed) {
+      // days to close. -1: not closed. -2: closed, but the dates are missing or impossible
+      const c = await col(CLOSED);
+      N.d = Float64Array.from(t, (v, i) => (status[i] !== 'Closed' ? -1 : !c[i] || c[i] < v || c[i] > made ? -2 : (c[i] - v) / DAY));
+    }
+    if (!D) {
+      const ad = await col('incident_address', street),
+        lo = await col('longitude'),
+        la = await col('latitude'),
+        s1 = await col('intersection_street_1'),
+        s2 = await col('intersection_street_2'),
+        A = new Map();
+      for (let i = 0; i < k; i++) {
+        const key = `${ad[i] ?? '(none)'}|${four(la[i])}|${four(lo[i])}`;
+        let j = A.get(key);
+        if (j === undefined) {
+          A.set(key, (j = o.addr.length));
+          o.addr.push([ad[i] ?? ([s1[i], s2[i]].filter(Boolean).join(' and ') || 'No address given'), 0, 0, key, 0]);
+        }
+        const z = o.addr[j];
+        z[1] += lo[i];
+        z[2] += la[i];
+        z[4]++;
+        N.a[i] = j;
+      }
+      for (const z of o.addr) {
+        const c = z.pop();
+        z[1] = Math.round((z[1] / c) * 1e5) / 1e5;
+        z[2] = Math.round((z[2] / c) * 1e5) / 1e5;
+      }
+      await breathe();
+      return { ...o, ...N, x, y, lo: x }; // x to y: months with every column. From lo: months to count.
+    }
+    return { ...o, ...Object.fromEntries(Object.entries(N).map(([c, v]) => [c, join(D[c], v)])), lo: x };
+  });
+/** Requests from before a day that are still open today. full: with what a list needs, and how many closed since `next`. */
+export const loadOlder = (spec, first, next, full, note) =>
+  fresh(spec, async () => {
+    const t1 = Date.parse(first),
+      gs = await groupsIn(spec, Date.parse(LIST.years.reduce((d, y) => (y.first_day < d ? y.first_day : d), first)), t1);
+    await read(gs.map((g) => [g, ['status']])); // tiny: it says which groups have an open request at all
+    const open = (g) => g.cols.status.some((s) => s !== 'Closed'),
+      late = (g) => !(g.stats('created_date')[1] < t1); // has rows from after the day too
+    await read(
+      gs.map((g) => [
+        g,
+        [...(full || late(g) ? ['created_date'] : []), ...(full ? [CLOSED] : []), ...(open(g) ? [...COUNT.slice(1), ...(full ? PLACE.slice(0, 3) : [])] : [])],
+      ]),
+      note,
+    );
+    const older = [],
+      names = {};
+    let since = 0,
+      blank = 0;
+    for (const g of gs) {
+      const c = g.cols;
+      for (let i = 0; i < g.keep.length; i++) {
+        if (c.created_date && c.created_date[i] >= t1) continue;
+        if (c.status[i] === 'Closed') {
+          if (full) !c.closed_date[i] ? blank++ : c.closed_date[i] >= Date.parse(next) && since++;
+          continue;
+        }
+        const r = { problem: known(c.complaint_type[i]), agency: c.agency[i], status: c.status[i] ?? '', desc: c.descriptor[i] ?? '', days: -1 };
+        names[r.agency] = c.agency_name[i];
+        if (full) {
+          r.at = c.created_date[i];
+          r.date = new Date(r.at).toISOString().slice(0, 10);
+          r.address = street(c.incident_address[i]) ?? ([c.intersection_street_1[i], c.intersection_street_2[i]].filter(Boolean).join(' and ') || 'No address given');
+        }
+        older.push(r);
+      }
+      await breathe();
+    }
+    if (full) older.sort((x, y) => x.at - y.at);
+    return { older, since, blank, names, full };
+  });

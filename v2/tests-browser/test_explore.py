@@ -183,6 +183,66 @@ def test_words_in_a_link_stay_words(page, base_url):
     assert page.evaluate("!window.hacked && !document.querySelector('img')")
 
 
+# ------------------------------------------------------------------ slow phones
+
+
+def test_only_what_the_screen_needs_is_read(page, base_url):
+    """Nothing is read twice, and the map leaves out what only the reports use, like closing dates."""
+    asked = []
+    page.on("request", lambda r: "data.beta.nyc" in r.url and r.headers.get("range") and asked.append((r.url, *map(int, re.findall(r"\d+", r.headers["range"])))))
+    go(page, base_url)
+    size = lambda: sum(b - a + 1 for _, a, b in asked)  # noqa: E731
+    for i, (u, a, b) in enumerate(asked):
+        assert not [x for x in asked[i + 1 :] if x[0] == u and x[1] <= b and a <= x[2]], "read twice"
+    on_the_map = size()
+    page.locator("#tabs [data-t=response]").click()
+    page.locator("#page h2", has_text="Is the City responding?").wait_for()
+    assert size() > on_the_map
+
+
+def test_a_slow_download_says_how_far_it_is(page, base_url):
+    """The total is there first, then the map, then the change from the year before."""
+    go(page, base_url, "explore.html")
+    page.evaluate("""() => {
+      const f = window.fetch, held = []; let open = 0;
+      window.letGo = () => { open = 1; held.splice(0).forEach((r) => r()); };
+      window.fetch = async (u, o) => { if (!open && String(u).includes('/requests/') && window.hold(o.headers.Range)) await new Promise((r) => held.push(r)); return f(u, o); };
+      window.hold = (range) => { const [a, b] = range.match(/\\d+/g).map(Number); return b - a !== 49151; }; // the index may come
+      void boardstatMap.setArea('cd', '480');
+    }""")
+    page.locator("#total progress").wait_for()
+    text = page.locator("#total").inner_text()
+    assert re.search(r"[\d,]+ requests", text) and re.search(r"[\d.]+ MB of [\d.]+ MB", text)
+    before = int(re.search(r"([\d,]+) requests", text)[1].replace(",", ""))
+    page.evaluate("letGo()")
+    page.wait_for_function("() => boardstatMap.id === '480' && boardstatMap.ready && document.querySelector('#total strong')")
+    assert n(page) == before and page.locator("#total progress").count() == 0
+
+
+def test_a_lost_connection_can_be_tried_again(page, base_url):
+    go(page, base_url, "explore.html")
+    page.evaluate("() => { const f = window.fetch; window.fetch = (u, o) => (String(u).includes('/requests/') && !window.back ? Promise.reject(new Error('offline')) : f(u, o)); void boardstatMap.setArea('cd', '480'); }")
+    again = page.get_by_role("button", name="Try again")
+    again.wait_for()
+    page.evaluate("window.back = 1")
+    again.click()
+    page.wait_for_function("() => boardstatMap.id === '480' && boardstatMap.ready")
+    assert n(page) > 0
+
+
+def test_a_report_on_other_months_than_the_map(page, base_url):
+    link = AREA + "&start=2025-03-10&end=2025-06-20"
+    go(page, base_url, link)
+    here = n(page)
+    page.locator("#tabs [data-t=report]").click()
+    page.locator("#nnew").wait_for()
+    page.locator("[data-rep=year]").click()
+    page.locator("#page h2", has_text="a short briefing").wait_for()
+    page.locator("#tabs [data-t=map]").click()
+    still(page)
+    assert n(page) == here == page.evaluate("boardstatMap.piles.reduce((s, p) => s + p.n, 0)") > 0
+
+
 # ------------------------------------------------------------------ what must stay private
 
 CLIPBOARD = "window.copied = []; Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (t) => copied.push(t) } })"

@@ -661,6 +661,15 @@ select.moved {
   margin: auto;
   font-size: 17px;
 }
+.prog {
+  white-space: nowrap;
+  font-size: 12.5px;
+}
+progress {
+  width: 90px;
+  height: 10px;
+  accent-color: var(--blue);
+}
 .hold {
   display: none;
 }
