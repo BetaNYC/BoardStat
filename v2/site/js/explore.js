@@ -139,7 +139,7 @@ const DOT = 1.3; // circles keep one screen size at every zoom, a third bigger t
 const FAR = 11,
   NEAR = 12.5,
   fade = (v, end = 0) => ['interpolate', ['linear'], ['zoom'], FAR, v, NEAR, end];
-const map = await makeMap('Map of 311 requests. The boundary list and the other tabs hold the same numbers as text.');
+const map = await makeMap('Map of 311 requests. Press Enter for the address, or the area, nearest the middle. The boundary list and the other tabs hold the same numbers as text.');
 map.addSource('cd', { type: 'geojson', data: GEO.cd });
 map.addLayer({ id: 'cd', type: 'fill', source: 'cd', paint: { 'fill-color': '#ccc', 'fill-opacity': 0 } }, map.labels);
 map.addLayer({
@@ -290,7 +290,7 @@ function change(now, prev, names = [], x = a, y = b) {
   const d = now - prev;
   if (prev < 50) return { d, t: `${d < 0 ? '−' : '+'}${fmt(Math.abs(d))}` };
   const p = Math.round((d / prev) * 100);
-  return { d, p: (d / prev) * 100, t: p === 0 ? 'no change' : `${p > 0 ? '▲ up' : '▼ down'} ${Math.abs(p)}%` };
+  return { d, p: (d / prev) * 100, t: d === 0 ? 'no change' : `${d > 0 ? '▲ up' : '▼ down'} ${p === 0 ? 'under 1' : Math.abs(p)}%` };
 }
 const cut = (v, x = a, y = b) => (v ? sum([...v.slice(x, y + 1)]) : 0);
 
@@ -434,6 +434,23 @@ map.on('click', (e) => {
     i = areaAt(...at, GEO[k]);
   if (i && (i !== id || !D)) setArea(k, i);
 });
+// By keyboard, Enter does what a tap in the middle of the map does, at the nearest address.
+map.getCanvas().addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter') return;
+  const c = map.getCenter();
+  if (pen) return addPoint([c.lng, c.lat]);
+  if (D) {
+    const m = map.project(c),
+      away = (p) => { const q = map.project([p.x, p.y]); return (q.x - m.x) ** 2 + (q.y - m.y) ** 2; };
+    const i = piles.reduce((best, p, j) => (best < 0 || away(p) < away(piles[best]) ? j : best), -1);
+    if (i >= 0) openPile(i);
+    if (i >= 0) $('#card').focus({ preventScroll: true });
+  } else if (!shape()) {
+    const k = kind === 'city' ? 'cd' : kind,
+      i = areaAt(c.lng, c.lat, GEO[k]);
+    if (i) setArea(k, i);
+  }
+});
 map.on('mousemove', (e) => {
   map.getCanvas().style.cursor = pen
     ? 'crosshair'
@@ -442,7 +459,15 @@ map.on('mousemove', (e) => {
       : '';
 });
 
-let pin;
+let pin,
+  search = 0;
+/** Show this area, and wait for its requests. False: someone has picked something else since. */
+async function showArea(k, want) {
+  const n = ++search;
+  if (k !== kind || want !== id) await setArea(k, want, false);
+  else if (full() && !D) await refresh();
+  return n === search && k === kind && want === id;
+}
 async function found(o) {
   if (o.id) return setArea('cd', o.id);
   const i = areaAt(o.lon, o.lat, GEO.cd);
@@ -450,11 +475,12 @@ async function found(o) {
   const here = kind !== 'cd' && !shape() && kind !== 'city' ? areaAt(o.lon, o.lat, GEO[kind]) : null,
     k = here ? kind : 'cd',
     want = here ?? i; // stay with the kind of area that is on
-  if (want && (k !== kind || want !== id)) await setArea(k, want, false);
+  if (want && !(await showArea(k, want))) return;
   address(o, !want);
 }
 /** An address someone looked up: a pin, and what is there. */
 function address(o, outside, z) {
+  (map.typed ??= []).push([o.lon, o.lat]);
   pin?.remove();
   pin = new ml.Marker({ color: '#c2410c' }).setLngLat([o.lon, o.lat]).addTo(map);
   const show = (html, far) =>
@@ -490,8 +516,7 @@ async function near(o) {
   const mine = ['city', 'boro', 'cd', 'draw'].includes(kind) ? null : areaAt(o.lon, o.lat, GEO[kind]),
     k = mine ? kind : 'cd',
     want = mine ?? cd;
-  if (k !== kind || want !== id) await setArea(k, want, false);
-  if (k !== kind || want !== id) return;
+  if (!(await showArea(k, want))) return;
   if (full() && !D) return 'This area’s requests did not load. Try again.';
   if (ui.tab() !== 'map') ui.setTab('map');
   const f = GEO[kind].features.find((x) => x.properties.id === id),
@@ -547,15 +572,13 @@ function reopen(name) {
  *  A drawn shape (#178) and an address someone typed stay out, and so does the place on the map that would give
  *  them away, until "Copy a link" is pressed. */
 let ready = false, // the address bar stays as the link had it until the page has read it
-  card = null,
-  hush = null; // the open card's name in the link; where the map was for the last typed address
+  card = null; // the open card's name in the link
 function bar() {
   if (!ready) return;
   const up = tall === '3d',
     area = !shape() && kind !== 'city',
     at = spot(map, up),
     typed = card?.startsWith('at:');
-  if (typed) hush = at.v;
   url({
     shape: null,
     geo: area ? kind : null,
@@ -572,7 +595,6 @@ function bar() {
     ...at,
     card,
     ...((shape() || typed) && { v: null, card: null }),
-    ...(!card && at.v === hush && { v: null }),
   });
   $('#links').innerHTML = links();
 }
@@ -589,13 +611,15 @@ function links() {
   return `${here ? `<a href="district.html?${esc(p)}">${kind === 'boro' ? 'Borough' : 'District'} page for ${esc(nm())}</a>. ` : ''}Does a number look wrong? <a href="${esc(reportLinkHref('explore.html', p || ''))}">Report a data problem</a>`;
 }
 map.on('moveend', bar);
-const copyLink = (ch) => navigator.clipboard.writeText(linkWith({ v: spot(map, tall === '3d').v, card, ...ch }));
+const copyLink = (ch) => navigator.clipboard.writeText(linkWith({ v: spot(map, tall === '3d', true).v, card, ...ch }));
 /** Read the filters from a link. Anything this map does not know keeps its usual setting. */
 function fromLink(q) {
+  // This page writes both dates or neither. A link with one of them is from another BoardStat page, where the
+  // other one means "from a year ago" or "to today".
   const s = q.get('start'),
     e = q.get('end'),
-    x = monthAt(ms, s, I0),
-    y = monthAt(ms, e, LAST, true);
+    x = monthAt(ms, s, e ? Math.max(0, ms.length - 13) : I0),
+    y = monthAt(ms, e, s ? ms.length - 1 : LAST, true);
   if (x <= y && !(isIsoDate(s) && isIsoDate(e) && s > e)) {
     a = x;
     b = y;
@@ -883,7 +907,7 @@ const descBox = chooseMany({
 const pickedNew = () => {
   ui.closeCard();
   showFilters();
-  render();
+  refresh(); // not render(): without a status, the year before can be compared, and may not be loaded yet
 };
 $('#descx').onchange = (e) => {
   descEx = e.target.checked;
@@ -956,8 +980,7 @@ async function refresh() {
       if (n !== busy) return;
       D = d;
     }
-    if (D && status && status !== NOT_CLOSED && !D.status.includes(status)) status = ''; // a link's status this area does not have
-    const st = D ? [...new Set(['Closed', ...D.status])].filter(Boolean) : [];
+    const st = D ? [...new Set(['Closed', ...D.status, status])].filter((x) => x && x !== NOT_CLOSED) : []; // a link's own status stays, even with no request here
     $('#status').innerHTML = `<option value="">Any status</option><option value="${NOT_CLOSED}">Not yet closed</option>${st.map((x) => `<option>${esc(x)}</option>`).join('')}`;
     $('#status').value = status;
     $('#fine').hidden = !D;
@@ -1229,9 +1252,7 @@ const dstr = DB.dstr;
 /** Older requests that were not closed yet when month m began. Reads the earlier years, so it comes after the page. */
 function older(m) {
   if (OLD[m]) return OLD[m];
-  const o = OLD,
-    n = busy,
-    t = ui.tab();
+  const o = OLD;
   if (!o['w' + m]) {
     o['w' + m] = 1;
     const [y, k] = ms[m].split('-').map(Number),
@@ -1244,7 +1265,7 @@ function older(m) {
     ).then(
       (r) => {
         o[m] = r;
-        if (o === OLD && ui.tab() === t) page(t);
+        if (o === OLD && ['response', 'report'].includes(ui.tab())) page(ui.tab());
       },
       () => {
         delete o['w' + m];
@@ -1533,6 +1554,7 @@ PG.addEventListener('click', (e) => {
     more += 60;
     page('requests');
     PG.scrollTop = s;
+    PG.querySelectorAll('.rows button')[more - 60]?.focus({ preventScroll: true }); // the first new one
     return;
   }
   if (x.id === 'csv')

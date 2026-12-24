@@ -414,15 +414,16 @@ export const TOO_ROUGH =
 export const NOT_KEPT =
   '<p class="small">Your location is not saved and not in the link. The street map did load for this area.</p>';
 /** Draw where someone is: a dot, and a circle if the reading is rough. Gives back something to remove it with, like a pin.
- *  It stays in this page's memory. map.you keeps the place out of the link from now on (see spot). */
+ *  It stays in this page's memory. map.you keeps every place found so far out of the link (see spot). */
 export function hereAt(map, o) {
-  map.you = [o.lon, o.lat];
+  const at = [o.lon, o.lat];
+  (map.you ??= []).push(at);
   const el = document.createElement('div'),
     s = map.getSource('you'),
     ft = o.m / FT_TO_M,
     d = fc(
       ft > ROUGH_FT
-        ? [{ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [circle(map.you, ft)] } }]
+        ? [{ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [circle(at, ft)] } }]
         : [],
     );
   el.className = 'you';
@@ -438,7 +439,7 @@ export function hereAt(map, o) {
       map.labels,
     );
   }
-  const dot = new ml.Marker({ element: el }).setLngLat(map.you).addTo(map);
+  const dot = new ml.Marker({ element: el }).setLngLat(at).addTo(map);
   el.setAttribute('role', 'img');
   el.setAttribute('aria-label', 'You are here');
   return {
@@ -598,9 +599,13 @@ export const fit = (map, g, o = {}) => {
 };
 export const TILT = [55, -20]; // how far the 3D button tilts and turns the map
 /** Where the map is, for the link, in live SLAM's words: v (zoom/lat/lon), pitch, bearing. Each is null until someone moves, tilts or turns the map. up: the 3D view is on. */
-export function spot(map, up) {
-  if (map.you && distanceM(map.getCenter().lng, map.getCenter().lat, ...map.you) < 1000) return { ...where(map, up), v: null }; // after Near me, a link never says the map is within a kilometer of that person
-  return where(map, up);
+export function spot(map, up, copying) {
+  // A link never says the map is within a kilometer of a person (Near me), or of an address someone typed
+  // (map.typed) unless they press Copy. Both lists last as long as the page: a place is not less private
+  // because its card is closed, or because the map is on its way somewhere else.
+  const c = map.getCenter();
+  const near = [...(map.you ?? []), ...(copying ? [] : (map.typed ?? []))].some((p) => distanceM(c.lng, c.lat, ...p) < 1000);
+  return { ...where(map, up), ...(near && { v: null }) };
 }
 function where(map, up) {
   const c = map.getCenter(),

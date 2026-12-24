@@ -104,6 +104,33 @@ def test_several_problems_descriptions_and_a_status(page, base_url):
     assert words(page)["status"] == "Closed" and n(page) <= count
 
 
+def test_a_link_with_one_date_means_what_it_means_elsewhere(page, base_url):
+    """On BoardStat's other pages, no end is today and no start is a year ago."""
+    go(page, base_url, AREA + "&start=2026-12-01")
+    assert words(page)["start"] == "2026-12-01"
+    december = n(page)
+    go(page, base_url, AREA + "&start=2026-11-01")
+    both = n(page)
+    go(page, base_url, AREA + "&start=2026-11-01&end=2026-11-30")
+    assert both == n(page) + december > december > 0
+
+
+def test_a_status_with_no_requests_stays(page, base_url):
+    go(page, base_url, AREA + "&start=2025-01-01&end=2025-12-31&status=Open")
+    every = page.evaluate("boardstatMap.map.getSource('q') && document.querySelector('#status').value")
+    assert every == "Open" and words(page)["status"] == "Open"
+    assert n(page) < 50  # not every request in the year
+
+
+def test_clearing_the_status_compares_with_the_right_year(page, base_url):
+    go(page, base_url, AREA + "&start=2025-01-01&end=2025-12-31&status=Closed")
+    page.locator("#status").select_option("")
+    still(page)
+    changed = page.locator("#total strong").first.inner_text()
+    go(page, base_url, AREA + "&start=2025-01-01&end=2025-12-31")
+    assert page.locator("#total strong").first.inner_text() == changed
+
+
 def test_a_link_from_before_the_data_says_so(page, base_url):
     go(page, base_url, AREA + "&start=2020-03-01&end=2024-06-30")
     note = page.locator("#notice")
@@ -174,8 +201,32 @@ def test_a_typed_address_stays_out_until_copied(page, base_url):
     assert set(words(page)) == {"geo", "id"} and "itmars" not in page.url
     page.get_by_role("button", name="Copy a link to this address").click()
     copied = urlsplit(page.evaluate("copied[0]"))
-    assert "Ditmars" in unquote(copied.fragment) and "itmars" not in copied.query
+    assert "Ditmars" in unquote(copied.fragment) and "v=" in copied.fragment and "itmars" not in copied.query
     assert "itmars" not in page.url
+    # Closing the card and zooming in there does not give it away either. Far away, the map's place is back.
+    page.locator("#card .x").click()
+    page.locator("#zin").click()
+    still(page)
+    assert set(words(page)) == {"geo", "id"}
+    page.evaluate("void boardstatMap.map.jumpTo({ center: [-73.95, 40.65], zoom: 14 })")
+    still(page)
+    assert "v" in words(page)
+
+
+def test_a_slow_search_does_not_answer_for_another_area(page, base_url):
+    """The answer for one area must not open under another area's name."""
+    answer = {"features": [{"geometry": {"coordinates": [HERE[1], HERE[0]]}, "properties": {"label": "LaGuardia Airport"}}]}
+    page.route("https://geosearch.planninglabs.nyc/**", lambda r: r.fulfill(json=answer, headers={"access-control-allow-origin": "*"}))
+    go(page, base_url, "explore.html")
+    page.evaluate("() => { const f = window.fetch; window.fetch = async (u, o) => { if (String(u).includes('/requests/')) await new Promise((r) => (window.release = r)); return f(u, o); }; }")
+    page.locator("#q").fill("LaGuardia Airport")
+    page.locator("#hits li", has_text="LaGuardia Airport").first.click()
+    page.wait_for_function("() => window.release")
+    page.evaluate("void boardstatMap.setArea('nta', null)")
+    page.wait_for_function("() => boardstatMap.kind === 'nta'")
+    page.evaluate("release()")
+    page.wait_for_timeout(500)
+    assert page.evaluate(CARD) is None and page.evaluate("boardstatMap.kind") == "nta"
 
 
 def test_a_drawn_shape_stays_out_until_copied(page, base_url):
@@ -224,6 +275,13 @@ def test_near_me_leaves_no_trace(page, base_url, context, network):
         assert not digits.search(link), link
         for y, x in re.findall(r"v=[\d.]+/([-\d.]+)/([-\d.]+)", link):
             assert meters((float(y), float(x)), HERE) >= 1000, link
+    # A second reading somewhere else: the first place stays out while the map leaves it.
+    context.set_geolocation({"latitude": 40.7700, "longitude": -73.8890, "accuracy": 12})
+    page.evaluate("document.querySelector('#near').click()")
+    page.wait_for_timeout(1500)
+    still(page)
+    for y, x in re.findall(r"v=[\d.]+/([-\d.]+)/([-\d.]+)", " ".join(page.evaluate("links"))):
+        assert meters((float(y), float(x)), HERE) >= 1000
     kept = page.evaluate("JSON.stringify([{ ...localStorage }, { ...sessionStorage }, document.cookie, history.state])")
     assert not digits.search(kept)
     assert not [u for u in network.asked if digits.search(u)]
@@ -312,6 +370,18 @@ def test_the_caveat_is_on_the_map_and_every_tab(page, base_url):
         page.locator(f"#tabs [data-t={tab}]").click()
         page.locator("#page h2").first.wait_for()
         page.wait_for_function("(says) => document.querySelector('#page').innerText.includes(says)", arg=says)
+
+
+def test_the_map_and_the_long_list_by_keyboard(page, base_url):
+    go(page, base_url)
+    page.locator("#map canvas").focus()
+    page.keyboard.press("Enter")
+    page.wait_for_function(f"() => {CARD}")
+    assert page.evaluate("document.activeElement.id") == "card"
+    page.locator("#tabs [data-t=requests]").click()
+    page.locator("#more").focus()
+    page.keyboard.press("Enter")
+    assert page.evaluate("[...document.querySelectorAll('.rows button')].indexOf(document.activeElement)") == 60
 
 
 def test_an_area_by_keyboard(page, base_url):

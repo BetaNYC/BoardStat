@@ -319,7 +319,7 @@ export async function loadRequests(spec, ys, ms) {
     s: col((r) => S.get(r.s)),
     t: col((r) => T.get(r.t)),
     a: col((r) => A.get(r.k)),
-    d: col((r) => (r.s !== 'Closed' ? -1 : !r.x || r.x < r.c || r.x > made ? -2 : Math.round(((r.x - r.c) / DAY) * 10) / 10)),
+    d: col((r) => (r.s !== 'Closed' ? -1 : !r.x || r.x < r.c || r.x > made ? -2 : (r.x - r.c) / DAY)),
   }; // days to close. -1: not closed. -2: closed, but the dates are missing or impossible
 }
 /** Requests from before a day that were not closed by then: the ones still open today, and how many closed since. */
