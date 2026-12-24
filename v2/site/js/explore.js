@@ -677,6 +677,7 @@ async function setArea(k, i = null, zoom = true) {
   pin?.remove();
   pin = null;
   const same = k === kind;
+  if (shape()) (map.typed ??= []).push(map.getCenter().toArray(), ...(S?.ring ?? [])); // where someone drew stays out of the link after they leave it
   kind = k;
   id = i;
   S = null;
@@ -948,7 +949,8 @@ $('#ag').addEventListener('change', (e) => {
 // ---- loading: only the months, columns and kinds of area these choices need. Most phones are on a slow connection.
 let OLD = {},
   last = '',
-  drawn = null; // what the map shows now, so it is not made again when only the words change
+  drawn = null, // what the map shows now, so it is not made again when only the words change
+  shown = 0; // the turn (busy) that is on the page. Behind busy: something is loading, or did not load
 /** Months x to y with everything, and from lo to count (the year before). closed: with closing dates. */
 function need() {
   const t = ui.tab(),
@@ -993,6 +995,13 @@ async function refresh() {
   }
   if (wait) $('#total').textContent = $('#now').textContent = 'Loading…';
   if (wait) announce('Loading…', 1500);
+  if (full() && !DS.some((d) => covers(d, w, w.x))) {
+    // the circles are for other months: take them away, so nobody reads them, or taps one, as these
+    piles = [];
+    drawn = null;
+    map.getSource('q').setData(fc([]));
+    columns();
+  }
   if (ui.tab() !== 'map') PG.innerHTML = '<h2>Loading…</h2><p class="loading"></p>';
   try {
     await DB.loadCounts(w.ys, kinds);
@@ -1060,6 +1069,7 @@ document.addEventListener('click', (e) => {
 });
 
 function render() {
+  shown = busy;
   bar();
   more = 60;
   ui.value('kinds', filterWords().join(', ') || 'All');
@@ -1104,7 +1114,7 @@ function render() {
     announce(
       D && none()
         ? 'No agency picked.'
-        : `${wait ? 'Draw a shape.' : nm()}: ${fmt(n)} requests${c && !c.broken ? `, ${c.t.replace(/[▲▼] /, '')} from a year before` : ''}. ${when()}.${filterWords().length ? ` ${filterWords().join('; ')}.` : ''}`,
+        : `${wait ? 'Draw a shape.' : nm()}: ${fmt(n)} requests${c && !c.broken ? `, ${c.t.replace(/[▲▼] /, '')} from a year before` : ''}. ${when()}.${c?.broken ? ` Not compared: ${c.t}.` : ''}${b > LAST ? ` ${mon(ms.at(-1))} is not finished.` : ''}${unused() ? ` ${unused()}` : ''}${filterWords().length ? ` ${filterWords().join('; ')}.` : ''}`,
       canCompare() && !compared() ? 5000 : 300, // the change is on its way
     );
   drawBars({
@@ -1209,9 +1219,10 @@ const less = (t) =>
 /** Draw a tab's page. Whoever is on one of its controls stays there. */
 function page(t) {
   const at = PG.contains(document.activeElement) && document.activeElement,
-    same = at && (at.id ? `#${at.id}` : at.dataset.rep && `[data-rep=${at.dataset.rep}]`);
+    mark = (e) => [e.id, e.matches('button, a') && e.textContent, e.closest('.tw')?.getAttribute('aria-label')].join('|'),
+    was = at && mark(at);
   fill(t);
-  if (at) ((same && $(same, PG)) || PG).focus({ preventScroll: true });
+  if (at) ([...PG.querySelectorAll(at.tagName)].find((e) => mark(e) === was) ?? PG).focus({ preventScroll: true });
   const h = $('h2', PG),
     more = $('.show', PG)?.textContent.startsWith('Showing') ? [$('.show', PG)] : $('.two', PG) ? [...PG.querySelectorAll('.two p')] : [$('.big', PG)?.parentNode ?? $('h2 ~ p', PG)];
   announce([h, ...more].map((x) => x?.textContent.replace(/[▲▼] /, '').replace(/[.?]?$/, (e) => e || '.')).join(' '), $('p#oldwait', PG)?.matches('[role]') ? 1500 : 300);
@@ -1359,7 +1370,7 @@ function older(m, list) {
     }).then(
       (r) => {
         if (!o[m]?.full) o[m] = r;
-        if (o === OLD && ['response', 'report'].includes(ui.tab())) page(ui.tab());
+        if (o === OLD && shown === busy && ['response', 'report'].includes(ui.tab())) page(ui.tab()); // else the page is drawn when its own requests are in
       },
       () => {
         delete o[k];

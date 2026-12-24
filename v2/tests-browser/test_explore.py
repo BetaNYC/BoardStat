@@ -219,6 +219,50 @@ def test_a_slow_download_says_how_far_it_is(page, base_url):
     assert n(page) == before and page.locator("#total progress").count() == 0
 
 
+HOLD = """() => {
+  const f = window.fetch, held = []; window.mode = 'hold';
+  window.letGo = () => held.splice(0).forEach((r) => r());
+  window.waiting = () => held.length;
+  window.fetch = async (u, o) => {
+    if (String(u).includes('/2024/requests/')) {
+      if (mode === 'hold') await new Promise((r) => held.push(r));
+      else if (mode === 'fail') throw new Error('offline');
+    }
+    return f(u, o);
+  };
+}"""
+
+
+def test_a_late_answer_does_not_hide_an_error(page, base_url):
+    go(page, base_url)  # 2024's index is in: the year before needs its December
+    page.evaluate(HOLD)
+    page.locator("#tabs [data-t=report]").click()
+    page.wait_for_function("() => waiting()")  # the older requests
+    page.evaluate("mode = 'fail'")
+    page.locator("#ry").select_option("2024")
+    page.get_by_role("button", name="Try again").wait_for()
+    page.evaluate("mode = ''; letGo()")
+    page.wait_for_timeout(800)
+    assert page.locator("#nnew").count() == 0 and page.get_by_role("button", name="Try again").is_visible()
+    page.get_by_role("button", name="Try again").click()
+    page.locator("#nnew").wait_for()
+    assert int(page.locator("#nnew").inner_text().replace(",", "")) > 0
+
+
+def test_old_circles_go_away_while_other_months_load(page, base_url):
+    """Or a tap on one would say last month's count under the new dates."""
+    go(page, base_url, AREA + "&status=Closed")
+    page.evaluate(HOLD)
+    page.locator("#dates [data-e='0'][data-u='y']").select_option("2024")
+    page.wait_for_function("() => waiting()")
+    page.locator("#map canvas").focus()
+    page.keyboard.press("Enter")
+    assert page.evaluate(CARD) is None
+    page.evaluate("mode = ''; letGo()")
+    page.wait_for_function("() => boardstatMap.from.startsWith('2024') && boardstatMap.ready")
+    assert page.evaluate("boardstatMap.piles.reduce((s, p) => s + p.n, 0)") == n(page) > 0
+
+
 def test_a_lost_connection_can_be_tried_again(page, base_url):
     go(page, base_url, "explore.html")
     page.evaluate("() => { const f = window.fetch; window.fetch = (u, o) => (String(u).includes('/requests/') && !window.back ? Promise.reject(new Error('offline')) : f(u, o)); void boardstatMap.setArea('cd', '480'); }")
@@ -297,6 +341,12 @@ def test_a_drawn_shape_stays_out_until_copied(page, base_url):
     assert words(page) == {}
     page.get_by_role("button", name="Copy a link to this shape").click()
     page.wait_for_function("() => copied.length")
+    page.evaluate("""() => { window.links = []; const say = history.replaceState; history.replaceState = function (...a) { say.apply(this, a); links.push(location.href); }; boardstatMap.map.panBy([30, 40], { duration: 0 }); }""")
+    page.locator("#all").click()
+    page.wait_for_function("() => boardstatMap.kind === 'city'")
+    still(page)
+    for y, x in re.findall(r"v=[\d.]+/([-\d.]+)/([-\d.]+)", " ".join(page.evaluate("links"))):
+        assert meters((float(y), float(x)), (40.773, -73.873)) >= 1000  # not even on the way out
     copied = urlsplit(page.evaluate("copied[0]"))
     assert f"shape={ring}" in unquote(copied.fragment) and "shape" not in copied.query
 
@@ -489,6 +539,8 @@ def test_a_screen_reader_hears_each_change_once(page, base_url):
     for tab, says in {"changes": "Are reports going up or down? Showing: ", "requests": "Every request. Showing: ", "report": " still open from before."}.items():
         page.locator(f"#tabs [data-t={tab}]").click()
         hears(page, says)
+    go(page, base_url, AREA + "&start=2026-12-01&end=2026-12-23")
+    hears(page, "Dec 2026 is not finished.")
     assert page.locator("#total[role]").count() == 0  # it changes several times while an area loads
 
 
@@ -508,6 +560,16 @@ def test_the_keyboard_never_loses_its_place(page, base_url):
     page.locator("#page h2", has_text="a short briefing").wait_for()
     page.wait_for_timeout(300)
     assert page.evaluate(where) == "year"
+    # A table drawn again when the older requests come in
+    go(page, base_url, AREA + "&status=Closed")
+    page.evaluate(HOLD)
+    page.locator("#tabs [data-t=response]").click()
+    page.wait_for_function("() => waiting()")
+    page.locator("#page th button", has_text="Agency").focus()
+    page.evaluate("letGo(); mode = ''")
+    page.locator("#oldwait").wait_for(state="detached")
+    assert page.evaluate("document.activeElement.textContent") == "Agency"
+    page.locator("#tabs [data-t=changes]").click()
     page.locator("#page [data-p]").first.focus()
     page.keyboard.press("Enter")
     still(page)
