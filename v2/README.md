@@ -833,7 +833,7 @@ request in a whole borough, and 311 from before 2022. `map.html?…&old=1` opens
 - **Data.** Not the nightly build in `site/data/`, but BetaNYC's shared 311 files,
   `https://data.beta.nyc/311/files.json`: one Parquet file for each community district and year, with
   the area ids already in it, and monthly counts for every kind of area. They are made again every night
-  from the same City dataset, 2022 to today ([how](https://github.com/BetaNYC/mcp-server/blob/main/docs/data-refresh.md)).
+  from the same City dataset, 2022 to today ([what is in them](https://data.beta.nyc/dataset/311)).
   Read with [hyparquet](https://github.com/hyparam/hyparquet) (0.1 MB) instead of DuckDB-WASM (7.7 MB).
   A link that starts before 2022 says so and points to `map.html`.
 - **Totals or every request.** The city and the boroughs come from the monthly counts, by problem only, so
