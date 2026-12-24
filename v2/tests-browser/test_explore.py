@@ -458,6 +458,78 @@ def test_an_area_by_keyboard(page, base_url):
     assert page.locator("#panel").is_hidden()
 
 
+# ------------------------------------------------------------------ screen readers
+
+HEARD = """addEventListener('DOMContentLoaded', () => {
+  window.heard = [];
+  new MutationObserver(() => heard.push(document.querySelector('#say').textContent)).observe(document.querySelector('#say'), { childList: true });
+})"""
+
+
+def hears(page, text) -> None:
+    """The next thing said has this in it, and it is said once."""
+    page.wait_for_function("(t) => window.heard.some((x) => x.includes(t))", arg=text)
+    page.wait_for_timeout(700)
+    said = page.evaluate("heard.splice(0)")
+    assert len(said) == 1, said
+
+
+def test_a_screen_reader_hears_each_change_once(page, base_url):
+    page.add_init_script(HEARD)
+    go(page, base_url, "explore.html")
+    hears(page, "New York City: ")
+    page.evaluate("void boardstatMap.setArea('cd', '480')")
+    page.wait_for_function("() => boardstatMap.id === '480' && boardstatMap.ready")
+    hears(page, " from a year before. Dec 2025 to Nov 2026.")
+    page.locator("#dates [data-e='0'][data-u='m']").select_option("10")
+    still(page)
+    hears(page, "Oct 2025 to Nov 2026")
+    page.locator("#status").select_option("Closed")
+    hears(page, "status Closed")
+    for tab, says in {"changes": "Are reports going up or down? Showing: ", "requests": "Every request. Showing: ", "report": " still open from before."}.items():
+        page.locator(f"#tabs [data-t={tab}]").click()
+        hears(page, says)
+    assert page.locator("#total[role]").count() == 0  # it changes several times while an area loads
+
+
+def test_the_keyboard_never_loses_its_place(page, base_url):
+    where = "document.activeElement.id || document.activeElement.dataset.t || document.activeElement.dataset.rep || document.activeElement.className"
+    go(page, base_url)
+    page.locator("#tabs [data-t=report]").focus()
+    page.keyboard.press("Enter")
+    page.locator("#nnew").wait_for()
+    page.locator("#rm").focus()
+    page.locator("#rm").select_option("03")
+    page.wait_for_function("() => document.querySelector('#nnew') && document.querySelector('#page h2').textContent.includes('Mar')")
+    page.wait_for_timeout(300)
+    assert page.evaluate(where) == "rm"
+    page.locator("[data-rep=year]").focus()
+    page.keyboard.press("Enter")
+    page.locator("#page h2", has_text="a short briefing").wait_for()
+    page.wait_for_timeout(300)
+    assert page.evaluate(where) == "year"
+    page.locator("#page [data-p]").first.focus()
+    page.keyboard.press("Enter")
+    still(page)
+    assert page.evaluate(where) == "maplibregl-canvas"
+    page.locator("#all").focus()
+    page.keyboard.press("Enter")
+    page.wait_for_timeout(300)
+    assert page.evaluate(where) == "map"
+
+
+@pytest.mark.parametrize("sized", ["phone"], indirect=True)
+def test_the_skip_link_opens_the_options_on_a_phone(sized, base_url):
+    page = go(sized, base_url)
+    page.keyboard.press("Tab")
+    page.keyboard.press("Enter")
+    assert page.locator("#panel").is_visible() and page.evaluate("document.querySelector('#panel').contains(document.activeElement)")
+    assert "#panel" not in page.url
+    assert page.evaluate("document.querySelector('#strip').inert")  # it is under the sheet
+    page.keyboard.press("Escape")
+    assert not page.evaluate("document.querySelector('#strip').inert")
+
+
 # ------------------------------------------------------------------ every screen size
 
 FITS = """() => {
@@ -527,6 +599,8 @@ def test_axe(sized, base_url):
         page.locator("#open").click()
     page.evaluate("document.querySelectorAll('#panel details').forEach((d) => (d.open = true))")
     check("the panel")
+    ids = page.evaluate("[...document.querySelectorAll('[id]')].map((e) => e.id)")
+    assert len(ids) == len(set(ids)), "an id is used twice"
     for tab in ("changes", "response", "requests", "report"):
         page.evaluate(f"document.querySelector('#tabs [data-t={tab}]').click()")
         page.wait_for_timeout(500)
