@@ -66,12 +66,31 @@ def test_counts_match_the_map_people_use_today(page, base_url):
     """The same link gives the same number on map.html, which reads BoardStat's nightly files."""
     for q in ("", "&agency=DOT", "&agency=DOT|TLC", "&status=Closed"):
         link = f"?geo=cd&id=480&start=2024-02-10&end=2024-09-17{q}"
-        page.goto(base_url + "map.html" + link)
+        page.goto(base_url + "map.html" + link + "&old=1")
         wait_for_data(page)
         today = number(page, "#k-total")
         go(page, base_url, "explore.html" + link)
         assert n(page) == today > 0, q
         assert words(page) == {k: v[0] for k, v in parse_qs(link[1:]).items()}, "the link stays as it was"
+
+
+def test_saved_links_and_the_district_page_open_this_map(page, base_url):
+    saved = "?geo=cd&id=480&agency=DOT&start=2025-02-03&end=2025-08-31"
+    page.goto(base_url + "map.html" + saved)
+    page.wait_for_selector("body[data-ready]", state="attached", timeout=30_000)
+    still(page)
+    count = n(page)
+    assert "/explore.html" in page.url and words(page) == {k: v[0] for k, v in parse_qs(saved[1:]).items()}
+    page.goto(base_url + "district.html" + saved)
+    wait_for_data(page)
+    page.get_by_role("link", name="Open full-page map").click()
+    page.wait_for_selector("body[data-ready]", state="attached", timeout=30_000)
+    still(page)
+    assert "/explore.html" in page.url and n(page) == count
+    # Only the earlier map has 311 from before 2022.
+    page.goto(base_url + "map.html" + saved.replace("start=2025", "start=2021"))
+    wait_for_data(page)
+    assert "/map.html" in page.url
 
 
 def test_several_problems_descriptions_and_a_status(page, base_url):

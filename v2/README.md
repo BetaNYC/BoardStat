@@ -820,7 +820,9 @@ that run. Rolling back the site code alone is safe too; the extra files are igno
 
 `site/explore.html` is one map for every kind of area: Citywide, Borough, Community Board, City
 Council District, Neighborhood (NTA), NYPD Precinct, Assembly District, Senate District, and a shape
-someone draws. It sits beside the full-page map (`map.html`), and no page links to it yet.
+someone draws. "Open full-page map" and saved `map.html`
+links open it (`fullMapLink` in `js/filterstate.js`). `map.html` stays for the two things only it has: every
+request in a whole borough, and 311 from before 2022. `map.html?…&old=1` opens it anyway.
 
 - **Files.** `explore.html` has the page. `js/mapshell.js` runs its shape: tabs, search, panel, card,
   bottom strip, dates and the address bar. `js/explore.js` has the counting, the map, the filters and the

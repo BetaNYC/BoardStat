@@ -6,7 +6,7 @@ import {
 } from './lib.js';
 import { setupRequestMap, loadRequestPoints, mapNoteText, renderMapLegend } from './requestmap.js';
 import {
-  NOT_CLOSED, filtersFromParams, filtersToParams, describeFilters, keepKnownStatus, isLot, addressParams,
+  NOT_CLOSED, filtersFromParams, filtersToParams, fullMapLink, describeFilters, keepKnownStatus, isLot, addressParams,
 } from './filterstate.js';
 import { whereSql, NOT_CLOSED_SQL, DESC_SQL, LOT_SQL } from './filtersql.js';
 import { createFilterForm, tableLists, DATE_ORDER_MSG, matchMsg, formPartsReady, showPartsFailed } from './filterform.js';
@@ -373,7 +373,7 @@ function updateReportLink(p) {
 function updateFullMapLink(p) {
   const a = $('fullmap-link');
   if (!a) return;
-  a.href = `map.html?${p.toString()}`;
+  a.href = fullMapLink(geo, geoId, state);
   // The link to the whole borough keeps the dates and filters too (#144).
   const bl = $('boro-link');
   const b = geo === 'cd' ? boroughOfCd(geoId) : null;
