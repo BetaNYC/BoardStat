@@ -338,6 +338,10 @@ so the nightly job picks up **changed** rows as well as new ones.
 7. `--notify CHANNEL`: posts failures and warnings (nothing moved for 2 runs,
    a spike over 200,000 rows, count mismatches) to Discord through Rosie, the
    BetaNYC bot (`scripts/discord_rosie_post.py` in the BetaNYC AI workspace).
+   With `--publish` too, a **failure** goes to the `#ops-alerts` forum instead, on a
+   Mac where that is switched on (`scripts/ops_alert.sh` in that workspace): one
+   line when it breaks, tagging Noel, and one when it works again. If that is off
+   or does not work, the failure goes to CHANNEL as before.
    "Nothing moved" means the city's newest `:updated_at` did not advance and
    no row was new or different. The row count alone can't tell: the watermark
    is kept to the second, so each night re-fetches the city's last batch.
