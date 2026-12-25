@@ -75,7 +75,8 @@ const SRC = `<p class="src"><b>Source:</b> <a href="https://data.cityofnewyork.u
 let kind = 'city',
   id = null,
   S = null, // the drawn shape: { ring, cds, has, name }
-  D = null, // every request in the area, once loaded. Null for the city, a borough, or no pick: totals only
+  D = null, // the area's requests, once loaded. Null for the city, a borough, or no pick: totals only
+  DS = [], // what has been put together for this area: { x to y: months with everything, from lo: months to count }
   a = I0, // the first and last month picked, as places in ms
   b = LAST,
   busy = 0,
@@ -246,7 +247,7 @@ const by = (l, k) => {
   return [...c].sort((x, y) => y[1] - x[1]);
 };
 const none = () => off.size === GCOL.length,
-  isOpen = (i) => D.d[i] === -1,
+  isOpen = (i) => D.status[D.s[i]] !== 'Closed',
   in14 = (l) => {
     const v = l.filter((i) => D.m[i] <= LAST);
     return v.length ? Math.round((v.filter((i) => D.d[i] >= 0 && D.d[i] <= 14).length / v.length) * 100) : null;
@@ -262,7 +263,7 @@ const days = (x) =>
   x === null ? '–' : x < 1 ? 'under 1 day' : ((r) => `${r} day${r === 1 ? '' : 's'}`)(Math.round(x * 10) / 10);
 const yearAgo = (i) => ms[i - 12] === `${yr(i) - 1}${ms[i].slice(4)}`; // false across a year the files do not have yet
 // Not with a status: older requests have had longer to close. Not with a link's exact days: a month is the smallest step here.
-const canCompare = () => !(D && (exact() || status)) && a >= 12 && b <= LAST && yearAgo(a) && yearAgo(b),
+const canCompare = () => !(full() && (exact() || status)) && a >= 12 && b <= LAST && yearAgo(a) && yearAgo(b),
   TWO = I0 >= 12 && yearAgo(I0),
   span = (x, y) => (x === y ? mon(ms[x]) : `${mon(ms[x])} to ${mon(ms[y])}`),
   when = () => (D && exact() ? `${day(firstDay())} to ${day(lastDay())}` : span(a, b));
@@ -465,7 +466,7 @@ let pin,
 async function showArea(k, want) {
   const n = ++search;
   if (k !== kind || want !== id) await setArea(k, want, false);
-  else if (full() && !D) await refresh();
+  else if (full() && !(D && covers(D, need(), a))) await refresh();
   return n === search && k === kind && want === id;
 }
 async function found(o) {
@@ -516,9 +517,9 @@ async function near(o) {
   const mine = ['city', 'boro', 'cd', 'draw'].includes(kind) ? null : areaAt(o.lon, o.lat, GEO[kind]),
     k = mine ? kind : 'cd',
     want = mine ?? cd;
+  if (ui.tab() !== 'map') ui.setTab('map');
   if (!(await showArea(k, want))) return;
   if (full() && !D) return 'This area’s requests did not load. Try again.';
-  if (ui.tab() !== 'map') ui.setTab('map');
   const f = GEO[kind].features.find((x) => x.properties.id === id),
     l = piles
       .map((p, i) => ({ p, i, m: distanceM(o.lon, o.lat, p.x, p.y) }))
@@ -676,10 +677,12 @@ async function setArea(k, i = null, zoom = true) {
   pin?.remove();
   pin = null;
   const same = k === kind;
+  if (shape()) (map.typed ??= []).push(map.getCenter().toArray(), ...(S?.ring ?? [])); // where someone drew stays out of the link after they leave it
   kind = k;
   id = i;
   S = null;
   D = null;
+  DS = [];
   SP = null;
   OLD = {};
   more = 60;
@@ -760,6 +763,7 @@ async function useShape(s) {
   id = null;
   S = s;
   D = null;
+  DS = [];
   SP = null;
   OLD = {};
   more = 60;
@@ -942,43 +946,83 @@ $('#ag').addEventListener('change', (e) => {
   pickedNew();
 });
 
-// ---- loading: only the years these choices need, plus the year before to compare
+// ---- loading: only the months, columns and kinds of area these choices need. Most phones are on a slow connection.
 let OLD = {},
-  last = '';
+  last = '',
+  drawn = null, // what the map shows now, so it is not made again when only the words change
+  shown = 0; // the turn (busy) that is on the page. Behind busy: something is loading, or did not load
+/** Months x to y with everything, and from lo to count (the year before). closed: with closing dates. */
 function need() {
   const t = ui.tab(),
-    r = t === 'report' ? (yearly ? [TWO ? I0 - 12 : I0, LAST] : [rm, rm]) : [canCompare() ? a - 12 : a, b],
-    lo = yr(Math.max(0, r[0])),
-    hi = yr(r[1]);
-  return YEARS.map((y) => y.year).filter((y) => y >= lo && y <= hi);
+    r = t === 'report',
+    [x, y] = !r ? [a, b] : yearly ? [I0, LAST] : [rm, rm],
+    lo = (r ? yearly && TWO : canCompare()) ? x - 12 : x;
+  return { x, y, lo, closed: r || t === 'response', ys: YEARS.map((z) => z.year).filter((z) => z >= yr(lo) && z <= yr(y)) };
+}
+const covers = (d, w, lo = w.lo) => d.x <= w.x && d.y >= w.y && d.lo <= lo && (d.d || !w.closed);
+const compared = () => canCompare() && (!D || D.lo <= a - 12); // the year before can come a little after the map
+const mb = (n) => `${Math.max(0.1, n / 1e6).toFixed(1)} MB`;
+const bar100 = (done, all) => `<span class="prog" aria-hidden="true"><progress value="${done}" max="${all}"></progress> ${mb(done)} of ${mb(all)}</span>`;
+/** Show how much of a download is in, for as long as this is still what someone wants. */
+const progress = (n) => (done, all) => {
+  if (n === busy) for (const el of document.querySelectorAll('.loading')) el.innerHTML = bar100(done, all);
+};
+/** The strip while requests load. The total is known already, from the counts, unless a finer filter is on. */
+function waiting() {
+  const plain = CN.shade?.[id] && !shape() && !someAgencies() && !descs.length && !status && !exact();
+  $('#total').innerHTML = `${plain ? `<b>${fmt(cut(CN.shade[id]))}</b> requests ` : ''}<span class="small">Loading ${full() ? 'every address' : ''}…</span> <span class="loading"></span>`;
+  $('#now').textContent = 'Loading…';
+  map.setFilter('cd-on', ['==', ['get', 'id'], shape() ? '' : id]); // where it will be
 }
 async function refresh() {
   const n = ++busy,
-    ys = need(),
-    wait = !DB.haveCounts(ys) || (full() && !(D && ys.every((y) => D.years.includes(y)))),
-    key = [kind, id, probs, a, b, from, to, ys].join('|');
+    w = need(),
+    kinds = [...new Set([kind === 'city' || shape() ? 'cd' : kind, 'city', 'boro'])],
+    wait = !DB.haveCounts(w.ys, kinds) || (full() && !DS.some((d) => covers(d, w))),
+    key = [kind, id, probs, a, b, from, to, w.ys].join('|');
   ui.dates(a, b);
   ui.value('dates', when());
-  if (!wait && key === last && CN.city) return render(); // nothing new to read, like a change of tab
+  if (!wait && key === last && CN.city) {
+    if (full()) D = DS.find((d) => covers(d, w));
+    return render(); // nothing new to read, like a change of tab
+  }
   if (wait) $('#total').textContent = $('#now').textContent = 'Loading…';
-  if (ui.tab() !== 'map') PG.innerHTML = '<h2>Loading…</h2>';
+  if (full() && !DS.some((d) => covers(d, w, w.x))) {
+    // the circles are for other months: take them away, so nobody reads them, or taps one, as these
+    piles = [];
+    drawn = null;
+    map.getSource('q').setData(fc([]));
+    columns();
+  }
+  if (ui.tab() !== 'map') PG.innerHTML = '<h2>Loading…</h2><p class="loading"></p>';
   try {
-    await DB.loadCounts(ys);
+    await DB.loadCounts(w.ys, kinds);
     if (n !== busy) return;
     NAMES = DB.problemMonths();
     last = '';
     CN = {
-      shade: DB.monthsBy(kind === 'city' || shape() ? 'cd' : kind, probs, ms),
+      shade: DB.monthsBy(kinds[0], probs, ms),
       city: DB.monthsBy('city', probs, ms),
       boro: DB.monthsBy('boro', [], ms),
       all: DB.monthsBy('city', [], ms),
     };
     const mine = !shape() && kind !== 'city' && id !== null;
     TOP = DB.problemsBy(mine ? kind : 'city', mine ? id : null, [ms[a], ms[b]], canCompare() ? [ms[a - 12], ms[b - 12]] : null);
-    if (full() && !(D && ys.every((y) => D.years.includes(y)))) {
-      const d = await DB.loadRequests(spec(), [...new Set([...(D?.years ?? []), ...ys])].sort(), ms);
-      if (n !== busy) return;
-      D = d;
+    if (full()) {
+      let d = DS.find((d) => covers(d, w)) ?? DS.find((d) => covers(d, w, w.x));
+      if (!d) {
+        waiting();
+        d = await DB.loadRequests(spec(), w.x, w.y, ms, { closed: w.closed, note: progress(n) });
+        if (n !== busy) return;
+        DS = [...DS.slice(-2), d];
+      }
+      if (d.lo > w.lo) {
+        const before = yearBefore(n, d, w.lo);
+        if (ui.tab() === 'map') before.catch((e) => failed(n, e)); // the map does not wait for it
+        else await before;
+        if (n !== busy) return;
+      }
+      D = DS.find((d) => covers(d, w)) ?? d;
     }
     const st = D ? [...new Set(['Closed', ...D.status, status])].filter((x) => x && x !== NOT_CLOSED) : []; // a link's own status stays, even with no request here
     $('#status').innerHTML = `<option value="">Any status</option><option value="${NOT_CLOSED}">Not yet closed</option>${st.map((x) => `<option>${esc(x)}</option>`).join('')}`;
@@ -988,55 +1032,62 @@ async function refresh() {
     showFilters();
     last = key;
   } catch (e) {
-    console.info(e.message);
-    if (n === busy) $('#total').textContent = $('#now').textContent = 'This did not load. Try again.';
-    if (n === busy && ui.tab() !== 'map')
-      PG.innerHTML = '<h2>This did not load</h2><p>Check your connection, then pick the tab again.</p>';
-    return;
+    return failed(n, e);
   }
   render();
 }
+/** Put the year before behind the requests that are here, then show the change. */
+async function yearBefore(n, d, lo) {
+  const e = await DB.loadRequests(spec(), lo, d.lo - 1, ms, { closed: !!d.d, D: d, note: progress(n) });
+  if (n !== busy) return;
+  DS = DS.map((x) => (x === d ? e : x));
+  if (D !== d) return;
+  D = e;
+  render();
+}
+function failed(n, e) {
+  console.info(e.message);
+  if (n !== busy) return;
+  last = '';
+  $('#total').innerHTML = 'This did not load. <button type="button" class="go" data-again>Try again</button>';
+  $('#now').textContent = 'This did not load.';
+  if (ui.tab() !== 'map') PG.innerHTML = '<h2>This did not load</h2><p>Check your connection.</p><button type="button" class="go f" data-again>Try again</button>';
+}
+document.addEventListener('click', (e) => e.target.closest('[data-again]') && refresh());
 
 function render() {
+  shown = busy;
   bar();
   more = 60;
   ui.value('kinds', filterWords().join(', ') || 'All');
   $('#days').hidden = !exact();
   $('#days').textContent = !exact() ? '' : D ? `The link asks for exact days: ${when()}. Pick a month to go back to whole months.` : `The link asks for exact days, but totals here are for whole months. Pick a smaller area to count from ${day(firstDay())} to ${day(lastDay())}.`;
+  if (D && !(D.x <= a && D.y >= b)) return page(ui.tab()); // a report on other months than the map's. The map is made again when it is back.
+  const ys = need().ys;
   let n,
     prev = null,
-    vals;
+    vals,
+    lo = ms.findIndex((m) => +m.slice(0, 4) >= Math.min(ys[0], yr(a))),
+    hi = ms.findLastIndex((m) => +m.slice(0, 4) <= Math.max(ys.at(-1), yr(b))); // the chart shows the years that are loaded
   if (D) {
-    const l = ix(a, b),
-      all = someAgencies() ? ix(a, b, 'agency') : l,
-      G = D.agencies.map((x) => groupOf(x[0])),
-      per = Array(GCOL.length).fill(0);
-    n = l.length;
-    if (canCompare()) prev = ix(a - 12, b - 12).length;
-    for (const i of all) per[G[D.g[i]]]++;
-    document.querySelectorAll('[data-n]').forEach((el) => (el.textContent = fmt(per[+el.dataset.n])));
-    const at = new Map();
-    for (const i of l) {
-      let p = at.get(D.a[i]);
-      if (!p)
-        at.set(
-          D.a[i],
-          (p = { at: D.addr[D.a[i]], x: D.addr[D.a[i]][1], y: D.addr[D.a[i]][2], n: 0, c: Array(GCOL.length).fill(0), l: [] }),
-        );
-      p.n++;
-      p.c[G[D.g[i]]]++;
-      p.l.push(i);
-    }
-    piles = [...at.values()];
-    map.getSource('q').setData(circlesData(piles));
-    vals = ms.map(() => 0);
-    for (const i of ix(0, ms.length - 1)) vals[D.m[i]]++;
+    const look = JSON.stringify([D.x, D.y, D.m.length - D.m.findIndex((m) => m < D.x), a, b, from, to, probs, descs, descEx, status, agencyWord()]);
+    if (drawn?.look !== look || drawn.addr !== D.addr) draw(look);
+    n = drawn.n;
+    if (compared()) prev = ix(a - 12, b - 12).length;
+    // Every month in the chart: from the counts, unless a filter is on that they do not have
+    if (shape() || someAgencies() || descs.length || status) {
+      vals = ms.map(() => 0);
+      for (const i of ix(0, ms.length - 1)) vals[D.m[i]]++;
+      lo = D.lo;
+      hi = D.y;
+    } else vals = [...(CN.shade[id] ?? ms.map(() => 0))];
   } else {
     const v = id === null ? sumOf(CN.city) : (CN.shade[id] ?? ms.map(() => 0));
     n = cut(v);
     if (canCompare()) prev = cut(v, a - 12, b - 12);
     vals = [...v];
     piles = [];
+    drawn = null;
     map.getSource('q').setData(fc([]));
   }
   const c = prev !== null && change(n, prev, probs),
@@ -1044,11 +1095,8 @@ function render() {
   $('#total').innerHTML =
     D && none()
       ? `<b>No agency picked</b> <span class="small">${esc(nm())}. Pick one or more under City agency.</span>`
-      : `<b>${fmt(n)}</b> requests${c ? ` <strong>${c.broken ? '' : c.t}</strong>` : ''} <span class="small">${when()}. ${S ? 'Inside your shape. ' : id !== null ? `${esc(nm())}. ` : kind !== 'city' ? 'All of New York City. ' : ''}${c && !c.broken ? '<span class="more">Change is from a year before. </span>' : ''}${c?.broken ? `Not compared: ${c.t}. ` : ''}${b > LAST ? `${mon(ms.at(-1))} is not finished. ` : ''}${unused() ? `${unused()} ` : ''}${id === null && !S ? '<span class="more">Requests with no usable location are not counted.</span>' : ''}</span>${filterWords().length ? `<span class="small"><strong>${esc(filterWords().join('; '))}</strong></span>` : ''}`;
+      : `<b>${fmt(n)}</b> requests${c ? ` <strong>${c.broken ? '' : c.t}</strong>` : ''} <span class="small">${when()}. ${S ? 'Inside your shape. ' : id !== null ? `${esc(nm())}. ` : kind !== 'city' ? 'All of New York City. ' : ''}${c && !c.broken ? '<span class="more">Change is from a year before. </span>' : ''}${canCompare() && !compared() ? 'Loading the year before… <span class="loading"></span> ' : ''}${c?.broken ? `Not compared: ${c.t}. ` : ''}${b > LAST ? `${mon(ms.at(-1))} is not finished. ` : ''}${unused() ? `${unused()} ` : ''}${id === null && !S ? '<span class="more">Requests with no usable location are not counted.</span>' : ''}</span>${filterWords().length ? `<span class="small"><strong>${esc(filterWords().join('; '))}</strong></span>` : ''}`;
   $('#now').textContent = D && none() ? 'No agency picked' : `${fmt(n)} requests`;
-  const ys = need(),
-    lo = ms.findIndex((m) => +m.slice(0, 4) >= Math.min(ys[0], yr(a))),
-    hi = ms.findLastIndex((m) => +m.slice(0, 4) <= Math.max(ys.at(-1), yr(b))); // the chart shows the years that are loaded
   drawBars({
     months: ms.slice(lo, hi + 1),
     vals: vals.slice(lo, hi + 1),
@@ -1091,7 +1139,30 @@ function render() {
   $('#key').insertAdjacentHTML('beforeend', `<li class="note">${CAVEAT}</li>`);
   columns();
   if (ui.tab() !== 'map') page(ui.tab());
-  window.boardstatMap = { map, setArea, columns: TW.layer, piles, kind, id, from: firstDay(), to: lastDay(), n, ready: !full() || !!D, years: D?.years }; // for the browser tests
+  window.boardstatMap = { map, setArea, columns: TW.layer, piles, kind, id, from: firstDay(), to: lastDay(), n, ready: !full() || (!!D && (!canCompare() || compared())) }; // for the browser tests
+}
+/** Put the picked requests on the map: one pile for each address, and how many each agency has. */
+function draw(look) {
+  const l = ix(a, b),
+    all = someAgencies() ? ix(a, b, 'agency') : l,
+    G = D.agencies.map((x) => groupOf(x[0])),
+    per = Array(GCOL.length).fill(0),
+    at = new Map();
+  for (const i of all) per[G[D.g[i]]]++;
+  document.querySelectorAll('[data-n]').forEach((el) => (el.textContent = fmt(per[+el.dataset.n])));
+  for (const i of l) {
+    let p = at.get(D.a[i]);
+    if (!p) {
+      const s = D.addr[D.a[i]];
+      at.set(D.a[i], (p = { at: s, x: s[1], y: s[2], n: 0, c: Array(GCOL.length).fill(0), l: [] }));
+    }
+    p.n++;
+    p.c[G[D.g[i]]]++;
+    p.l.push(i);
+  }
+  piles = [...at.values()];
+  map.getSource('q').setData(circlesData(piles));
+  drawn = { look, addr: D.addr, n: l.length };
 }
 const sumOf = (o) => {
   const v = ms.map(() => 0);
@@ -1221,7 +1292,7 @@ function changes() {
 function response() {
   if (!D) return less('Is the City responding?');
   if (none()) return empty('Is the City responding?');
-  if (a > 0) older(a);
+  if (a > 0) older(a, false);
   const l = ix(a, b, 'status'),
     pv = canCompare() && ix(a - 12, b - 12, 'status'),
     rows = by(l, 'g').filter((x) => x[1] >= 50);
@@ -1246,34 +1317,44 @@ function response() {
         )
       : '<p class="flag">No agency has 50 or more requests for these choices.</p>'
   }
-   <p class="small">Agencies with 50 or more requests. “Closed in 14 days” is a share of all requests. ${PART ? `${mon(ms.at(-1))} is too new to count there. ` : ''}“Half closed within” counts closed requests only. ${CAVEAT}</p>${a > 0 ? (OLD[a] ? `<p class="flag"><b>${fmt(OLD[a].older.filter((r) => (!probs.length || probs.includes(r.problem)) && (!descs.length || descs.includes(r.desc || '(none)') !== descEx) && counted(r.agency)).length)}</b> requests here from before ${mon(ms[a])} are still open, counting back to ${mon(ms[0])} only.</p>` : '<p class="flag" id="oldwait">Counting older requests that are still open…</p>') : ''}${SRC}`;
+   <p class="small">Agencies with 50 or more requests. “Closed in 14 days” is a share of all requests. ${PART ? `${mon(ms.at(-1))} is too new to count there. ` : ''}“Half closed within” counts closed requests only. ${CAVEAT}</p>${a > 0 ? (older(a, false) ? `<p class="flag"><b>${fmt(OLD[a].older.filter((r) => (!probs.length || probs.includes(r.problem)) && (!descs.length || descs.includes(r.desc || '(none)') !== descEx) && counted(r.agency)).length)}</b> requests here from before ${mon(ms[a])} are still open, counting back to ${mon(ms[0])} only.</p>` : `<p class="flag" id="oldwait">${oldSay(a)}</p>`) : ''}${SRC}`;
 }
 const dstr = DB.dstr;
-/** Older requests that were not closed yet when month m began. Reads the earlier years, so it comes after the page. */
-function older(m) {
-  if (OLD[m]) return OLD[m];
-  const o = OLD;
-  if (!o['w' + m]) {
-    o['w' + m] = 1;
-    const [y, k] = ms[m].split('-').map(Number),
-      next = k === 12 ? `${y + 1}-01-01` : `${y}-${String(k + 1).padStart(2, '0')}-01`;
-    DB.loadOlder(
-      spec(),
-      YEARS.map((x) => x.year).filter((x) => x <= y),
-      ms[m] + '-01',
-      next,
-    ).then(
+const BIG = 10e6; // ask before a download bigger than this. Nothing on the map is.
+/** Older requests that were not closed yet when month m began. Reads the earlier years, so it comes after the page.
+ *  list: with what the monthly report's list needs, not only what it takes to count them. */
+function older(m, list) {
+  const o = OLD,
+    k = m + (list ? 'list' : 'count');
+  if (o[m] && (o[m].full || !list)) return o[m];
+  if (!o[k]) {
+    const w = (o[k] = { done: 0, all: 0 }),
+      show = () => o === OLD && $('#oldwait') && ($('#oldwait').innerHTML = oldSay(m, list)),
+      next = m + 1 < ms.length ? `${ms[m + 1]}-01` : THROUGH;
+    DB.loadOlder(spec(), ms[m] + '-01', next, list, (done, all) => {
+      Object.assign(w, { done, all });
+      const ask = !done && all > BIG && new Promise((go) => (w.go = () => ((w.go = null), show(), go())));
+      show();
+      return ask;
+    }).then(
       (r) => {
-        o[m] = r;
-        if (o === OLD && ['response', 'report'].includes(ui.tab())) page(ui.tab());
+        if (!o[m]?.full) o[m] = r;
+        if (o === OLD && shown === busy && ['response', 'report'].includes(ui.tab())) page(ui.tab()); // else the page is drawn when its own requests are in
       },
       () => {
-        delete o['w' + m];
+        delete o[k];
         if (o === OLD && $('#oldwait')) $('#oldwait').textContent = 'Older requests did not load. Pick the tab again to retry.';
       },
     );
   }
   return null;
+}
+function oldSay(m, list) {
+  const w = OLD[m + (list ? 'list' : 'count')],
+    what = list ? 'the older requests' : 'older requests that are still open';
+  return w?.go
+    ? `To ${list ? 'list' : 'count'} ${what}, this page has to read every one since ${mon(ms[0])}. That is a ${mb(w.all)} download. <button type="button" class="go" data-big="${m + (list ? 'list' : 'count')}">Load it</button>`
+    : `${list ? 'Loading' : 'Counting'} ${what}… ${w?.all ? bar100(w.done, w.all) : ''}`;
 }
 function requests() {
   if (!D) return less('Every request');
@@ -1341,8 +1422,8 @@ function monthMenus() {
 }
 function monthly() {
   if (!D) return less('Monthly report');
-  if (!older(rm))
-    return `<h2>${esc(nm())}: monthly report, ${mon(ms[rm])}</h2>${monthMenus()}<p id="oldwait" role="status">Loading the older requests…</p>${SRC}`;
+  if (!older(rm, true))
+    return `<h2>${esc(nm())}: monthly report, ${mon(ms[rm])}</h2>${monthMenus()}<p id="oldwait" role="status">${oldSay(rm, true)}</p>${SRC}`;
   const { first, fresh, old } = monthRows(rm),
     name = mon(ms[rm]),
     asDay = asOf(YEARS.find((y) => y.year === yr(rm))),
@@ -1547,6 +1628,7 @@ PG.addEventListener('click', (e) => {
   if (x.closest('th')) return sortBy(x);
   const d = x.dataset;
   if (d.every) return every(true);
+  if (d.big) return OLD[d.big]?.go?.();
   if ('y' in d) return setDates(I0, LAST);
   if (x.id === 'prt') return print();
   if (x.id === 'more') {

@@ -840,7 +840,13 @@ someone draws. It sits beside the full-page map (`map.html`), and no page links 
   A link that starts before 2022 says so and points to `map.html`.
 - **Totals or every request.** The city and the boroughs come from the monthly counts, by problem only, so
   description, status, agency and exact days do not apply there, and the page says so. Every smaller area
-  loads its requests, for the years picked and the year before.
+  loads its requests, for the months picked, and then what it takes to count the year before.
+- **Slow phones.** `data311.js` reads a file's index, then only the months, neighborhoods and columns the screen
+  needs, and keeps them while the area stays picked. The total comes first (from the counts), then the map,
+  then the change from the year before. Closing dates load only for the Response and Report tabs. A bar shows
+  how much is in, and the page asks before anything over 10 MB (`BIG`; today only the monthly report, for the
+  biggest districts). Measured 2026-12-24 at 9 Mbps with the processor slowed 4 times: State Senate District 11
+  went from 41 MB and 44 seconds to 11 MB and 15 seconds, and the longest freeze from 1.4 seconds to 0.2.
 - **The link.** The words `district.html` uses mean the same here: `geo`, `id`, `start`, `end`, `type`,
   `desc`, `descx`, `agency`, `status`. `geo` also takes `nta`, `pp`, `ad`, `ss` and `draw`; `agency` also takes
   `Other` (every agency without a color) and `none`. `tab`, `report`, `month`, `3d` and `whole` are the
