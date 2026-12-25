@@ -850,7 +850,7 @@ request in a whole borough, and 311 from before 2022. `map.html?…&old=1` opens
   went from 41 MB and 44 seconds to 11 MB and 15 seconds, and the longest freeze from 1.4 seconds to 0.2.
 - **The link.** The words `district.html` uses mean the same here: `geo`, `id`, `start`, `end`, `type`,
   `desc`, `descx`, `agency`, `status`. `geo` also takes `nta`, `pp`, `ad`, `ss` and `draw`; `agency` also takes
-  `Other` (every agency without a color) and `none`. `tab`, `report`, `month`, `3d` and `whole` are the
+  `Other` (every agency without a color) and `none`. `tab`, `report`, `month`, `3d` and `disks` are the
   page's own. What says where someone is looking goes **after the #**, which browsers never send to a
   server: `v` (zoom/lat/lon), `pitch`, `bearing`, `card` (the open card) and `shape`.
 - **Privacy.** A spot someone taps on the map may be in the link, address and all. An address someone types and
@@ -860,11 +860,12 @@ request in a whole borough, and 311 from before 2022. `map.html?…&old=1` opens
   `analytics.js`), because its "history event" page views would send the address bar and cannot be turned
   off from code. GoatCounter counts the visit, with the district only.
 - **3D.** One disk is one request, with no limit. Columns keep one size on the screen at every zoom
-  (`columns.js`, a MapLibre custom layer). "See whole tower" squeezes every disk alike until the tallest fits.
+  (`columns.js`, a MapLibre custom layer). They open as whole towers:
+  every disk squeezed alike until the tallest fits. "See big disks" stops the squeeze (`disks=1` in the link).
   Districts are never shaded or raised in 3D: they get outlines only, black in 3D and flat, because white got lost
   in the white roads. Lines get thinner from far away, neighborhoods most, so they don't run together on a phone.
 - **About.** `about.html` is its own page, with a table of contents that also leads to Help, the report form,
-  Glossary, What's changed and the district pages. Those four reading pages have the map's tabs. The tabs go back
+  Glossary and What's changed. Those four reading pages have the map's tabs. The tabs go back
   to the map as it was left (`tabs.js`): the map keeps its own address in `sessionStorage` when it closes, for that
   browser tab only. The bottom of Map options has one source line and a link to About.
 - **Screen readers.** `#say` is the one place that says what changed: the area, the total and the dates, or the name of

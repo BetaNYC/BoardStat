@@ -354,6 +354,7 @@ const nameBox = (l) =>
 let piles = [],
   tall = 'flat',
   built = null,
+  fitted = null, // the area whose tallest column the map has made room for
   shaded = false,
   was = false;
 function columns() {
@@ -369,7 +370,11 @@ function columns() {
     TW.set(piles.map((p) => ({ x: p.x, y: p.y, n: p.n, c: chipGroups(p.c, Infinity) })));
     built = piles;
   }
-  TW.show(up);
+  // Make room for the tallest column once for each area, not again when more months or a filter come in.
+  if (!up) fitted = null;
+  const fit = up && ready && piles.length > 0 && fitted !== kind + id;
+  if (fit) fitted = kind + id;
+  TW.show(up, fit);
   for (const l of ['q', 'q-n']) map.setLayoutProperty(l, 'visibility', up ? 'none' : 'visible');
   map.setPaintProperty('cd', 'fill-opacity', shaded && !up ? fade(0.72) : 0); // no shading in 3D, only outlines
   const w = $('#what');
@@ -632,7 +637,7 @@ function bar() {
     status: status || null,
     agency: agencyWord(),
     '3d': up ? '1' : null,
-    whole: up && TW.whole ? '1' : null,
+    disks: up && !TW.whole ? '1' : null,
     ...at,
     card,
     ...((shape() || typed) && { v: null, card: null }),
@@ -1844,8 +1849,9 @@ if (S || (kind === K && id === I)) {
   // unless someone has already picked another place
   toArea({ duration: 0 });
   goTo(map, q0);
-  TW.whole = up0 && q0.get('whole') === '1';
-  columns(); // only now, so the tower does not move the map off the link's place
+  TW.whole = !(up0 && q0.get('disks') === '1');
+  if (up0) fitted = kind + id; // the link says where to look
+  columns();
   if (q0.get('card')) reopen(q0.get('card'));
 }
 if (['changes', 'response', 'requests', 'report'].includes(t0)) {

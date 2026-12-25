@@ -527,12 +527,39 @@ def test_one_disk_is_one_request(page, base_url):
         page.wait_for_timeout(200)
         sizes.append(page.evaluate(size))
     assert sizes[0] == sizes[1] == sizes[2]
-    page.get_by_role("button", name="See whole tower").click()
+    # Whole towers come first, so the tallest is no more than about a third of the map. Big disks are a choice.
+    whole, tallest, high = page.evaluate(size)[1], "Math.max(...boardstatMap.piles.map((p) => p.n))", "boardstatMap.map.getCanvas().clientHeight"
+    assert whole * page.evaluate(tallest) <= 0.31 * page.evaluate(high)
+    assert "disks" not in words(page)
+    page.get_by_role("button", name="See big disks").click()
     page.wait_for_timeout(1500)
-    assert words(page)["whole"] == "1"
-    assert page.evaluate(size)[1] < sizes[0][1]
-    page.get_by_role("button", name="Back to big disks").click()
-    assert "whole" not in words(page)
+    assert words(page)["disks"] == "1"
+    assert page.evaluate(size)[1] > whole
+    page.reload()
+    page.wait_for_function("() => window.boardstatMap?.ready")
+    page.get_by_role("button", name="See whole towers").click()
+    assert "disks" not in words(page)
+
+
+def test_going_3d_shows_the_tallest_column_but_leaves_a_close_look_alone(page, base_url):
+    go(page, base_url, AREA)
+    top = "(() => { const p = boardstatMap.piles.reduce((a, b) => (a.n > b.n ? a : b)), q = boardstatMap.map.project([p.x, p.y]), c = boardstatMap.map.getCanvas(); return { x: q.x, y: q.y, w: c.clientWidth, h: c.clientHeight }; })()"
+    up = "() => boardstatMap.map.getPitch() > 40 && !boardstatMap.map.isMoving()"
+    page.locator("#tilt").click()
+    page.wait_for_function(up)
+    page.wait_for_timeout(900)
+    t = page.evaluate(top)
+    assert 0 < t["x"] < t["w"] and 0.3 * t["h"] < t["y"] < t["h"]
+    page.locator("#tilt").click()
+    page.wait_for_function("() => boardstatMap.map.getPitch() === 0")
+    # A close look at another block stays there.
+    page.evaluate("(() => { const p = boardstatMap.piles.reduce((a, b) => (a.n > b.n ? a : b)); boardstatMap.map.jumpTo({ zoom: 17, center: [p.x + 0.02, p.y] }); })()")
+    before = page.evaluate("boardstatMap.map.getCenter().toArray()")
+    page.locator("#tilt").click()
+    page.wait_for_function(up)
+    page.wait_for_timeout(900)
+    after = page.evaluate("boardstatMap.map.getCenter().toArray()")
+    assert abs(before[0] - after[0]) < 1e-4 and abs(before[1] - after[1]) < 1e-4
 
 
 def test_3d_has_outlines_and_no_district_blocks(page, base_url):
@@ -562,7 +589,7 @@ def test_about_and_back_to_the_same_map(page, base_url):
     page.wait_for_url("**/about.html")
     assert page.locator("#tabs [aria-current]").inner_text() == "About"
     contents = page.locator("nav.toc")
-    for name in ("About the map", "Help and feedback", "Report a data problem", "Glossary", "What’s changed", "District pages"):
+    for name in ("About the map", "Help and feedback", "Report a data problem", "Glossary", "What’s changed"):
         assert contents.get_by_role("link", name=name, exact=True).count() == 1, name
     for at in page.evaluate("[...document.querySelectorAll('nav.toc a[href^=\"#\"]')].map((a) => a.hash.slice(1))"):
         assert page.locator(f"#{at}").count() == 1, at

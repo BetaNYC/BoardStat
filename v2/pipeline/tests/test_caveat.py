@@ -27,8 +27,9 @@ def test_heading_and_caveat_on_every_place_page(page):
 def test_help_glossary_and_about_use_the_same_caveat():
     assert CAVEAT in (SITE / "help.html").read_text()
     assert CAVEAT in (SITE / "glossary.html").read_text()
-    # about.js writes the sentence inside a single-quoted JS string.
-    assert CAVEAT.replace("'", "\\'") in (SITE / "js" / "about.js").read_text()
+    # about.html puts the sentence in bold and part of it after, with a curly apostrophe.
+    about = re.sub(r"<[^>]+>", "", (SITE / "about.html").read_text()).replace("&rsquo;", "'")
+    assert CAVEAT in about
 
 
 def test_no_page_calls_the_list_top_problems():
