@@ -822,6 +822,8 @@ that run. Rolling back the site code alone is safe too; the extra files are igno
 Council District, Neighborhood (NTA), NYPD Precinct, Assembly District, Senate District, and a shape
 someone draws. "Open full-page map" and saved `map.html`
 links open it (`fullMapLink` in `js/filterstate.js`). `map.html?…&old=1` still opens the earlier map.
+Saved links to `district.html` open it too (a small script in that page), except with an address filter. `district.html?…&old=1`
+still opens the district page.
 
 - **Files.** `explore.html` has the page. `js/mapshell.js` runs its shape: tabs, search, panel, card,
   bottom strip, dates and the address bar. `js/explore.js` has the counting, the map, the filters and the

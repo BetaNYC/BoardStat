@@ -88,12 +88,14 @@ def test_saved_links_and_the_district_page_open_this_map(page, base_url):
     still(page)
     count = n(page)
     assert "/explore.html" in page.url and words(page) == {k: v[0] for k, v in parse_qs(saved[1:]).items()}
-    page.goto(base_url + "district.html" + saved)
+    for q in (saved, saved + "&sort=count"):  # a district page's saved link too, with the same count
+        go(page, base_url, "district.html" + q)
+        assert "/explore.html" in page.url and n(page) == count and words(page) == {k: v[0] for k, v in parse_qs(saved[1:]).items()}
+    go(page, base_url, "district.html?geo=boro&id=queens")
+    assert "/explore.html" in page.url and words(page) == {"geo": "boro", "id": "queens"}
+    page.goto(base_url + "district.html?old=1&" + saved[1:])
     wait_for_data(page)
-    page.get_by_role("link", name="Open full-page map").click()
-    page.wait_for_selector("body[data-ready]", state="attached", timeout=30_000)
-    still(page)
-    assert "/explore.html" in page.url and n(page) == count
+    assert "/district.html" in page.url
     page.goto(base_url + "map.html?old=1&" + saved[1:])
     wait_for_data(page)
     assert "/map.html" in page.url

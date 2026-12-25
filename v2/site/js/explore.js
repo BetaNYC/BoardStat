@@ -9,7 +9,7 @@ import { towers } from './towers.js';
 import * as DB from './data311.js';
 import { areaAt, distanceM, inside, touches, box, toText, fromText, MAX_POINTS, FT_TO_M } from './shapes.js';
 import { GROUP_AGENCIES, GROUP_LABELS, GCOL, OTHER, groupOf, groupColorExpr, circlesData, chipGroups, chipView } from './piles.js';
-import { NOT_CLOSED, isIsoDate, filtersToParams } from './filterstate.js';
+import { NOT_CLOSED, isIsoDate } from './filterstate.js';
 import { changesFor, changeText, NAME_CHANGES_HELP } from './typechanges.js';
 import { boroughBySlug } from './place.js';
 import { hoursSince, STALE_HOURS } from './lib.js';
@@ -143,7 +143,7 @@ $('#part').textContent = PART ? `${mon(ms.at(-1))} is not finished: the data sto
 $('#boxes').innerHTML = GROUP_LABELS.map(
   (l, i) => `<label class="k"><input type="checkbox" data-g="${i}" checked><span class="sw" style="--c:${GCOL[i]}"></span><span data-l="${i}">${l}</span><span class="n" data-n="${i}"></span></label>`,
 ).join('');
-$('#foot').innerHTML = `<p id="links"></p><p><b>Source:</b> <a href="https://data.cityofnewyork.us/d/${SET}">311 Service Requests</a> (NYC 311, NYC Open Data), through ${day(THROUGH)}. BetaNYC modified this data. A BetaNYC prototype, not an official City product. <a href="about.html#map-h">About the map</a>.</p>`;
+$('#foot').innerHTML = `<p><b>Source:</b> <a href="https://data.cityofnewyork.us/d/${SET}">311 Service Requests</a> (NYC 311, NYC Open Data), through ${day(THROUGH)}. BetaNYC modified this data. A BetaNYC prototype, not an official City product. <a href="about.html#map-h">About the map</a>.</p>`;
 // About, Glossary, Help and What's changed come back to the map as it was left (tabs.js).
 addEventListener('pagehide', () => {
   try {
@@ -437,16 +437,6 @@ function pileCard(i) {
     .map(([q, n]) => `<tr><td>${esc(d.problems[q])}</td><td class="n">${fmt(n)}</td></tr>`)
     .join('')}</tbody></table><button class="go" data-only="${esc(p.at[3])}">See each request here</button><p class="small">One person can report many times.</p>`;
 }
-/** The filters as BoardStat's other pages read them from a link. */
-const asFilters = () => ({
-  start: firstDay(),
-  end: lastDay(),
-  types: probs,
-  descs,
-  descEx,
-  status,
-  agencies: someAgencies() ? (X() ? X().agencies.map((g) => g[0]).filter(counted) : GROUP_AGENCIES.filter(counted)) : [],
-});
 /** The way to every request of a whole borough. It is a big download, so it says how big first. */
 const deepButton = () => {
   const { x, y, lo } = need(),
@@ -668,7 +658,6 @@ function bar() {
     card,
     ...((shape() || typed) && { v: null, card: null }),
   });
-  $('#links').innerHTML = links();
 }
 /** The ticked agencies as a link has them: codes joined with |, "Other" for all the rest. Null: every agency. */
 const agencyWord = () => {
@@ -676,12 +665,6 @@ const agencyWord = () => {
   const rest = off.has(OTHER) ? [] : others ? [...others] : ['Other'];
   return [...GROUP_AGENCIES.filter((_, i) => !off.has(i)), ...rest].join('|') || 'none';
 };
-/** The same place and filters on BoardStat's other pages. */
-function links() {
-  const here = ['cd', 'cc', 'boro'].includes(kind) && id !== null;
-  const p = here && filtersToParams(kind, kind === 'boro' ? boroughBySlug(id).slug : id, asFilters(), {});
-  return here ? `<a href="district.html?${esc(p)}">${kind === 'boro' ? 'Borough' : 'District'} page for ${esc(nm())}</a>` : '';
-}
 map.on('moveend', bar);
 const copyLink = (ch) => navigator.clipboard.writeText(linkWith({ v: spot(map, tall === '3d', true).v, card, ...ch }));
 /** Read the filters from a link. Anything this map does not know keeps its usual setting. */
