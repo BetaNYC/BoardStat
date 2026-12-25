@@ -461,6 +461,14 @@ def test_the_link_remembers_the_map_and_a_tapped_spot(page, base_url):
     assert "card" not in words(page)
 
 
+def test_a_3d_link_keeps_its_tilt_and_turn(page, base_url):
+    go(page, base_url, AREA + "&3d=1")
+    assert [round(x) for x in page.evaluate(CAMERA)[3:]] == [55, -20]
+    assert "#" not in page.url
+    go(page, base_url, AREA + "&3d=1#pitch=30&bearing=45")
+    assert [round(x) for x in page.evaluate(CAMERA)[3:]] == [30, 45]
+
+
 @pytest.mark.parametrize("bad", ["#v=99/40.7/-73.9", "#v=junk", "#card=junk", "#card=at:x", "&start=2025-13-01&end=nope", "#shape=1,2;3,4"])
 def test_broken_links_still_open_the_map(page, base_url, bad):
     go(page, base_url, AREA + bad)

@@ -2,7 +2,7 @@
 // follow the same choices. explore.html has the page, mapshell.js runs its shape, data311.js reads the data.
 import {
   noData, $, esc, fmt, sum, mon, day, unfinished, shell, url, linkWith, monthAt, drawBars, preloadMap, makeMap, bbox, pad, linkView, FONT, fc, pt, fit, nearest,
-  ring, calm, ml, combo, chooseMany, isSheet, TILT, spot, turnTo, nearNY, goTo, inView, OUTSIDE, NEAR_FT, NEAR_WORDS, NOT_KEPT,
+  ring, calm, ml, combo, chooseMany, isSheet, TILT, spot, nearNY, inView, OUTSIDE, NEAR_FT, NEAR_WORDS, NOT_KEPT,
   TOO_ROUGH, canSay, crosses, youAre, hereAt, goHere,
 } from './mapshell.js';
 import { towers } from './towers.js';
@@ -156,15 +156,18 @@ const initFiner = descs.length > 0 || !!status || someAgencies();
 const initCanCompare = !(initFull && exact()) && !(status && (initFull || initWide)) && a >= 12 && b <= LAST && yearAgo(a) && yearAgo(b);
 const initLo = initCanCompare ? a - 12 : a;
 const initYs = YEARS.map((z) => z.year).filter((z) => z >= yr(initLo) && z <= yr(b));
-DB.loadCounts(initYs, initKinds).catch(() => {});
+// The totals go first, so they are on the screen first. The addresses start as soon as those are in.
+const totalsIn = DB.loadCounts(initYs, initKinds).catch(() => {});
 if (probs.length) loadTypeChanges().catch(() => {});
 if (initWide && initFiner) DB.loadSplit(initYs, ms).catch(() => {});
-if (K === 'boro' && I !== null && DB.canBusy()) DB.loadBusy(I, yearsPicked(), ms).catch(() => {});
-let bootReq = null;
+let bootReq = null,
+  hears = null; // refresh() shows how much is in, once it is waiting for this
+const bootNote = (done, all) => hears?.(done, all);
+if (K === 'boro' && I !== null && DB.canBusy()) totalsIn.then(() => DB.loadBusy(I, yearsPicked(), ms, bootNote)).catch(() => {});
 if (initFull) {
   const initSpec = { cds: cdsOf(K, I).map(Number), where: DB.areaFilter(K, I) };
   const initClosed = t0 === 'response';
-  const p = DB.loadRequests(initSpec, a, b, ms, { closed: initClosed });
+  const p = totalsIn.then(() => DB.loadRequests(initSpec, a, b, ms, { closed: initClosed, note: bootNote }));
   p.catch(() => {});
   bootReq = { k: K, i: I, spec: initSpec, x: a, y: b, closed: initClosed, promise: p };
 }
@@ -1218,6 +1221,7 @@ async function refresh() {
         if (bootReq && bootReq.k === kind && bootReq.i === id && bootReq.x <= w.x && bootReq.y >= w.y && (bootReq.closed || !w.closed)) {
           const p = bootReq.promise;
           bootReq = null;
+          hears = progress(n);
           d = await p;
         } else {
           bootReq = null;
@@ -1430,6 +1434,7 @@ async function busiest() {
   const n = busy,
     ys = yearsPicked(),
     boro = id;
+  hears = progress(n); // the page may have asked for them already, as it opened
   try {
     const d = await DB.loadBusy(boro, ys, ms, progress(n));
     if (n !== busy) return;

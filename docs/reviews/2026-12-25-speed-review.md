@@ -43,7 +43,27 @@ Implemented in `v2/site/` (`explore.html`, `js/data311.js`, `js/map.js`, `js/map
 | Neighborhood (`BK0102`) | `30.66 s` / `4.91 MB` / `106` | **`24.33 s`** / `4.29 MB` / `87` | **-6.33 s (-21%)**, -19 reqs | `2.03 s` -> **`0.93 s`** (-54%), `6.32` -> **`4.60 MB`** |
 | Borough (`brooklyn`) | `33.32 s` / `5.42 MB` / `70` | **`24.23 s`** / `4.89 MB` / `65` | **-9.09 s (-27%)**, -0.53 MB | `1.69 s` -> **`1.02 s`** (-40%) |
 
-*Trade-off noted transparently:* Because `loadRequests`/`loadBusy` now downloads concurrently with `loadCounts` over the 1.6 Mbps pipe, the interim "numbers-only" banner (`first_numbers_s`) appears ~3–6 s later on `cd=306` and `boro=brooklyn`, while the complete usable map (`fully_ready_s` and LCP) finishes **4.6–9.1 s sooner** (and both improved on `nta=BK0102`).
+*First draft only:* the totals came 3–6 s later on a district and a borough, because the addresses loaded beside them. The second check below fixed that: the totals load first, then the addresses.
+
+### Second Check (same day, by the reviewing thread)
+
+An AI assistant ran the draft beside today's code: same data, 22 links on a computer (1440x900) and a phone size (390x844). It compared the words on the page, the link, the counts, the number of address piles and where the map looks.
+
+Three things were wrong in the first draft. All are fixed in this branch:
+
+1. **3D links lost their turn.** MapLibre faces north again when it opens on an area, so `3d=1` and `bearing=` links opened the wrong way. New test: `test_a_3d_link_keeps_its_tilt_and_turn`.
+2. **The totals came later than today.** Now they load first, and the addresses start as soon as they are in.
+3. **The "0.3 MB of 1.6 MB" progress was gone** while a linked area opened. It is back.
+
+After the fixes, all 22 links match at both sizes. If the address files fail, both versions show "Try again", and it works. All tests pass (154 JavaScript, 283 pipeline, 93 browser).
+
+| Slow phone, first visit (2 runs each) | Today: totals / all done | Draft: totals / all done |
+|---|---|---|
+| Front page | 15.0 s / 15.0 s | **13.5 s / 13.5 s** |
+| Brooklyn CD 6 | 17.0 s / 30.9 s | 17.2 s / **27.0 s** |
+| Brooklyn | 16.8 s / 32.6 s | 15.0 s / **26.4 s** |
+
+So this patch is a modest gain. Bigger ones are still open: the address page (fix 1) and repeat visits (fix 2).
 
 ### Deploy Design (Zero Single-Mac Dependency, Keeps `www.beta.nyc/boardstat/`, One-Step Undo)
 
