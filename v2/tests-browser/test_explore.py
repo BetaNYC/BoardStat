@@ -21,6 +21,7 @@ SIZES = {
     "duo-open": (669, 820, True),
     "duo-side": (951, 537, True),
     "phone": (390, 844, True),
+    "tablet": (820, 1180, True),
     "desk": (1440, 900, False),
 }
 HERE = (40.7740, -73.8730)  # inside the airport
@@ -392,6 +393,7 @@ def test_changes_has_shares_and_descriptions(page, base_url):
             assert sum(parts) + (as_int(rest[1]) if rest else 0) == total
         first, count = said.locator("li button").first.inner_text(), parts[0]
         said.locator("li button").first.click()
+        page.wait_for_function("(k) => boardstatMap.n === k", arg=count, timeout=10_000)  # a borough reads the split counts first
         still(page)
         assert n(page) == count and words(page)["desc"] in (first, "(none)")
 
@@ -666,6 +668,7 @@ def test_near_me_leaves_no_trace(page, base_url, context, network):
     said = int(re.search(r"([\d,]+) 311 request", page.evaluate(CARD))[1].replace(",", ""))
     spots = page.evaluate("boardstatMap.piles.map((p) => [p.y, p.x, p.n])")
     assert said == sum(k for y, x, k in spots if meters((y, x), HERE) <= 304.8) > 0
+    assert not [link for link in page.evaluate("links") if "v=" in link]  # nor a point on the way there
     page.evaluate("void boardstatMap.map.panBy([80, 60], { duration: 0 })")
     still(page)
     digits = re.compile(rf"{HERE[0]:.3f}|{abs(HERE[1]):.3f}")
@@ -846,6 +849,9 @@ def test_the_map_and_the_long_list_by_keyboard(page, base_url):
     page.locator("#more").focus()
     page.keyboard.press("Enter")
     assert page.evaluate("[...document.querySelectorAll('.rows button')].indexOf(document.activeElement)") == 60
+    page.wait_for_function("() => !document.querySelector('#total').textContent.includes('Loading')")
+    assert page.locator(".rows button").count() > 60  # the year before, arriving late, does not shorten the list
+    assert page.evaluate("[...document.querySelectorAll('.rows button')].indexOf(document.activeElement)") == 60  # nor move the keyboard
 
 
 def test_an_area_by_keyboard(page, base_url):
@@ -971,6 +977,7 @@ def test_nothing_overlaps(sized, base_url):
     page.wait_for_function("() => boardstatMap.id === '480' && boardstatMap.ready")
     still(page)
     assert page.evaluate(FITS) == [], "a district"
+    assert page.evaluate("document.querySelector('#strip').offsetHeight < innerHeight / 3"), "the strip leaves room for the map"
     page.evaluate("document.querySelector('#tabs [data-t=requests]').click(); document.querySelector('#page [data-a]').click()")
     page.wait_for_function(f"() => {CARD}")
     page.wait_for_timeout(800)

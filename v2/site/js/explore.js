@@ -80,6 +80,7 @@ let kind = 'city',
   b = LAST,
   busy = 0,
   more = 60,
+  listed = '', // what the long list was made for
   only = null, // the Requests tab shows one address: its name in piles
   onlyMore = '', // and what to add, when that address is on a district line
   CN = {},
@@ -656,7 +657,7 @@ function bar() {
   if (!ready) return;
   const up = tall === '3d',
     area = !shape() && kind !== 'city',
-    at = spot(map, up),
+    at = map.isMoving() ? {} : spot(map, up), // never a point on the way: moveend writes where it stops
     typed = card?.startsWith('at:');
   url({
     shape: null,
@@ -1256,7 +1257,9 @@ function render() {
   shown = busy;
   choices();
   bar();
-  more = 60;
+  const asked = JSON.stringify([kind, id, shape(), probs, a, b, from, to, descs, descEx, status, agencyWord()]);
+  if (asked !== listed) more = 60; // the year before arriving late is the same list: keep it as long as someone made it
+  listed = asked;
   ui.value('kinds', filterWords().join(', ') || 'All');
   ui.value('dates', when()); // exact days are known once the requests are here
   $('#days').hidden = !exact();
@@ -1499,9 +1502,11 @@ function topAddresses(d, l) {
 function page(t) {
   const at = PG.contains(document.activeElement) && document.activeElement,
     mark = (e) => [e.id, e.matches('button, a') && e.textContent, e.closest('.tw')?.getAttribute('aria-label')].join('|'),
-    was = at && mark(at);
+    was = at && mark(at),
+    same = () => [...PG.querySelectorAll(at.tagName)].filter((e) => mark(e) === was), // every row has a button "Map"
+    nth = at && same().indexOf(at);
   fill(t);
-  if (at) ([...PG.querySelectorAll(at.tagName)].find((e) => mark(e) === was) ?? PG).focus({ preventScroll: true });
+  if (at) (same()[nth] ?? same()[0] ?? PG).focus({ preventScroll: true });
   const h = $('h2', PG),
     more = $('.show', PG)?.textContent.startsWith('Showing') ? [$('.show', PG)] : $('.two', PG) ? [...PG.querySelectorAll('.two p')] : [$('.big', PG)?.parentNode ?? $('h2 ~ p', PG)];
   announce([h, ...more].map((x) => x?.textContent.replace(/[▲▼] /, '').replace(/[.?]?$/, (e) => e || '.')).join(' '), $('p#oldwait', PG)?.matches('[role]') ? 1500 : 300);
