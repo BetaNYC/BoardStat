@@ -21,6 +21,7 @@ SIZES = {
     "duo-open": (669, 820, True),
     "duo-side": (951, 537, True),
     "phone": (390, 844, True),
+    "tablet": (820, 1180, True),
     "desk": (1440, 900, False),
 }
 HERE = (40.7740, -73.8730)  # inside the airport
@@ -971,6 +972,7 @@ def test_nothing_overlaps(sized, base_url):
     page.wait_for_function("() => boardstatMap.id === '480' && boardstatMap.ready")
     still(page)
     assert page.evaluate(FITS) == [], "a district"
+    assert page.evaluate("document.querySelector('#strip').offsetHeight < innerHeight / 3"), "the strip leaves room for the map"
     page.evaluate("document.querySelector('#tabs [data-t=requests]').click(); document.querySelector('#page [data-a]').click()")
     page.wait_for_function(f"() => {CARD}")
     page.wait_for_timeout(800)
