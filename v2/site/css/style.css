@@ -54,7 +54,7 @@ header.site .brand { font-family: var(--font-head); font-weight: 700; font-size:
 header.site .tag { margin-left: 0.5rem; font-size: 0.875rem; background: var(--bnyc-white); color: var(--bnyc-blue); padding: 0.1rem 0.5rem; border-radius: 3px; }
 
 /* About, Glossary, Help and What's changed: the map's own title and tabs (explore.html), and the site menu at the bottom */
-header.site.tabbed { display: block; background: var(--bnyc-blue); color: var(--bnyc-white); padding: 0.4rem 0 0; box-shadow: 0 1px 5px #0004; } /* DRAFT: one blue bar, like the map's */
+header.site.tabbed { display: block; background: var(--bnyc-blue); color: var(--bnyc-white); padding: 0.4rem 0 0; box-shadow: 0 1px 5px #0004; } /* one blue bar, like the map's */
 @media (min-width: 768px) { header.site.tabbed { display: flex; justify-content: space-between; padding: 0; min-height: 52px; } header.site.tabbed nav a { min-height: 52px; font-size: 0.9375rem; border-top: 3px solid transparent; } }
 .tabbed :focus-visible { outline-color: var(--bnyc-white); box-shadow: none; }
 .tabbed p { margin: 0; padding: 0 0.75rem; }

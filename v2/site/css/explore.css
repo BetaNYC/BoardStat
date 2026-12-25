@@ -1722,7 +1722,7 @@ a.jump {
   }
 }
 
-/* DRAFT: one blue bar on top of every page, like SLAM's (#206). One row on a computer, over the panel too; two on a phone. */
+/* One blue bar on top of every page, like SLAM's (#206). One row on a computer, over the panel too; two on a phone. */
 #head,
 .mapview #head {
   background: var(--blue);

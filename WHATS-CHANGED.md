@@ -7,6 +7,13 @@ This page lists the changes to BoardStat that a reader would notice: new pages, 
 
 BetaNYC uploads BoardStat 2.0 to www.beta.nyc/boardstat/ by hand, so a change reaches the site at the next upload. Entries since November 2026 are dated by the day the change was merged on GitHub. BetaNYC's [nyc-311-mcp](https://github.com/BetaNYC/nyc-311-mcp) server reads BoardStat's data files, so a change to BoardStat's data can change its answers too. To report a bug or ask for a new feature, email [boardstat@beta.nyc](mailto:boardstat@beta.nyc) or [open an issue on GitHub](https://github.com/BetaNYC/BoardStat/issues).
 
+## 2026-12-25: One blue bar on top of every page
+
+- **Tags:** Site
+- **What changed:** The name of the place and the tabs now sit in one blue bar on top of the map and the reading pages, the same as on SLAM, BetaNYC's map of what is licensed around an address. On a computer the bar is one row, as wide as the screen. On a phone it is two rows. The map options stay white.
+- **Who it affects:** Everyone. No number, filter or link changed.
+- **More detail:** [The plan](https://github.com/BetaNYC/BoardStat/issues/206)
+
 ## 2026-12-25: BoardStat's front page opens the map
 
 - **Tags:** Site
