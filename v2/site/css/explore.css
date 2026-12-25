@@ -1721,3 +1721,70 @@ a.jump {
     padding: 0 5px;
   }
 }
+
+/* DRAFT: one blue bar on top of every page, like SLAM's (#206). One row on a computer, two on a phone. */
+#head,
+.mapview #head {
+  background: var(--blue);
+  color: #fff;
+}
+#head h1,
+#head #all,
+#head #tabs button,
+#head #tabs a {
+  color: #fff;
+}
+#head .brand svg path {
+  fill: #fff;
+}
+#head #where {
+  padding: 5px 12px;
+  border-radius: 4px;
+  background: #fff;
+  color: var(--blue);
+}
+#head #tabs button[aria-current] {
+  border-color: transparent transparent #fff;
+}
+#head :focus-visible {
+  outline-color: #fff;
+}
+@media (min-width: 768px) {
+  .mapview #head,
+  #head {
+    position: static;
+    max-width: none;
+    border-radius: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+  }
+  #head .row {
+    min-height: 52px;
+    padding-top: 0;
+  }
+  #head h1 {
+    padding-left: 12px;
+    border-left: 1px solid #b8d6ff;
+    font-size: 20px;
+  }
+  #head #all {
+    margin: 0;
+  }
+  #head #tabs button,
+  #head #tabs a {
+    min-height: 52px;
+    border-top: 3px solid transparent;
+    font-size: 15px;
+  }
+  #tools,
+  #hello {
+    top: 10px;
+  }
+}
+@media (min-width: 768px) and (max-height: 599px) {
+  #hello {
+    top: 64px;
+  }
+}
