@@ -424,10 +424,9 @@ async function main() {
   defaults = { start: manifest.window.default_start || manifest.window.start, end: manifest.window.end };
   // A link never carries an address (filtersToParams), and this page ignores one if it does.
   state = { ...filtersFromParams(params, defaults), addr: '', bbl: '' };
-  // Saved links to this page open the explore map when it can show the same thing (#206). ?old=1 stays here.
-  const to = fullMapLink(geo, geoId, state);
-  if (to.startsWith('explore.html') && !params.has('old')) {
-    location.replace(to);
+  // Saved links to this page open the explore map (#206). ?old=1 stays here.
+  if (!params.has('old')) {
+    location.replace(fullMapLink(geo, geoId, state));
     return;
   }
 

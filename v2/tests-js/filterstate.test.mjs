@@ -97,10 +97,9 @@ test('the link carries Sort suggestions only when it is Most requests (#199)', (
   assert.equal(filtersToParams('cd', 309, s, d).toString(), 'geo=cd&id=309');
 });
 
-test('the full-page map is the explore map, except for boroughs and dates before 2022 (#206)', () => {
+test('the full-page map is the explore map, for boroughs and old dates too (#206, #216)', () => {
   const s = { start: '2025-01-01', end: '2025-12-31', types: ['Noise'], descs: [], agencies: [], status: '' };
   assert.equal(fullMapLink('cd', 301, s), 'explore.html?geo=cd&id=301&start=2025-01-01&end=2025-12-31&type=Noise');
   assert.ok(fullMapLink('cc', 33, { ...s, start: '2022-01-01' }).startsWith('explore.html?'));
-  assert.ok(fullMapLink('cc', 33, { ...s, start: '2021-12-31' }).startsWith('map.html?'));
-  assert.ok(fullMapLink('boro', 'brooklyn', s).startsWith('map.html?'));
+  assert.ok(fullMapLink('boro', 'brooklyn', { ...s, start: '2020-01-01' }).startsWith('explore.html?geo=boro'));
 });

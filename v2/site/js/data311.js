@@ -1,5 +1,5 @@
 // The explore map's data (#206): BetaNYC's shared 311 files at data.beta.nyc. Only this file knows their
-// addresses and column names. They are made again every night from NYC Open Data (erm2-nwe9), 2022 to today,
+// addresses and column names. They are made again every night from NYC Open Data (erm2-nwe9), 2020 to today,
 // one Parquet file for each community district and year, plus monthly counts for every kind of area.
 // What is in them: https://data.beta.nyc/dataset/311.
 import { parquetMetadataAsync, parquetRead } from 'https://cdn.jsdelivr.net/npm/hyparquet@1.34.3/+esm';
@@ -248,9 +248,61 @@ export const loadSplit = (ys, ms, note) =>
     return (split = o);
   }));
 
+// ---- the busiest addresses of a borough: every address with some number of requests (atLeast) in any one year, and all its
+// requests in every year, counted by month and by every filter. About 1 MB for Brooklyn and a year; every request is 18 MB.
+const busyFiles = new Map(),
+  busySets = new Map();
+export const atLeast = () => LIST.busy_at_least;
+/** Does the data server make these files yet? */
+export const canBusy = () => LIST.years.every((y) => y.busy);
+/** As columns like those of loadRequests, with n: how many requests a row stands for. */
+export function loadBusy(boro, ys, ms, note) {
+  const k = [boro, ...ys].join();
+  if (!busySets.has(k)) busySets.set(k, busyOf(boro, ys, ms, note).catch((e) => (busySets.delete(k), Promise.reject(e))));
+  return busySets.get(k);
+}
+async function busyOf(boro, ys, ms, note) {
+  const files = LIST.years.filter((y) => ys.includes(y.year));
+  for (const y of files) if (!busyFiles.has(y.busy)) busyFiles.set(y.busy, groupsOf(y.busy, y.busy_bytes));
+  try {
+    const gs = (await Promise.all(files.map((y) => busyFiles.get(y.busy)))).flat().filter((g) => {
+      const [lo, hi] = g.stats('area_borough');
+      return lo <= boro && boro <= hi;
+    });
+    await read(gs.map((g) => [g, ['area_borough', 'address', 'corner', 'latitude', 'longitude', 'year_month', 'complaint_type', 'descriptor', 'agency', 'status', 'n']]), note);
+    const here = gs.map((g) => [...g.cols.area_borough.keys()].filter((i) => g.cols.area_borough[i] === boro)), // a tiny borough can share a group
+      col = (c, f = (v) => v) => gs.flatMap((g, j) => here[j].map((i) => f(g.cols[c][i]))),
+      at = new Map(ms.map((m, i) => [m, i])),
+      o = { problems: [], status: [], desc: [], agencies: [], addr: [] },
+      codes = [],
+      ad = col('address'),
+      corner = col('corner'),
+      la = col('latitude'),
+      lo = col('longitude'),
+      A = new Map();
+    o.a = Int32Array.from(ad, (x, i) => {
+      const key = `${x ?? '(none)'}|${four(la[i])}|${four(lo[i])}`; // the same name as in loadRequests, so a link finds it in both
+      let j = A.get(key);
+      if (j === undefined) A.set(key, (j = o.addr.push([x ?? corner[i] ?? 'No address given', lo[i], la[i], key]) - 1));
+      return j;
+    });
+    o.m = Int16Array.from(col('year_month', (m) => at.get(m)));
+    o.n = Int32Array.from(col('n', Number));
+    o.p = await places(o.problems, col('complaint_type', known));
+    o.g = await places(codes, col('agency'));
+    o.s = await places(o.status, col('status', (v) => v ?? ''));
+    o.t = await places(o.desc, col('descriptor', (v) => v ?? ''));
+    o.agencies = codes.map((g) => [g, '']);
+    return o;
+  } catch (e) {
+    for (const y of files) busyFiles.delete(y.busy); // read them again next time
+    throw e;
+  }
+}
+
 // ---- requests: one file for each district and year. In a file, each group is one neighborhood, or a few, for part of the year.
 /** Which rows are in an area: a column and the value it must have. */
-export const areaFilter = (k, id) => ({ col: LIST.areas[k].column, is: k === 'nta' ? id : +id });
+export const areaFilter = (k, id) => ({ col: LIST.areas[k].column, is: k === 'nta' || k === 'boro' ? id : +id });
 const COUNT = ['created_date', 'complaint_type', 'descriptor', 'agency', 'agency_name', 'status'], // enough to count with every filter
   PLACE = ['incident_address', 'intersection_street_1', 'intersection_street_2', 'longitude', 'latitude'], // and to draw it
   CLOSED = 'closed_date';
@@ -324,7 +376,7 @@ async function fresh(spec, f) {
 const DAY = 864e5,
   D0 = Date.UTC(2000, 0, 1),
   SEC = 1000,
-  ROOM = 2 ** 22; // ponytail: 4 million requests in one area. The biggest has under 2 million in all five years.
+  ROOM = 2 ** 23; // ponytail: 8 million requests in one area. Brooklyn has 7 million since 2020. A year before 2020 needs another way to sort.
 /** Days are numbers here: days since January 1, 2000. */
 export const dstr = (n) => new Date(D0 + n * DAY).toISOString().slice(0, 10);
 export const dayNumber = (iso) => (Date.parse(iso) - D0) / DAY;
@@ -401,7 +453,8 @@ export const loadRequests = (spec, x, y, ms, { closed = false, D = null, note } 
       await breathe();
       return o;
     };
-    const o = D ?? { problems: [], status: [], desc: [], agencies: [], addr: [] },
+    const o = D ?? { problems: [], status: [], desc: [], agencies: [], addr: [], gs: [] },
+      G0 = o.gs.length,
       made = Date.parse(LIST.generated_at),
       months = ms.map((m) => start(m)),
       t = await col('created_date'),
@@ -421,7 +474,10 @@ export const loadRequests = (spec, x, y, ms, { closed = false, D = null, note } 
       s: await places(o.status, status),
       t: await places(o.desc, await col('descriptor', (v) => v ?? '')),
       a: new Int32Array(k).fill(-1), // not read, for the ones that are only counted
+      f: Uint16Array.from(G, (g) => g + G0), // where the rest of the request is: which group,
+      r: R, // and which row of it (see cells)
     };
+    o.gs = [...o.gs, ...gs];
     codes.slice(o.agencies.length).forEach((g) => o.agencies.push([g, name[agency.indexOf(g)]]));
     if (closed) {
       // days to close. -1: not closed. -2: closed, but the dates are missing or impossible
@@ -458,6 +514,28 @@ export const loadRequests = (spec, x, y, ms, { closed = false, D = null, note } 
     }
     return { ...o, ...Object.fromEntries(Object.entries(N).map(([c, v]) => [c, join(D[c], v)])), lo: x };
   });
+/** The rest of what the City says about some requests (places in d). Read now, or only what is not here yet.
+ *  size: how many bytes that is. load(note) reads it. of(column, i): one value, once it is in. */
+export function cells(d, list, cols) {
+  const gs = [...new Set(Array.from(list, (i) => d.f[i]))].map((f) => d.gs[f]),
+    jobs = gs.map((g) => [g, cols.filter((c) => !g.cols[c])]).filter((x) => x[1].length);
+  return {
+    size: jobs.reduce((s, [g, cs]) => cs.reduce((t, c) => { const w = g.where(c); return t + (w ? w[1] - w[0] : 0); }, s), 0),
+    ready: !jobs.length,
+    load: (note) => read(jobs, note),
+    of: (c, i) => d.gs[d.f[i]].cols[c][d.r[i]],
+  };
+}
+/** About how many bytes the map needs to read every request of these districts, from month x to y (places in ms). */
+export function sizeOf(cds, x, y, ms) {
+  let s = 0;
+  for (const f of LIST.years) {
+    const m = ms.slice(x, y + 1).filter((m) => +m.slice(0, 4) === f.year).length,
+      all = ms.filter((m) => +m.slice(0, 4) === f.year).length;
+    s += (f.files.reduce((t, z) => t + (cds.includes(z.cd) ? z.bytes : 0), 0) * m) / all;
+  }
+  return s * 0.4; // ponytail: the columns the map reads are 35 to 45% of a file (Brooklyn, 2026)
+}
 /** Requests from before a day that are still open today. full: with what a list needs, and how many closed since `next`. */
 export const loadOlder = (spec, first, next, full, note) =>
   fresh(spec, async () => {
