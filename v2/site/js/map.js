@@ -82,7 +82,7 @@ async function checkBasemapFiles(base) {
 let protocolAdded = false;
 /** Protomaps style per https://docs.protomaps.com/basemaps/maplibre, all assets self-hosted.
  *  Returns { style, failed }: on any failure or timeout, a blank style and failed = true. */
-async function basemapStyle(ml) {
+export async function basemapStyle(ml) {
   try {
     const base = new URL('data/basemap/', location.href).href;
     const [, [{ Protocol }, basemaps]] = await Promise.all([
@@ -115,7 +115,7 @@ async function basemapStyle(ml) {
  *  carries `error` plus extra data (src/util/evented.ts); `sourceId` and the
  *  failed request's `url` are not in the API docs, so both are checked, and
  *  checkBasemapFiles() above is the guard that does not depend on them. */
-function isBasemapError(e, base) {
+export function isBasemapError(e, base) {
   if (e?.sourceId === 'protomaps') return true;
   const url = String(e?.error?.url ?? '');
   const msg = String(e?.error?.message ?? '');
@@ -123,7 +123,7 @@ function isBasemapError(e, base) {
 }
 
 /** Put a short, visible message on the map, once. */
-function showBasemapError(container) {
+export function showBasemapError(container) {
   const box = typeof container === 'string' ? document.getElementById(container) : container;
   if (!box || box.querySelector('.map-error')) return;
   const p = document.createElement('p');

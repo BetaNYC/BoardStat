@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Explore the map · BoardStat 2.0 (prototype)</title>
+  <!-- Not linked from the rest of the site yet (#206). Take this line out when it is. -->
+  <meta name="robots" content="noindex">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@6.16.0/dist/maplibre-gl.css">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="css/explore.css?v=93498d774f">
+  <!-- This page's address can name a spot someone tapped, so Google's tag never runs here.
+       GoatCounter still counts the visit, without anything after the page's name but the place. -->
+  <script>window.boardstatNoGoogle = true;</script>
+  <script src="js/analytics.js?v=822e4a6282"></script>
+  <script src="js/betanyc-count.js?v=0d0873f802"></script>
+  <!-- importmap:start -->
+  <script type="importmap">{"imports":{"./js/about.js":"./js/about.js?v=f0aa91bbe9","./js/addresssearch.js":"./js/addresssearch.js?v=5c7bcc66a0","./js/analytics.js":"./js/analytics.js?v=822e4a6282","./js/betanyc-count.js":"./js/betanyc-count.js?v=0d0873f802","./js/columns.js":"./js/columns.js?v=d96df81881","./js/data311.js":"./js/data311.js?v=5e6b818e5a","./js/district.js":"./js/district.js?v=2466944e72","./js/explore.js":"./js/explore.js?v=4cd9fa2908","./js/filterform.js":"./js/filterform.js?v=7eef233ecf","./js/filtersql.js":"./js/filtersql.js?v=df64406479","./js/filterstate.js":"./js/filterstate.js?v=335b093676","./js/fullmap.js":"./js/fullmap.js?v=65dc049edb","./js/index.js":"./js/index.js?v=3fd6abff7b","./js/lib.js":"./js/lib.js?v=28e14914ab","./js/loadplan.js":"./js/loadplan.js?v=5bdefd9c4f","./js/map.js":"./js/map.js?v=1a39f977e6","./js/mapshell.js":"./js/mapshell.js?v=6976d8ccfb","./js/monthchart.js":"./js/monthchart.js?v=8147a88bd3","./js/piles.js":"./js/piles.js?v=ea17ead25e","./js/place.js":"./js/place.js?v=b56294c924","./js/report.js":"./js/report.js?v=c03973e616","./js/requestmap.js":"./js/requestmap.js?v=0b6701b41c","./js/shapes.js":"./js/shapes.js?v=d89a8cff71","./js/towers.js":"./js/towers.js?v=b861e7dd66","./js/typechanges-data.js":"./js/typechanges-data.js?v=a0f361172d","./js/typechanges.js":"./js/typechanges.js?v=ada2434c50","./js/uisdk.js":"./js/uisdk.js?v=fb941cda7a","@ui-sdk/web/combobox":"https://cdn.jsdelivr.net/npm/@ui-sdk/web@0.1.0-beta.14/dist/entries/combobox.js","@ui-sdk/web/checkbox":"https://cdn.jsdelivr.net/npm/@ui-sdk/web@0.1.0-beta.14/dist/entries/checkbox.js","@ui-sdk/web/button":"https://cdn.jsdelivr.net/npm/@ui-sdk/web@0.1.0-beta.14/dist/entries/button.js","@ui-sdk/web/agent":"https://cdn.jsdelivr.net/npm/@ui-sdk/web@0.1.0-beta.14/dist/agent.js","@ui-sdk/core/agent":"https://cdn.jsdelivr.net/npm/@ui-sdk/core@0.1.0-beta.14/dist/page/agent/agent.js","@ui-sdk/core/button":"https://cdn.jsdelivr.net/npm/@ui-sdk/core@0.1.0-beta.14/dist/components/button/button.js","@ui-sdk/core/checkbox":"https://cdn.jsdelivr.net/npm/@ui-sdk/core@0.1.0-beta.14/dist/components/checkbox/checkbox.js","@ui-sdk/core/combobox":"https://cdn.jsdelivr.net/npm/@ui-sdk/core@0.1.0-beta.14/dist/components/combobox/combobox.js","@ui-sdk/core/renderer":"https://cdn.jsdelivr.net/npm/@ui-sdk/core@0.1.0-beta.14/dist/renderer.js","@ui-sdk/core/switch":"https://cdn.jsdelivr.net/npm/@ui-sdk/core@0.1.0-beta.14/dist/components/switch/switch.js"},"scopes":{"https://cdn.jsdelivr.net/npm/@ui-sdk/core@0.1.0-beta.14/":{"#dev":"https://cdn.jsdelivr.net/npm/@ui-sdk/core@0.1.0-beta.14/dist/foundation/kernel/dev-stub.js","#name-check":"https://cdn.jsdelivr.net/npm/@ui-sdk/core@0.1.0-beta.14/dist/foundation/text/name-check-stub.js"}}}</script>
+  <!-- importmap:end -->
+</head>
+<body class="mapview">
+  <a class="skip" href="#panel">Skip to map options</a>
+
+  <!-- The explore map (#206), in the shape BetaNYC's maps share: title and tabs top left, zoom and 3D
+       under them, the panel on the right, a strip along the bottom. On phones the panel starts closed.
+       js/mapshell.js runs the shape; js/explore.js has the data, the map and the tabs. -->
+  <main id="main">
+    <header id="head">
+      <div class="row">
+        <a class="brand" href="https://beta.nyc"><svg role="img" aria-label="BetaNYC" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 273.64 92.38"><path d="M7.36,26.23c0-5.73,1.67-10.32,5.02-13.78,3.21-3.51,8.05-5.3,14.53-5.35,5.15,0,9.53,1.16,13.16,3.49,3.62,2.38,5.49,6.41,5.6,12.08,0,3.24-.84,5.99-2.53,8.26-1.77,2.32-4.32,3.85-7.64,4.57v.17c4.23,.36,7.57,2.03,10,5.02,2.44,2.96,3.65,6.71,3.65,11.25-.05,5.31-1.58,9.53-4.56,12.66-3.07,3.21-7.26,4.84-12.58,4.9-2.49,0-4.84-.5-7.06-1.49-2.27-1.02-4.11-2.59-5.52-4.69h-.21v22H7.36V26.23Zm18.26,5.77h1.7c2.1,0,3.8-.71,5.1-2.12,1.25-1.41,1.87-3.28,1.87-5.6s-.65-4.22-1.95-5.69c-1.3-1.41-3.11-2.12-5.44-2.12-5.29,.06-7.84,3.09-7.68,9.09v21.25c.08,8.72,3.29,12.99,9.63,12.82,2.71,0,4.8-.97,6.27-2.9,1.44-1.74,2.16-3.89,2.16-6.43-.11-6.2-3.29-9.35-9.55-9.46-.72,0-1.42,.12-2.12,.37v-9.21Z" fill="#2359a8"/><path d="M75.52,38.4c2.15,.96,3.93,2.49,5.33,4.57,1.26,1.83,2.08,3.96,2.46,6.38,.22,1.42,.31,3.46,.27,6.13h-22.48c.12,3.1,1.2,5.27,3.23,6.51,1.23,.77,2.72,1.16,4.45,1.16,1.84,0,3.33-.47,4.48-1.42,.63-.51,1.18-1.22,1.66-2.12h8.24c-.22,1.83-1.21,3.69-2.99,5.58-2.76,3-6.64,4.5-11.61,4.5-4.11,0-7.73-1.27-10.87-3.8-3.14-2.53-4.71-6.65-4.71-12.36,0-5.35,1.42-9.45,4.25-12.3,2.83-2.85,6.51-4.28,11.04-4.28,2.69,0,5.11,.48,7.26,1.45Zm-12.08,6.97c-1.14,1.18-1.86,2.77-2.15,4.78h13.91c-.15-2.14-.86-3.77-2.15-4.88-1.29-1.11-2.88-1.66-4.79-1.66-2.07,0-3.68,.59-4.82,1.76Z" fill="#2359a8"/><path d="M84.49,43.81v-5.75h4.3v-8.61h7.99v8.61h5.01v5.75h-5.01v16.31c0,1.27,.16,2.05,.48,2.37,.32,.31,1.3,.47,2.95,.47,.25,0,.5,0,.78-.01,.27,0,.54-.02,.81-.04v6.03l-3.82,.14c-3.81,.13-6.42-.53-7.82-1.98-.91-.92-1.36-2.35-1.36-4.28v-19h-4.3Z" fill="#2359a8"/><path d="M119.2,49.87c1.5-.19,2.58-.42,3.22-.71,1.16-.49,1.74-1.25,1.74-2.29,0-1.26-.45-2.14-1.33-2.62-.89-.48-2.2-.72-3.92-.72-1.93,0-3.3,.47-4.11,1.42-.57,.7-.96,1.64-1.15,2.83h-7.79c.17-2.7,.93-4.92,2.28-6.66,2.14-2.72,5.82-4.08,11.04-4.08,3.39,0,6.41,.67,9.04,2.01,2.63,1.34,3.95,3.87,3.95,7.59v14.16c0,.98,.02,2.17,.06,3.57,.06,1.06,.22,1.78,.48,2.15,.26,.38,.66,.69,1.19,.93v1.19h-8.78c-.25-.62-.41-1.21-.51-1.76-.09-.55-.17-1.17-.23-1.87-1.12,1.21-2.41,2.24-3.87,3.09-1.75,1-3.72,1.5-5.93,1.5-2.81,0-5.13-.8-6.96-2.39-1.83-1.59-2.75-3.86-2.75-6.78,0-3.79,1.47-6.54,4.42-8.24,1.62-.92,3.99-1.59,7.13-1.98l2.77-.34Zm4.94,3.77c-.52,.32-1.04,.58-1.56,.78-.53,.2-1.25,.38-2.17,.55l-1.84,.34c-1.72,.3-2.96,.67-3.71,1.1-1.27,.74-1.91,1.88-1.91,3.43,0,1.38,.39,2.37,1.16,2.99,.78,.61,1.72,.92,2.83,.92,1.76,0,3.39-.51,4.87-1.53,1.49-1.02,2.26-2.88,2.32-5.58v-3Z" fill="#2359a8"/><path d="M140.4,20.42h10.56l19.14,33.62V20.42h9.39v48.22h-10.07l-19.63-34.22v34.22h-9.39V20.42Z" fill="#2359a8"/><path d="M214.32,20.42h11.42l-16.13,30.14v18.08h-10.08v-18.08l-16.68-30.14h11.88l10.01,21,9.58-21Z" fill="#2359a8"/><path d="M230.54,25.46c3.88-3.97,8.83-5.95,14.82-5.95,8.03,0,13.89,2.66,17.61,7.98,2.05,2.99,3.15,5.99,3.3,9h-10.08c-.64-2.31-1.46-4.06-2.47-5.23-1.8-2.09-4.45-3.14-7.98-3.14s-6.42,1.48-8.49,4.43-3.11,7.14-3.11,12.55,1.09,9.46,3.28,12.15c2.19,2.69,4.97,4.04,8.34,4.04s6.09-1.16,7.91-3.47c1-1.24,1.83-3.11,2.5-5.59h10.01c-.86,5.26-3.07,9.53-6.62,12.82-3.55,3.29-8.1,4.94-13.64,4.94-6.86,0-12.26-2.22-16.18-6.67-3.93-4.47-5.89-10.6-5.89-18.38,0-8.42,2.23-14.91,6.7-19.47Z" fill="#2359a8"/></svg></a>
+        <h1>BoardStat</h1><span id="where">Loading…</span><button type="button" id="all" hidden></button>
+      </div>
+      <nav id="tabs" aria-label="Pages">
+        <button type="button" data-t="map">Map</button>
+        <button type="button" data-t="changes">Changes</button>
+        <button type="button" data-t="response">Response</button>
+        <button type="button" data-t="requests">Requests</button>
+        <button type="button" data-t="report">Report</button>
+      </nav>
+    </header>
+
+    <div id="stage">
+      <div id="map"></div>
+      <div id="tools" role="group" aria-label="Zoom, tilt and find">
+        <button type="button" id="zin" aria-label="Zoom in">+</button>
+        <button type="button" id="zout" aria-label="Zoom out">−</button>
+        <button type="button" id="tilt" aria-pressed="false" aria-label="3D view">3D</button>
+        <button type="button" id="refind" aria-label="Find an address or place" title="Find an address or place" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg></button>
+        <button type="button" id="renear" aria-label="Near me: use my location" title="Near me" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
+      </div>
+      <button type="button" id="tower" hidden></button>
+      <section id="hello" aria-label="Find">
+        <button type="button" class="x" aria-label="Close search">×</button>
+        <!-- One search box. It moves into the panel when the panel is open beside the map. -->
+        <div id="find">
+          <label for="q">Find your block</label>
+          <input id="q" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="hits" aria-describedby="qh" autocomplete="off" spellcheck="false" enterkeyhint="search" placeholder="Like 1650 Bedford Ave">
+          <ul id="hits" role="listbox" aria-label="Places found" hidden></ul>
+          <button type="button" class="go f" id="near" aria-describedby="nearp"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>Near me</button>
+          <p id="nearsay" role="status"></p>
+          <p id="nearp">We ask for your location once. We never save it, send it, or put it in the link.</p>
+          <p id="qh"></p>
+          <div class="sr" role="status" id="ql"></div>
+        </div>
+      </section>
+      <section id="card" aria-label="What you picked" tabindex="-1" hidden></section>
+      <div id="aim" aria-hidden="true" hidden></div>
+      <section id="pen" aria-label="Draw a shape" tabindex="-1" hidden>
+        <p id="pensay" role="status"></p>
+        <div>
+          <button type="button" class="go" id="pmid">Add a point at the +</button>
+          <button type="button" class="go" id="pundo">Undo</button>
+          <button type="button" class="go f" id="pdone">Finish</button>
+          <button type="button" class="go" id="pstop">Cancel</button>
+        </div>
+      </section>
+    </div>
+
+    <p id="notice" role="status" hidden></p>
+    <section id="strip" aria-label="Total and key">
+      <div id="total" role="status">Loading…</div>
+      <button type="button" id="fold"></button>
+      <ul id="key" aria-label="Key"></ul>
+    </section>
+    <article id="page" tabindex="0" aria-label="Page" hidden></article>
+    <button type="button" id="open" aria-expanded="false" aria-controls="panel">Map options</button>
+  </main>
+
+  <aside id="panel" aria-label="Map options" tabindex="-1" hidden>
+    <div class="top">
+      <h2>Map options</h2><span id="now">Loading…</span>
+      <button type="button" class="x" aria-label="Close map options">×</button>
+    </div>
+    <section aria-label="Find">
+      <div id="slot"><button type="button" class="go" id="tofind">Find an address or place</button></div>
+    </section>
+    <details class="acc wait" id="dates">
+      <summary><h2>Filter by date range</h2><span class="val" id="dates-v"></span></summary>
+      <div class="in">
+        <p class="hold">Loading…</p>
+        <div class="four">
+            <label>Start Year<select data-e="0" data-u="y"></select></label>
+            <label>Start Month<select data-e="0" data-u="m"><option value="01">January</option><option value="02">February</option><option value="03">March</option><option value="04">April</option><option value="05">May</option><option value="06">June</option><option value="07">July</option><option value="08">August</option><option value="09">September</option><option value="10">October</option><option value="11">November</option><option value="12">December</option></select></label>
+            <label>End Year<select data-e="1" data-u="y"></select></label>
+            <label>End Month<select data-e="1" data-u="m"><option value="01">January</option><option value="02">February</option><option value="03">March</option><option value="04">April</option><option value="05">May</option><option value="06">June</option><option value="07">July</option><option value="08">August</option><option value="09">September</option><option value="10">October</option><option value="11">November</option><option value="12">December</option></select></label>
+        </div>
+        <p id="moved" role="status"></p>
+        <p id="days" class="flag" hidden></p>
+        <button type="button" class="go" id="y12">Last 12 full months</button>
+        <p id="part"></p>
+        <p id="yrnote" role="status"></p>
+        <div id="barslot"><div id="bars"></div></div>
+      </div>
+    </details>
+    <details class="acc" id="bound">
+      <summary><h2>Filter by boundary</h2><span class="val" id="bound-v"></span></summary>
+      <div class="in">
+        <p>Choose a boundary type, then click an area on the map.</p>
+        <div class="types" role="group" aria-label="Boundary type">
+            <button type="button" data-kind="city" aria-pressed="false">Citywide</button>
+            <button type="button" data-kind="boro" aria-pressed="false">Borough</button>
+            <button type="button" data-kind="cd" aria-pressed="false">Community Board</button>
+            <button type="button" data-kind="cc" aria-pressed="false">City Council District</button>
+            <button type="button" data-kind="nta" aria-pressed="false">Neighborhood (NTA)</button>
+            <button type="button" data-kind="pp" aria-pressed="false">NYPD Precinct</button>
+            <button type="button" data-kind="ad" aria-pressed="false">Assembly District</button>
+            <button type="button" data-kind="ss" aria-pressed="false">Senate District</button>
+            <button type="button" data-kind="draw" aria-pressed="false">Custom</button>
+        </div>
+        <div id="choose"></div>
+      </div>
+    </details>
+    <details class="acc" id="kinds">
+      <summary><h2>Filter by kind</h2><span class="val" id="kinds-v"></span></summary>
+      <div class="in">
+        <div id="prob"></div>
+        <div id="names" role="status"></div>
+        <div id="fine">
+          <div id="desc"></div>
+          <label class="k" hidden><input type="checkbox" id="descx">Leave these descriptions out</label>
+          <label class="lab">Status<select id="status"></select></label>
+          <div id="ag">
+            <div class="agh">
+              <h3 id="agt">City agency</h3>
+              <div role="group" aria-labelledby="agt">
+                <button type="button" class="go" data-every="1">All</button>
+                <button type="button" class="go" data-every="0">None</button>
+              </div>
+            </div>
+            <div id="boxes"></div>
+          </div>
+        </div>
+        <p id="broad" hidden>Description, status and agency need one area smaller than a borough. Pick one under Filter by boundary.</p>
+      </div>
+    </details>
+    <details id="about">
+      <summary>About this map</summary>
+      <div id="aboutmap"></div>
+      <p id="links"></p>
+      <footer class="foot">
+        <nav class="site-nav" aria-label="Site"><a href="./">Districts</a> <a href="about.html">About</a> <a href="glossary.html">Glossary</a> <a href="help.html">Help &amp; feedback</a></nav>
+        A <a href="https://beta.nyc">BetaNYC</a> prototype. Not an official City of New York product. Questions or ideas? <a href="help.html#feedback">Send us feedback</a>. <a href="whats-changed.html">What&rsquo;s changed</a>.
+        </footer>
+    </details>
+  </aside>
+  <p id="boot" role="status">Loading BoardStat…</p>
+  <script type="module" src="js/explore.js?v=4cd9fa2908"></script>
+</body>
+</html>

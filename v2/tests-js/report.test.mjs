@@ -147,7 +147,7 @@ test('the link carries the page and the same parameters as the page\'s own links
   assert.equal(href, 'help.html?from=district.html&geo=cd&id=306&start=2025-01-01&type=Noise+-+Residential&agency=NYPD&status=not_closed#report-h');
   assert.equal(reportLinkHref('map.html', filtersToParams('boro', 'brooklyn', NO_FILTERS, DEFAULTS)),
     'help.html?from=map.html&geo=boro&id=brooklyn#report-h');
-  assert.deepEqual(REPORT_FROM_PAGES, ['district.html', 'map.html', 'address.html']);
+  assert.deepEqual(REPORT_FROM_PAGES, ['district.html', 'map.html', 'address.html', 'explore.html']);
 });
 
 test('the address page\'s link carries the place and filters, never the address', () => {
