@@ -2,7 +2,7 @@
 // how the map moves around them. explore.html has the page itself; explore.js has the data.
 import { autocompleteUrl, searchUrl, toSuggestions, shouldQuery, nextActive, countMessage, FETCH_OPTS, DEBOUNCE_MS } from './addresssearch.js';
 import { areaAt, circle, distanceM, FT_TO_M } from './shapes.js';
-import { loadMapLibre, basemapStyle, isBasemapError, showBasemapError } from './map.js';
+import { loadMapLibre, prepareBasemap, basemapStyle, isBasemapError, showBasemapError } from './map.js';
 
 export const $ = (s, el = document) => el.querySelector(s);
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
@@ -560,11 +560,47 @@ export function drawBars({ months, vals, a, b, part, unit, onPick, marks = [] })
 // ---- the map
 export let ml; // MapLibre, once makeMap() has loaded it
 export const FONT = ['Noto Sans Medium'];
+/** Start downloading MapLibre and checking basemap assets before data files finish. */
+export function preloadMap() {
+  loadMapLibre().catch(() => {});
+  prepareBasemap();
+}
+/** Where a link says to look: pitch and bearing, and its v (zoom and middle), near New York only, as live SLAM. */
+export function linkView(q, up) {
+  const deg = (k, d, lo, hi) => {
+    const n = parseFloat(q.get(k));
+    return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : d;
+  };
+  const out = { pitch: up ? deg('pitch', TILT[0], 10, 60) : 0, bearing: deg('bearing', up ? TILT[1] : 0, -180, 180) };
+  const v = (q.get('v') ?? '').split('/').map(Number);
+  if (v.length === 3 && v[0] >= 8 && v[0] <= 22 && nearNY(v[2], v[1])) {
+    out.zoom = v[0];
+    out.center = [v[2], v[1]];
+  }
+  return out;
+}
 /** The map with BoardStat's own gray street map (map.js). */
-export async function makeMap(label) {
+export async function makeMap(label, opts = {}) {
+  const prep = prepareBasemap();
   ml = await loadMapLibre();
-  const { style, failed, base } = await basemapStyle(ml);
-  const map = new ml.Map({ container: 'map', style, bounds: [[-74.26, 40.49], [-73.69, 40.92]], fitBoundsOptions: { padding: 10 }, attributionControl: false, maxPitch: 60 });
+  const { style, failed, base } = await basemapStyle(ml, prep);
+  const init = {
+    container: 'map',
+    style,
+    attributionControl: false,
+    maxPitch: 60,
+    ...(Number.isFinite(opts.pitch) ? { pitch: opts.pitch } : {}),
+    ...(Number.isFinite(opts.bearing) ? { bearing: opts.bearing } : {}),
+  };
+  if (opts.center && Number.isFinite(opts.zoom)) {
+    init.center = opts.center;
+    init.zoom = opts.zoom;
+  } else {
+    // MapLibre turns the map back to north when it fits, unless the turn is said here too
+    init.bounds = opts.bounds ?? [[-74.26, 40.49], [-73.69, 40.92]];
+    init.fitBoundsOptions = { padding: opts.padding ?? 10, bearing: opts.bearing ?? 0, ...(opts.maxZoom ? { maxZoom: opts.maxZoom } : {}) };
+  }
+  const map = new ml.Map(init);
   map.addControl(new ml.AttributionControl({ compact: true }), 'bottom-left');
   map.getCanvas().setAttribute('aria-label', label);
   if (!failed) map.on('error', (e) => isBasemapError(e, base) && showBasemapError('map'));
@@ -630,20 +666,7 @@ function where(map, up) {
     bearing: t !== (up ? TILT[1] : 0) ? t : null,
   };
 }
-/** Tilt and turn the map as a link says. */
-export function turnTo(map, q, up) {
-  const deg = (k, d, lo, hi) => {
-    const n = parseFloat(q.get(k));
-    return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : d;
-  };
-  map.jumpTo({ pitch: up ? deg('pitch', TILT[0], 10, 60) : 0, bearing: deg('bearing', up ? TILT[1] : 0, -180, 180) });
-}
 export const nearNY = (lon, lat) => Math.abs(lat - 40.7) < 1 && Math.abs(lon + 74) < 1;
-/** Go where a link's v says, near New York only, as live SLAM. */
-export function goTo(map, q) {
-  const v = (q.get('v') ?? '').split('/').map(Number);
-  if (v.length === 3 && v[0] >= 8 && v[0] <= 22 && nearNY(v[2], v[1])) map.jumpTo({ zoom: v[0], center: [v[2], v[1]] });
-}
 /** The zoom to give ring() for a card that a link opens: 0 (leave the map still), unless the spot is off this screen. */
 export const inView = (map, c) => {
   const q = map.project(c),
