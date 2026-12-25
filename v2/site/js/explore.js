@@ -1,7 +1,7 @@
 // The explore map (#206): every kind of area on one map, big 3D columns, and four pages of tables that
 // follow the same choices. explore.html has the page, mapshell.js runs its shape, data311.js reads the data.
 import {
-  noData, $, esc, fmt, sum, mon, day, unfinished, shell, url, linkWith, monthAt, drawBars, makeMap, FONT, fc, pt, fit, nearest,
+  noData, $, esc, fmt, sum, mon, day, unfinished, shell, url, linkWith, monthAt, drawBars, preloadMap, makeMap, bbox, pad, linkView, FONT, fc, pt, fit, nearest,
   ring, calm, ml, combo, chooseMany, isSheet, TILT, spot, turnTo, nearNY, goTo, inView, OUTSIDE, NEAR_FT, NEAR_WORDS, NOT_KEPT,
   TOO_ROUGH, canSay, crosses, youAre, hereAt, goHere,
 } from './mapshell.js';
@@ -10,9 +10,14 @@ import * as DB from './data311.js';
 import { areaAt, distanceM, inside, touches, box, toText, fromText, MAX_POINTS, FT_TO_M } from './shapes.js';
 import { GROUP_AGENCIES, GROUP_LABELS, GCOL, OTHER, groupOf, groupColorExpr, circlesData, chipGroups, chipView } from './piles.js';
 import { NOT_CLOSED, isIsoDate } from './filterstate.js';
-import { changesFor, changeText, NAME_CHANGES_HELP } from './typechanges.js';
 import { boroughBySlug } from './place.js';
 import { hoursSince, STALE_HOURS } from './lib.js';
+
+let typeChanges = null;
+const loadTypeChanges = () => (typeChanges ? Promise.resolve(typeChanges) : import('./typechanges.js').then((m) => (typeChanges = m)));
+
+// Start downloading MapLibre and checking basemap files while the 311 file list loads.
+preloadMap();
 
 // ---- the file list decides the years and the areas
 const LIST = await DB.loadList().catch(noData);
@@ -27,7 +32,6 @@ const lines = async (k) => {
   }
   return GEO[k];
 };
-await lines('cd').catch(noData);
 const YEARS = LIST.years.toSorted((x, y) => x.year - y.year),
   THROUGH = YEARS.at(-1).last_day,
   asOf = (y) =>
@@ -62,8 +66,7 @@ const label = (k, id) => {
   const x = A[k].ids[id];
   return k === 'nta' ? `${BOROS.reduce((s, b) => s.replace(new RegExp(`,\\s*${b}$`), ''), x.label)} (${x.boro})` : x.label;
 };
-const RAMP = ['#e3eefb', '#b5d1f2', '#7eaee3', '#4482c9', '#1a4380'],
-  allCity = { coordinates: GEO.cd.features.map((f) => f.geometry.coordinates) };
+const RAMP = ['#e3eefb', '#b5d1f2', '#7eaee3', '#4482c9', '#1a4380'];
 const NOWHERE = 'Requests with no usable location are not counted, because they cannot be put in an area.';
 const CAVEAT = '311 counts are reports, not problems. Closed doesn’t mean fixed.';
 const ds = (k, t) => `<a href="https://data.cityofnewyork.us/d/${A[k].source}">${t}</a>`;
@@ -128,6 +131,47 @@ const spec = () =>
     ? { cds: S.cds, box: box(S.ring), inside: S.has }
     : { cds: cdsOf(kind, id).map(Number), where: DB.areaFilter(kind, id) }); // keeps what it has read, so it lasts as long as the pick
 
+const endOf = (m) => `${m}-${new Date(+m.slice(0, 4), +m.slice(5, 7), 0).getDate()}`;
+const yearAgo = (i) => ms[i - 12] === `${yr(i) - 1}${ms[i].slice(4)}`; // false across a year the files do not have yet
+const someAgencies = () => off.size > 0 || others !== null;
+const exact = () => from !== null || to !== null;
+
+// Parse the link as soon as the file list arrives, so boundaries, monthly counts, and area requests
+// all download in parallel with MapLibre and the street map.
+const q0 = url(),
+  t0 = q0.get('tab'),
+  up0 = q0.get('3d') === '1',
+  r0 = fromText(q0.get('shape')),
+  K = KN[q0.get('geo')] ? q0.get('geo') : 'city',
+  i0 = K === 'boro' ? boroughBySlug(q0.get('id'))?.name : q0.get('id'),
+  I = A[K]?.ids[i0] ? i0 : null;
+fromLink(q0);
+
+const cdP = lines('cd').catch(noData);
+const areaLineP = K !== 'city' && K !== 'draw' && K !== 'cd' ? lines(K).catch(() => null) : cdP;
+const initKinds = [...new Set([K === 'city' || K === 'draw' ? 'cd' : K, 'city', 'boro'])];
+const initFull = K !== 'city' && K !== 'draw' && K !== 'boro' && I !== null && cdsOf(K, I).length > 0;
+const initWide = SPLIT && !initFull && (I === null || K === 'boro');
+const initFiner = descs.length > 0 || !!status || someAgencies();
+const initCanCompare = !(initFull && exact()) && !(status && (initFull || initWide)) && a >= 12 && b <= LAST && yearAgo(a) && yearAgo(b);
+const initLo = initCanCompare ? a - 12 : a;
+const initYs = YEARS.map((z) => z.year).filter((z) => z >= yr(initLo) && z <= yr(b));
+DB.loadCounts(initYs, initKinds).catch(() => {});
+if (probs.length) loadTypeChanges().catch(() => {});
+if (initWide && initFiner) DB.loadSplit(initYs, ms).catch(() => {});
+if (K === 'boro' && I !== null && DB.canBusy()) DB.loadBusy(I, yearsPicked(), ms).catch(() => {});
+let bootReq = null;
+if (initFull) {
+  const initSpec = { cds: cdsOf(K, I).map(Number), where: DB.areaFilter(K, I) };
+  const initClosed = t0 === 'response';
+  const p = DB.loadRequests(initSpec, a, b, ms, { closed: initClosed });
+  p.catch(() => {});
+  bootReq = { k: K, i: I, spec: initSpec, x: a, y: b, closed: initClosed, promise: p };
+}
+
+await Promise.all([cdP, areaLineP]);
+const allCity = { coordinates: GEO.cd.features.map((f) => f.geometry.coordinates) };
+
 const ui = shell({
   tabs: { map: true, changes: true, response: true, requests: true, report: false },
   places: GEO.cd.features
@@ -169,7 +213,27 @@ const DOT = 1.3; // circles keep one screen size at every zoom, a third bigger t
 const FAR = 11,
   NEAR = 12.5,
   fade = (v, end = 0) => ['interpolate', ['linear'], ['zoom'], FAR, v, NEAR, end];
-const map = await makeMap('Map of 311 requests. Press Enter for the address, or the area, nearest the middle. The boundary list and the other tabs hold the same numbers as text.');
+if (I !== null || K !== 'city') ui.greetOff();
+const initGeo =
+  K === 'draw' && r0
+    ? { coordinates: [r0] }
+    : K !== 'city' && K !== 'draw' && I !== null && GEO[K]
+      ? (GEO[K].features.find((f) => f.properties.id === I)?.geometry ?? allCity)
+      : allCity;
+const initView = linkView(q0, up0);
+const map = await makeMap(
+  'Map of 311 requests. Press Enter for the address, or the area, nearest the middle. The boundary list and the other tabs hold the same numbers as text.',
+  { bounds: bbox(initGeo), padding: pad(), ...(K === 'draw' && r0 ? { maxZoom: 17 } : {}), ...initView },
+);
+if (initView.center) {
+  const cam = map.cameraForBounds(bbox(initGeo), {
+    padding: pad(),
+    pitch: initView.pitch,
+    bearing: initView.bearing,
+    ...(K === 'draw' && r0 ? { maxZoom: 17 } : {}),
+  });
+  if (cam) map.home = { center: ml.LngLat.convert(cam.center), zoom: cam.zoom };
+} else map.home = { center: map.getCenter(), zoom: map.getZoom() };
 map.addSource('cd', { type: 'geojson', data: GEO.cd });
 map.addLayer({ id: 'cd', type: 'fill', source: 'cd', paint: { 'fill-color': '#ccc', 'fill-opacity': 0 } }, map.labels);
 map.addLayer({ id: 'cd-line', type: 'line', source: 'cd', paint: { 'line-color': '#000', 'line-width': 1.2 } }); // black: white got lost in the white roads
@@ -244,8 +308,6 @@ const counted = (code) => {
   const g = groupOf(code);
   return !off.has(g) && (g !== OTHER || !others || others.has(code));
 };
-const someAgencies = () => off.size > 0 || others !== null;
-const exact = () => from !== null || to !== null;
 /** Requests (or rows of the split counts, with d = W) in months x to y that match the filters. all: 1 leaves every filter out; 'p' leaves only the
  *  problem out, 'agency' only the agencies, and 'status' only the status. */
 function ix(x, y, all, d = D) {
@@ -317,15 +379,13 @@ const mean = (l) => {
 };
 const days = (x) =>
   x === null ? '–' : x < 1 ? 'under 1 day' : ((r) => `${r} day${r === 1 ? '' : 's'}`)(Math.round(x * 10) / 10);
-const yearAgo = (i) => ms[i - 12] === `${yr(i) - 1}${ms[i].slice(4)}`; // false across a year the files do not have yet
 // Not with a status: older requests have had longer to close. Not with a link's exact days: a month is the smallest step here.
 const canCompare = () => !(full() && exact()) && !(status && (full() || wide())) && a >= 12 && b <= LAST && yearAgo(a) && yearAgo(b),
   TWO = I0 >= 12 && yearAgo(I0),
   span = (x, y) => (x === y ? mon(ms[x]) : `${mon(ms[x])} to ${mon(ms[y])}`),
   when = () => (D && exact() ? `${day(firstDay())} to ${day(lastDay())}` : span(a, b));
 const firstDay = () => (from === null ? `${ms[a]}-01` : DB.dstr(from)),
-  lastDay = () => (to === null ? endOf(ms[b]) : DB.dstr(to)),
-  endOf = (m) => `${m}-${new Date(+m.slice(0, 4), +m.slice(5, 7), 0).getDate()}`;
+  lastDay = () => (to === null ? endOf(ms[b]) : DB.dstr(to));
 const usual = () => a === I0 && b === LAST && !exact();
 // Has the City's name for a problem started, or stopped, inside the months compared? A stop counts only if the same later months had reports a year before.
 function renamed(p, x, y) {
@@ -363,10 +423,12 @@ function yearNote() {
 }
 // ---- when the City's name for a picked problem was first or last used (typechanges.js). Notes only: no names are joined and no count changes.
 const nameNotes = (x, y) =>
-  changesFor({ types: probs, agencies: X() && someAgencies() ? X().agencies.map((g) => g[0]).filter(counted) : [], descs: X() ? descs : [], descEx }, ms[x], ms[y]);
+  probs.length && typeChanges
+    ? typeChanges.changesFor({ types: probs, agencies: X() && someAgencies() ? X().agencies.map((g) => g[0]).filter(counted) : [], descs: X() ? descs : [], descEx }, ms[x], ms[y])
+    : [];
 const nameBox = (l) =>
-  l.length
-    ? `<div class="flag"><b>The City’s name changed.</b> The count can start or drop there, because people may report the same thing under another name.<ul>${l.map((c) => `<li>${esc(changeText(c))}</li>`).join('')}</ul><span class="small"><a href="${NAME_CHANGES_HELP}">BoardStat’s own list</a>, made with AI help. Staff have not checked every one. Old and new names are not joined.</span></div>`
+  l.length && typeChanges
+    ? `<div class="flag"><b>The City’s name changed.</b> The count can start or drop there, because people may report the same thing under another name.<ul>${l.map((c) => `<li>${esc(typeChanges.changeText(c))}</li>`).join('')}</ul><span class="small"><a href="${typeChanges.NAME_CHANGES_HELP}">BoardStat’s own list</a>, made with AI help. Staff have not checked every one. Old and new names are not joined.</span></div>`
     : '';
 
 let piles = [],
@@ -738,7 +800,7 @@ const toArea = (o) =>
     S ? { coordinates: [S.ring] } : id === null ? allCity : GEO[kind].features.find((f) => f.properties.id === id).geometry,
     { ...(S && { maxZoom: 17 }), ...o },
   );
-async function setArea(k, i = null, zoom = true) {
+async function setArea(k, i = null, zoom = true, showAreaCard = zoom) {
   const n = ++busy;
   stopPen();
   ui.closeCard();
@@ -751,7 +813,7 @@ async function setArea(k, i = null, zoom = true) {
   S = null;
   D = null;
   DS = [];
-  SP = null;
+  SP = bootReq && bootReq.k === k && bootReq.i === i ? bootReq.spec : null;
   OLD = {};
   more = 60;
   deep = only = null;
@@ -769,7 +831,7 @@ async function setArea(k, i = null, zoom = true) {
   if (zoom && !shape()) toArea();
   if (n !== busy) return;
   await refresh();
-  if (n + 1 === busy && i !== null && !D && zoom && ui.tab() === 'map' && !(isSheet() && canDot())) ui.showCard(areaCard()); // on a phone the card would hide a borough's dots, and the strip has the total
+  if (n + 1 === busy && i !== null && !D && showAreaCard && ui.tab() === 'map' && !(isSheet() && canDot())) ui.showCard(areaCard()); // on a phone the card would hide a borough's dots, and the strip has the total
 }
 const say = (t) => {
   const el = $('#picksay');
@@ -1129,7 +1191,7 @@ async function refresh() {
   }
   if (ui.tab() !== 'map') PG.innerHTML = '<h2>Loading…</h2><p class="loading"></p>';
   try {
-    await DB.loadCounts(w.ys, kinds);
+    await Promise.all([DB.loadCounts(w.ys, kinds), probs.length && !typeChanges ? loadTypeChanges() : null]);
     if (n !== busy) return;
     NAMES = DB.problemMonths();
     last = '';
@@ -1153,7 +1215,14 @@ async function refresh() {
       let d = DS.find((d) => covers(d, w)) ?? DS.find((d) => covers(d, w, w.x));
       if (!d) {
         waiting();
-        d = await DB.loadRequests(spec(), w.x, w.y, ms, { closed: w.closed, note: progress(n) });
+        if (bootReq && bootReq.k === kind && bootReq.i === id && bootReq.x <= w.x && bootReq.y >= w.y && (bootReq.closed || !w.closed)) {
+          const p = bootReq.promise;
+          bootReq = null;
+          d = await p;
+        } else {
+          bootReq = null;
+          d = await DB.loadRequests(spec(), w.x, w.y, ms, { closed: w.closed, note: progress(n) });
+        }
         if (n !== busy) return;
         DS = [...DS.slice(-2), d];
       }
@@ -2107,18 +2176,9 @@ PG.addEventListener('click', (e) => {
 });
 
 // ---- open the page where its address says
-const q0 = url(),
-  t0 = q0.get('tab'),
-  up0 = q0.get('3d') === '1',
-  r0 = fromText(q0.get('shape')),
-  K = KN[q0.get('geo')] ? q0.get('geo') : 'city',
-  i0 = K === 'boro' ? boroughBySlug(q0.get('id'))?.name : q0.get('id'),
-  I = A[K]?.ids[i0] ? i0 : null;
-fromLink(q0);
-turnTo(map, q0, up0);
 columns();
 ui.setTab('map');
-await setArea(K, I);
+await setArea(K, I, false, true);
 if (K === 'draw' && r0) {
   startPen();
   pen = r0;
@@ -2126,8 +2186,7 @@ if (K === 'draw' && r0) {
 }
 if (S || (kind === K && id === I)) {
   // unless someone has already picked another place
-  toArea({ duration: 0 });
-  goTo(map, q0);
+  if (!initView.center) toArea({ duration: 0 });
   TW.whole = !(up0 && q0.get('disks') === '1');
   if (up0) fitted = kind + id; // the link says where to look
   columns();

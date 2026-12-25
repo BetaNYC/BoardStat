@@ -4,7 +4,10 @@
 // What is in them: https://data.beta.nyc/dataset/311.
 import { parquetMetadataAsync, parquetRead } from 'https://cdn.jsdelivr.net/npm/hyparquet@1.34.3/+esm';
 import { compressors } from 'https://cdn.jsdelivr.net/npm/hyparquet-compressors@1.1.1/+esm';
-import { nameKey } from './typechanges.js';
+
+// Same key as typechanges.js and type_key in pipeline/boardstat_build.py; kept inline so
+// importing data311.js does not eagerly pull the 121 KB typechanges-data.js table.
+const nameKey = (s) => String(s ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
 
 const LIST_URL = 'https://data.beta.nyc/311/files.json';
 

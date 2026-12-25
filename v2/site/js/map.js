@@ -72,23 +72,36 @@ async function firstBytes(r, n) {
  *  and one glyph range. Throws on any failure. */
 async function checkBasemapFiles(base) {
   await mustFetch(base + 'basemap.json');
-  const r = await mustFetch(base + 'nyc.pmtiles', [200, 206], { Range: 'bytes=0-7' });
+  const [r] = await Promise.all([
+    mustFetch(base + 'nyc.pmtiles', [200, 206], { Range: 'bytes=0-7' }),
+    mustFetch(base + 'sprites/' + FLAVOR + '.json'),
+    mustFetch(base + 'fonts/Noto%20Sans%20Regular/0-255.pbf'),
+  ]);
   const head = await firstBytes(r, 8);
   if (new TextDecoder().decode(head.slice(0, 7)) !== 'PMTiles' || head[7] !== 3) throw new Error('nyc.pmtiles: not PMTiles v3');
-  await mustFetch(base + 'sprites/' + FLAVOR + '.json');
-  await mustFetch(base + 'fonts/Noto%20Sans%20Regular/0-255.pbf');
 }
 
 let protocolAdded = false;
-/** Protomaps style per https://docs.protomaps.com/basemaps/maplibre, all assets self-hosted.
- *  Returns { style, failed }: on any failure or timeout, a blank style and failed = true. */
-export async function basemapStyle(ml) {
-  try {
+let basemapPrep = null;
+/** Start checking basemap files and importing PMTiles + Protomaps in parallel with MapLibre. */
+export function prepareBasemap() {
+  if (!basemapPrep) {
     const base = new URL('data/basemap/', location.href).href;
-    const [, [{ Protocol }, basemaps]] = await Promise.all([
+    basemapPrep = Promise.all([
       checkBasemapFiles(base),
       withTimeout(Promise.all([import(PMTILES_URL), import(BASEMAPS_URL)])),
-    ]);
+    ]).then(([, [pm, basemaps]]) => ({ base, pm, basemaps }));
+    basemapPrep.catch(() => {});
+  }
+  return basemapPrep;
+}
+/** Protomaps style per https://docs.protomaps.com/basemaps/maplibre, all assets self-hosted.
+ *  Returns { style, failed }: on any failure or timeout, a blank style and failed = true. */
+export async function basemapStyle(ml, prep = null) {
+  try {
+    const p = prep ?? prepareBasemap();
+    basemapPrep = null;
+    const { base, pm: { Protocol }, basemaps } = await p;
     if (!protocolAdded) { // add once per page (https://docs.protomaps.com/pmtiles/maplibre)
       ml.addProtocol('pmtiles', new Protocol().tile);
       protocolAdded = true;
@@ -137,8 +150,9 @@ export function showBasemapError(container) {
  *  `navPosition` where the zoom buttons go; `compass` adds MapLibre's compass, which also
  *  shows the tilt and resets north (visualizePitch, NavigationControlOptions). */
 export async function makeMap(container, { bounds = NYC_BOUNDS, padding = 20, navPosition = 'top-right', compass = false } = {}) {
+  const prep = prepareBasemap();
   const ml = await loadMapLibre();
-  const { style, failed, base } = await basemapStyle(ml);
+  const { style, failed, base } = await basemapStyle(ml, prep);
   const map = new ml.Map({
     container,
     style,
