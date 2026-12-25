@@ -574,6 +574,24 @@ def notify(channel: str | None, text: str, tags: tuple[str, ...] = ()) -> None:
         log("notify_failed", error=str(getattr(exc, "stderr", None) or exc)[:300])
 
 
+def ops_alert(*args: str) -> bool:
+    """Report ok or fail to the #ops-alerts forum (betanyc-ai-workspace #2087): one line
+    when it breaks (Noel is tagged), one a day while it stays broken, one when fixed.
+    True if it was taken. Off unless this machine has that workspace's switch file; the
+    rules and exit codes are in its scripts/ops_alert.sh. Never raises."""
+    helper = ROSIE.with_name("ops_alert.sh")
+    if not helper.exists():
+        return False
+    try:
+        rc = subprocess.run(["bash", str(helper), "data-refreshes", "boardstat-nightly", *args],
+                            capture_output=True, text=True, timeout=120).returncode
+    except Exception as exc:  # noqa: BLE001
+        log("ops_alert_failed", error=str(exc)[:300])
+        return False
+    log("ops_alert", result=args[0], taken=rc == 0, rc=rc)
+    return rc == 0
+
+
 # --------------------------------------------------------------------------- main
 
 
@@ -695,10 +713,19 @@ def main(argv: list[str] | None = None) -> int:
                 return 0
         state_path.parent.mkdir(parents=True, exist_ok=True)
         attempt = begin_attempt(state_path, today)
-        return run(args)
+        rc = run(args)
+        if args.notify and args.publish:
+            ops_alert("ok")
+        return rc
     except Exception as exc:  # noqa: BLE001 - every failure must reach staff
         log("failed", error=str(exc)[:500], attempt=attempt)
         what = "FAILED" if attempt == 1 else f"FAILED again (try {attempt} today)"
+        short = str(exc)[:150]
+        if args.notify and args.publish and ops_alert(
+                "fail", "major", "nightly-failed",
+                f"BoardStat nightly {what}: {short}. The site still shows the last good data.",
+                "~/Library/Logs/boardstat-nightly/"):
+            return 2
         notify(args.notify, f"BoardStat nightly {what}: {str(exc)[:300]}. The site still shows the last good data. Log: ~/Library/Logs/boardstat-nightly/",
                tags=FAILURE_TAGS)
         return 2
