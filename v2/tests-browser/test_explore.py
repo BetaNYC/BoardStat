@@ -848,6 +848,9 @@ def test_the_map_and_the_long_list_by_keyboard(page, base_url):
     page.locator("#more").focus()
     page.keyboard.press("Enter")
     assert page.evaluate("[...document.querySelectorAll('.rows button')].indexOf(document.activeElement)") == 60
+    page.wait_for_function("() => !document.querySelector('#total').textContent.includes('Loading')")
+    assert page.locator(".rows button").count() > 60  # the year before, arriving late, does not shorten the list
+    assert page.evaluate("[...document.querySelectorAll('.rows button')].indexOf(document.activeElement)") == 60  # nor move the keyboard
 
 
 def test_an_area_by_keyboard(page, base_url):
