@@ -81,6 +81,7 @@ let kind = 'city',
   busy = 0,
   more = 60,
   only = null, // the Requests tab shows one address: its name in piles
+  onlyMore = '', // and what to add, when that address is on a district line
   CN = {},
   NAMES = {},
   TOP = [];
@@ -473,12 +474,28 @@ $('#card').addEventListener('click', (e) => {
 });
 /** The Requests tab, for one address. From a borough's map it goes to that address's community district first. */
 async function onlyHere(key) {
+  let more = '';
   if (!D) {
-    const p = piles.find((x) => x.at[3] === key),
-      cd = p && areaAt(p.x, p.y, GEO.cd);
-    if (!cd || !(await showArea('cd', cd)) || !D) return;
+    // The dot's place is rounded, so next to a line it can be on the wrong side: try each district it touches until the count is the same.
+    const p = piles.find((x) => x.at[3] === key);
+    if (!p) return;
+    const e = 0.00006,
+      cds = cdsAt([[p.x - e, p.y - e], [p.x + e, p.y - e], [p.x + e, p.y + e], [p.x - e, p.y + e]]).map(String),
+      here = areaAt(p.x, p.y, GEO.cd),
+      count = () => piles.find((x) => x.at[3] === key)?.n ?? 0;
+    let best = null,
+      most = 0;
+    for (const cd of cds.sort((x, y) => (y === here) - (x === here))) {
+      if (!(await showArea('cd', cd)) || !D) return;
+      if (count() > most) [best, most] = [cd, count()];
+      if (most === p.n) break;
+    }
+    if (!best) return;
+    if (best !== id && (!(await showArea('cd', best)) || !D)) return;
+    if (most < p.n && !exact()) more = `Another ${fmt(p.n - most)} at this address ${p.n - most === 1 ? 'is' : 'are'} across the district line.`;
   }
   only = key;
+  onlyMore = more;
   ui.setTab('requests');
   PG.focus({ preventScroll: true });
 }
@@ -744,11 +761,12 @@ async function setArea(k, i = null, zoom = true) {
   map.getSource('shape').setData(fc([]));
   if (!shape()) {
     const g = await lines(k === 'city' ? 'cd' : k);
-    if (n !== busy) return;
-    map.getSource('cd').setData(g);
+    if (kind !== k || id !== i) return;
+    map.getSource('cd').setData(g); // even when the dates or a filter have changed since: the area is still this one
   }
-  if (n !== busy) return;
+  if (kind !== k || id !== i) return;
   if (zoom && !shape()) toArea();
+  if (n !== busy) return;
   await refresh();
   if (n + 1 === busy && i !== null && !D && zoom && ui.tab() === 'map' && !(isSheet() && canDot())) ui.showCard(areaCard()); // on a phone the card would hide a borough's dots, and the strip has the total
 }
@@ -1688,9 +1706,9 @@ function requests() {
     said = (i) => {
       const [t, c, o] = ['resolution_description', 'closed_date', 'created_date'].map((x) => R.of(x, i)),
         open = isOpen(i);
-      return `${open ? `Not closed. Open for ${days(DB.dayNumber(ASOF) - D.day[i])}.` : c ? `Closed ${day(stamp(c))}${c >= o ? `, in ${days((c - o) / 864e5)}` : ''}.` : 'Closed, with no date.'} 311 number ${R.of('unique_key', i)}.${t ? `<br><b>The agency wrote:</b> ${esc(t)}` : ''}`;
+      return `${open ? `Not closed. Open for ${days(DB.dayNumber(ASOF) - D.day[i])}.` : c ? c < o || c > Date.parse(LIST.generated_at) ? `Closed. Its closing date, ${day(stamp(c))}, cannot be right.` : `Closed ${day(stamp(c))}, in ${days((c - o) / 864e5)}.` : 'Closed, with no date.'} 311 number ${R.of('unique_key', i)}.${t ? `<br><b>The agency wrote:</b> ${esc(t)}` : ''}`;
     };
-  return `<h2>${only ? 'Every request at one address' : 'Every request'}</h2>${showing()}${only ? `<p class="flag">Only <b>${esc(at)}</b>. <button type="button" class="go noprint" data-alladdr>Show every address</button></p>` : ''}<p>${fmt(l.length)} request${l.length === 1 ? '' : 's'}, newest first. ${fmt(Math.min(more, l.length))} shown. ${CAVEAT}</p>${
+  return `<h2>${only ? 'Every request at one address' : 'Every request'}</h2>${showing()}${only ? `<p class="flag">Only <b>${esc(at)}</b>. ${onlyMore} <button type="button" class="go noprint" data-alladdr>Show every address</button></p>` : ''}<p>${fmt(l.length)} request${l.length === 1 ? '' : 's'}, newest first. ${fmt(Math.min(more, l.length))} shown. ${CAVEAT}</p>${
     l.length ? `<button class="go noprint" id="csv">Download all of them (CSV)</button> ${printB}<p class="small" id="csvsay" role="status"></p>` : ''
   }${only ? '' : topAddresses(D, l)}${l.length && !only ? '<h3>The list</h3>' : ''}${
     l.length && !R ? `<p class="small" id="restsay">${rest.go ? `Each request also has a 311 number, a closing date and what the agency wrote. <button type="button" class="go" data-rest>Show them (${mb(rest.size)})</button>` : 'Loading what the agency wrote…'} <span class="loading"></span></p>` : ''
@@ -1706,7 +1724,8 @@ const MOST = 5e5; // rows in one CSV. A spreadsheet stops at about a million, an
 async function bigCsv(say) {
   const d = D,
     l = ix(a, b).filter((i) => !only || d.addr[d.a[i]][3] === only),
-    c = DB.cells(d, l, Object.values(CSV));
+    c = DB.cells(d, l, Object.values(CSV)),
+    name = `boardstat-${slug()}-${firstDay()}-to-${lastDay()}.csv`; // of these rows, whatever is picked by the time they are in
   if (l.length > MOST) return say(`That is ${fmt(l.length)} rows, and a file here stops at ${fmt(MOST)}. Pick fewer months, or one kind.`);
   if (c.size > BIG && bigCsv.yes !== l.length) {
     bigCsv.yes = l.length;
@@ -1720,7 +1739,7 @@ async function bigCsv(say) {
   }
   if (D !== d) return;
   const cut = (n, v) => (n.endsWith('_date') ? stamp(v) : n === 'complaint_type' ? DB.problemName(v) : v);
-  saveCsv(`boardstat-${slug()}-${firstDay()}-to-${lastDay()}.csv`, [
+  saveCsv(name, [
     [...Object.keys(CSV), 'complaint_type_raw', 'days_to_close'],
     ...l.map((i) => {
       const t0 = c.of('created_date', i),

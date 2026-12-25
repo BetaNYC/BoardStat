@@ -78,7 +78,7 @@ async function groupsOf(path, size) {
           },
           stats: (c) => {
             const s = M[c]?.statistics;
-            return [s?.min_value ?? s?.min, s?.max_value ?? s?.max];
+            return [s?.min_value ?? s?.min, s?.max_value ?? s?.max, Number(s?.null_count ?? 1)]; // the third: how many rows are empty
           },
           where: (c) => {
             const a = M[c] && Number(M[c].dictionary_page_offset ?? M[c].data_page_offset);
@@ -342,7 +342,7 @@ async function lookAt(spec, look) {
     b = spec.box;
   // The area column is tiny. Reading it first leaves out groups that only seemed to have this area.
   const by = w ? [w.col] : ['longitude', 'latitude'],
-    whole = (g) => w && g.stats(w.col)[0] === w.is && g.stats(w.col)[1] === w.is;
+    whole = (g) => w && ((s) => s[0] === w.is && s[1] === w.is && s[2] === 0)(g.stats(w.col)); // the lowest and highest leave out empty rows
   await read(look.filter((g) => !whole(g)).map((g) => [g, by]));
   const seen = (spec.seen ??= new Map()); // test each different point once, as Crash Mapper does
   for (const g of look) {

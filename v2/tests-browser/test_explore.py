@@ -266,6 +266,24 @@ def test_the_csv_has_what_the_city_says_about_each_request(page, base_url):
     assert f"311 number {rows[0]['unique_key']}." in page.locator(".rows li").first.inner_text()
 
 
+def test_a_csv_keeps_the_dates_it_was_asked_for(page, base_url):
+    """Someone changes the dates while the file is being made: its name and its rows still agree."""
+    page.route("**/311/**/requests/*.parquet*", lambda r: (page.wait_for_timeout(300), r.fallback()))
+    go(page, base_url, AREA + "&start=2025-10-01&end=2025-10-31&tab=requests")
+    with page.expect_download() as d:
+        page.locator("#csv").click()
+        page.evaluate("() => { const d = document.querySelector('#day0'); d.value = '2025-10-15'; d.dispatchEvent(new Event('change')); }")
+    rows = list(csv.DictReader(Path(d.value.path()).open(newline="")))
+    assert "2025-10-01-to-2025-10-31" in d.value.suggested_filename and min(r["created_date"] for r in rows)[:10] == "2025-10-01"
+
+
+def test_the_lines_follow_the_area_even_if_the_dates_change_first(page, base_url):
+    go(page, base_url, "explore.html?geo=cd")
+    page.route("**/boundaries/*/pp.geojson*", lambda r: (page.wait_for_timeout(600), r.fallback()))
+    page.evaluate("() => { document.querySelector('[data-kind=pp]').click(); setTimeout(() => { const y = document.querySelector('#dates [data-e=\"0\"][data-u=y]'); y.value = '2025'; y.dispatchEvent(new Event('change', { bubbles: true })); }, 100); }")
+    page.wait_for_function("async () => { const s = boardstatMap.map.getSource('cd'), d = await s.getData(); return boardstatMap.kind === 'pp' && d.features.every((f) => String(f.properties.label).startsWith('Precinct')); }", timeout=8000)
+
+
 def test_exact_days_and_one_agency_by_name(page, base_url):
     go(page, base_url, AREA + "&start=2025-01-01&end=2025-12-31")
     every = n(page)
