@@ -101,6 +101,15 @@ const shape = () => kind === 'draw',
   nm = () => (S ? S.name : id === null ? 'New York City' : label(kind, id));
 const cdsOf = (k, i) => A[k].ids[i].cds;
 const full = () => (shape() ? !!S : id !== null && kind !== 'boro' && cdsOf(kind, id).length > 0); // every request, not just totals
+// A borough and the city have counts split by description, agency and status, once the data server makes them.
+const SPLIT = DB.canSplit(),
+  wide = () => SPLIT && !full() && (id === null || kind === 'boro'),
+  finer = () => descs.length > 0 || !!status || someAgencies(); // a filter the monthly counts do not have
+let W = null; // those counts, once loaded, for every community district
+const boroOf = Object.fromEntries(Object.entries(A.cd.ids).map(([i, x]) => [i, x.boro])),
+  yearsPicked = () => YEARS.map((y) => y.year).filter((y) => y >= yr(a) && y <= yr(b));
+/** What the filters count here: requests, or the split counts. Null: only the problem filter works. */
+const X = () => D ?? (wide() && W && DB.haveSplit(yearsPicked()) ? W : null);
 let SP = null;
 const spec = () =>
   (SP ??= S
@@ -143,14 +152,7 @@ const FAR = 11,
 const map = await makeMap('Map of 311 requests. Press Enter for the address, or the area, nearest the middle. The boundary list and the other tabs hold the same numbers as text.');
 map.addSource('cd', { type: 'geojson', data: GEO.cd });
 map.addLayer({ id: 'cd', type: 'fill', source: 'cd', paint: { 'fill-color': '#ccc', 'fill-opacity': 0 } }, map.labels);
-map.addLayer({
-  id: 'cd-3d',
-  type: 'fill-extrusion',
-  source: 'cd',
-  layout: { visibility: 'none' },
-  paint: { 'fill-extrusion-color': '#ccc', 'fill-extrusion-height': 0, 'fill-extrusion-opacity': fade(0.85) },
-});
-map.addLayer({ id: 'cd-line', type: 'line', source: 'cd', paint: { 'line-color': '#fff', 'line-width': 1.2 } });
+map.addLayer({ id: 'cd-line', type: 'line', source: 'cd', paint: { 'line-color': '#000', 'line-width': 1.2 } }); // black: white got lost in the white roads
 map.addLayer({
   id: 'cd-on',
   type: 'line',
@@ -224,28 +226,57 @@ const counted = (code) => {
 };
 const someAgencies = () => off.size > 0 || others !== null;
 const exact = () => from !== null || to !== null;
-/** Requests in months x to y that match the filters. all: 1 leaves every filter out; 'p' leaves only the
+/** Requests (or rows of the split counts, with d = W) in months x to y that match the filters. all: 1 leaves every filter out; 'p' leaves only the
  *  problem out, 'agency' only the agencies, and 'status' only the status. */
-function ix(x, y, all) {
+function ix(x, y, all, d = D) {
   const every = () => true;
-  const P = all === 1 || all === 'p' || !probs.length ? every : ((s) => (i) => s.has(D.p[i]))(new Set(probs.map((p) => D.problems.indexOf(p))));
-  const T = all === 1 || !descs.length ? every : ((s) => (i) => s.has(D.t[i]) !== descEx)(new Set(descs.map((t) => D.desc.indexOf(t === '(none)' ? '' : t))));
-  const st = D.status.indexOf(status);
-  const S = all === 1 || all === 'status' || !status ? every : status === NOT_CLOSED ? isOpen : (i) => D.s[i] === st;
-  const ok = D.agencies.map((x) => all === 1 || all === 'agency' || counted(x[0]));
-  const days = all !== 1 && x === a && y === b; // the exact days of a link limit the picked dates, not the chart
-  const lo = days && from !== null ? from : -Infinity;
-  const hi = days && to !== null ? to : Infinity;
+  const P = all === 1 || all === 'p' || !probs.length ? every : ((s) => (i) => s.has(d.p[i]))(new Set(probs.map((p) => d.problems.indexOf(p))));
+  const T = all === 1 || !descs.length ? every : ((s) => (i) => s.has(d.t[i]) !== descEx)(new Set(descs.map((t) => d.desc.indexOf(t === '(none)' ? '' : t))));
+  const open = status === NOT_CLOSED,
+    st = d.status.indexOf(open ? 'Closed' : status);
+  const S = all === 1 || all === 'status' || !status ? every : (i) => (d.s[i] === st) !== open;
+  const ok = d.agencies.map((x) => all === 1 || all === 'agency' || counted(x[0]));
+  const days = d.day && all !== 1 && x === a && y === b && exact(); // the exact days of a link limit the picked dates, not the chart
+  const lo = from ?? -Infinity;
+  const hi = to ?? Infinity;
   const o = [];
-  for (let i = 0; i < D.m.length; i++)
-    if (D.m[i] >= x && D.m[i] <= y && D.day[i] >= lo && D.day[i] <= hi && ok[D.g[i]] && P(i) && T(i) && S(i)) o.push(i);
+  for (let i = 0; i < d.m.length; i++)
+    if (d.m[i] >= x && d.m[i] <= y && (!days || (d.day[i] >= lo && d.day[i] <= hi)) && ok[d.g[i]] && P(i) && T(i) && S(i)) o.push(i);
   return o;
 }
-const by = (l, k) => {
+/** The same, for the place that is picked: a borough's rows are the ones of its community districts. */
+const ixHere = (x, y, all) => (D ? ix(x, y, all) : ix(x, y, all, W).filter((i) => id === null || boroOf[W.a[i]] === id));
+const by = (l, k, d = D) => {
   const c = new Map();
-  for (const i of l) c.set(D[k][i], (c.get(D[k][i]) || 0) + 1);
+  for (const i of l) c.set(d[k][i], (c.get(d[k][i]) || 0) + (d.n ? d.n[i] : 1));
   return [...c].sort((x, y) => y[1] - x[1]);
 };
+/** What refresh() takes from the monthly counts, for the filters those do not have. */
+function splitCounts() {
+  const o = { shade: {}, city: { nyc: ms.map(() => 0) }, boro: {}, all: { nyc: ms.map(() => 0) } },
+    P = new Set(probs.map((p) => W.problems.indexOf(p))),
+    add = (t, k, m, n) => ((t[k] ??= ms.map(() => 0))[m] += n),
+    top = new Map(),
+    was = canCompare();
+  for (const i of ix(0, ms.length - 1, 'p', W)) {
+    const cd = W.a[i], bo = boroOf[cd], m = W.m[i], n = W.n[i];
+    o.all.nyc[m] += n;
+    add(o.boro, bo, m, n);
+    if (!P.size || P.has(W.p[i])) {
+      o.city.nyc[m] += n;
+      if (kind === 'boro') add(o.shade, bo, m, n);
+      else if (kind === 'city' || kind === 'cd') add(o.shade, cd, m, n);
+    }
+    if (id !== null && bo !== id) continue;
+    const now = m >= a && m <= b, before = was && m >= a - 12 && m <= b - 12;
+    if (!now && !before) continue;
+    let r = top.get(W.p[i]);
+    if (!r) top.set(W.p[i], (r = { p: W.problems[W.p[i]], n: 0, w: 0 }));
+    if (now) r.n += n;
+    if (before) r.w += n;
+  }
+  return [o, [...top.values()].sort((x, y) => y.n - x.n || (x.p < y.p ? -1 : 1))];
+}
 const none = () => off.size === GCOL.length,
   isOpen = (i) => D.status[D.s[i]] !== 'Closed',
   in14 = (l) => {
@@ -263,7 +294,7 @@ const days = (x) =>
   x === null ? '–' : x < 1 ? 'under 1 day' : ((r) => `${r} day${r === 1 ? '' : 's'}`)(Math.round(x * 10) / 10);
 const yearAgo = (i) => ms[i - 12] === `${yr(i) - 1}${ms[i].slice(4)}`; // false across a year the files do not have yet
 // Not with a status: older requests have had longer to close. Not with a link's exact days: a month is the smallest step here.
-const canCompare = () => !(full() && (exact() || status)) && a >= 12 && b <= LAST && yearAgo(a) && yearAgo(b),
+const canCompare = () => !(full() && exact()) && !(status && (full() || wide())) && a >= 12 && b <= LAST && yearAgo(a) && yearAgo(b),
   TWO = I0 >= 12 && yearAgo(I0),
   span = (x, y) => (x === y ? mon(ms[x]) : `${mon(ms[x])} to ${mon(ms[y])}`),
   when = () => (D && exact() ? `${day(firstDay())} to ${day(lastDay())}` : span(a, b));
@@ -307,7 +338,7 @@ function yearNote() {
 }
 // ---- when the City's name for a picked problem was first or last used (typechanges.js). Notes only: no names are joined and no count changes.
 const nameNotes = (x, y) =>
-  changesFor({ types: probs, agencies: D && someAgencies() ? D.agencies.map((g) => g[0]).filter(counted) : [], descs: D ? descs : [], descEx }, ms[x], ms[y]);
+  changesFor({ types: probs, agencies: X() && someAgencies() ? X().agencies.map((g) => g[0]).filter(counted) : [], descs: X() ? descs : [], descEx }, ms[x], ms[y]);
 const nameBox = (l) =>
   l.length
     ? `<div class="flag"><b>The City’s name changed.</b> The count can start or drop there, because people may report the same thing under another name.<ul>${l.map((c) => `<li>${esc(changeText(c))}</li>`).join('')}</ul><span class="small"><a href="${NAME_CHANGES_HELP}">BoardStat’s own list</a>, made with AI help. Staff have not checked every one. Old and new names are not joined.</span></div>`
@@ -333,19 +364,21 @@ function columns() {
   }
   TW.show(up);
   for (const l of ['q', 'q-n']) map.setLayoutProperty(l, 'visibility', up ? 'none' : 'visible');
-  map.setLayoutProperty('cd-3d', 'visibility', up && shaded ? 'visible' : 'none');
-  map.setPaintProperty('cd', 'fill-opacity', shaded && !up ? fade(0.72) : 0);
+  map.setPaintProperty('cd', 'fill-opacity', shaded && !up ? fade(0.72) : 0); // no shading in 3D, only outlines
   const w = $('#what');
   if (w) w.textContent = up ? TW.words('request') : 'One circle is one address. Bigger is more.';
   const k = $('#ramp');
   if (k) {
-    k.hidden = !far;
-    $('#toofar').hidden = far;
+    k.hidden = up || !far;
+    $('#toofar').hidden = up || far;
   }
+  if ($('#noshade')) $('#noshade').hidden = up;
+  // A borough has totals only, so it gets no columns.
+  if ($('#tap')) $('#tap').textContent = `Tap ${kind === 'city' ? 'a district' : an(KN[kind])}${up && kind !== 'boro' ? ' to see its columns' : ''}.`;
 }
 map.on('zoom', () => {
   const k = $('#ramp');
-  if (k && k.hidden === map.getZoom() < NEAR - 0.2) columns();
+  if (k && tall !== '3d' && k.hidden === map.getZoom() < NEAR - 0.2) columns();
 });
 map.on('pitch', columns);
 $('#tilt').onclick = () => {
@@ -386,7 +419,7 @@ const asFilters = () => ({
   descs,
   descEx,
   status,
-  agencies: someAgencies() ? (D ? D.agencies.map((g) => g[0]).filter(counted) : GROUP_AGENCIES.filter(counted)) : [],
+  agencies: someAgencies() ? (X() ? X().agencies.map((g) => g[0]).filter(counted) : GROUP_AGENCIES.filter(counted)) : [],
 });
 /** A pile's own page, for an address with a house number. */
 function addressLink(p) {
@@ -396,7 +429,7 @@ function addressLink(p) {
 /** This borough on the page that has every chart for it. */
 const boroughPage = () => `district.html?${esc(filtersToParams('boro', boroughBySlug(id).slug, asFilters(), {}))}`;
 /** What a link asked for that totals cannot show. */
-const unused = () => !D && (descs.length || status || someAgencies() || exact()) && 'Totals here are for full months and every description, status and agency.';
+const unused = () => !D && (wide() ? exact() && 'Totals here are for full months.' : (finer() || exact()) && 'Totals here are for full months and every description, status and agency.');
 function areaCard() {
   // an area with totals only
   if (id && !cdsOf(kind, id).length) return `<h2>${esc(nm())}</h2><p><b>No reports here</b> in these files.</p>`;
@@ -404,7 +437,7 @@ function areaCard() {
     l = TOP.filter((r) => !probs.length || probs.includes(r.p)),
     n = sum(l.map((r) => r.n)),
     p = sum(l.map((r) => r.w));
-  return `<h2>${esc(nm())}</h2><p><b>${fmt(n)}</b> requests, ${span(a, b)}${cmp ? `, ${change(n, p, probs).t} from a year before` : ''}.</p><table><tbody>${l
+  return `<h2>${esc(nm())}</h2><p><b>${fmt(n)}</b> requests, ${span(a, b)}${cmp ? `, ${change(n, p, probs).t} from a year before` : ''}${filterWords().length ? ` (${esc(filterWords().join('; '))})` : ''}.</p><table><tbody>${l
     .slice(0, 5)
     .map((t) => `<tr><td>${esc(t.p)}</td><td class="n">${fmt(t.n)}</td></tr>`)
     .join('')}</tbody></table><p class="small">${unused() || 'Totals only.'} Pick a smaller area to see every address${kind === 'boro' && id ? `, or open <a href="${boroughPage()}">the borough page</a> for every chart` : ''}.</p>`;
@@ -656,7 +689,7 @@ function showFilters() {
 const filterWords = (skip = []) =>
   [
     ...(skip.includes('problem') ? [] : probs),
-    ...(D
+    ...(X()
       ? [
           descs.length && `${descEx ? 'without' : 'only'} ${descs.join(', ')}`,
           !skip.includes('status') && status && (status === NOT_CLOSED ? 'not yet closed' : `status ${status}`),
@@ -885,7 +918,7 @@ const problemBox = chooseMany({
   id: 'problem',
   label: 'Problem',
   noun: 'problem',
-  options: () => (D ? D.problems : TOP.map((r) => r.p)),
+  options: () => (D ? D.problems : X() ? by(ixHere(0, ms.length - 1, 1), 'p', W).map(([p]) => W.problems[p]) : TOP.map((r) => r.p)),
   onChange: (list) => {
     probs = list;
     ui.closeCard();
@@ -899,8 +932,9 @@ const descBox = chooseMany({
   noun: 'description',
   // the descriptions used for the picked problems, most used first
   options: () => {
-    const t = new Set(probs.map((p) => D.problems.indexOf(p)));
-    return by([...D.m.keys()].filter((i) => !t.size || t.has(D.p[i])), 't').map(([x]) => D.desc[x] || '(none)');
+    const d = X(),
+      t = new Set(probs.map((p) => d.problems.indexOf(p)));
+    return by(ixHere(0, ms.length - 1, 1).filter((i) => !t.size || t.has(d.p[i])), 't', d).map(([x]) => d.desc[x] || '(none)');
   },
   onChange: (list) => {
     descs = list;
@@ -979,14 +1013,15 @@ function waiting() {
   const plain = CN.shade?.[id] && !shape() && !someAgencies() && !descs.length && !status && !exact();
   $('#total').innerHTML = `${plain ? `<b>${fmt(cut(CN.shade[id]))}</b> requests ` : ''}<span class="small">Loading ${full() ? 'every address' : ''}…</span> <span class="loading"></span>`;
   $('#now').textContent = 'Loading…';
-  map.setFilter('cd-on', ['==', ['get', 'id'], shape() ? '' : id]); // where it will be
+  map.setFilter('cd-on', ['==', ['get', 'id'], shape() ? '' : (id ?? '')]); // where it will be
 }
 async function refresh() {
   const n = ++busy,
     w = need(),
     kinds = [...new Set([kind === 'city' || shape() ? 'cd' : kind, 'city', 'boro'])],
-    wait = !DB.haveCounts(w.ys, kinds) || (full() && !DS.some((d) => covers(d, w))),
-    key = [kind, id, probs, a, b, from, to, w.ys].join('|');
+    fine = wide() && finer(),
+    wait = !DB.haveCounts(w.ys, kinds) || (full() && !DS.some((d) => covers(d, w))) || (fine && !DB.haveSplit(w.ys)),
+    key = JSON.stringify([kind, id, probs, a, b, from, to, w.ys, fine && [descs, descEx, status, agencyWord()]]);
   ui.dates(a, b);
   ui.value('dates', when());
   if (!wait && key === last && CN.city) {
@@ -1016,6 +1051,14 @@ async function refresh() {
     };
     const mine = !shape() && kind !== 'city' && id !== null;
     TOP = DB.problemsBy(mine ? kind : 'city', mine ? id : null, [ms[a], ms[b]], canCompare() ? [ms[a - 12], ms[b - 12]] : null);
+    if (fine) {
+      if (wait) waiting();
+      W = await DB.loadSplit(w.ys, ms, progress(n));
+      if (n !== busy) return;
+      const [counts, top] = splitCounts();
+      CN = counts;
+      TOP = top;
+    }
     if (full()) {
       let d = DS.find((d) => covers(d, w)) ?? DS.find((d) => covers(d, w, w.x));
       if (!d) {
@@ -1032,17 +1075,48 @@ async function refresh() {
       }
       D = DS.find((d) => covers(d, w)) ?? d;
     }
-    const st = D ? [...new Set(['Closed', ...D.status, status])].filter((x) => x && x !== NOT_CLOSED) : []; // a link's own status stays, even with no request here
-    $('#status').innerHTML = `<option value="">Any status</option><option value="${NOT_CLOSED}">Not yet closed</option>${st.map((x) => `<option>${esc(x)}</option>`).join('')}`;
-    $('#status').value = status;
-    $('#fine').hidden = !D;
-    $('#broad').hidden = !!D;
-    showFilters();
+    kindBox();
     last = key;
   } catch (e) {
     return failed(n, e);
   }
   render();
+}
+/** Description, status and agency: shown once there is something to pick from. */
+const SMALLER = $('#broad').textContent;
+function kindBox() {
+  const d = X(),
+    st = d ? [...new Set(['Closed', ...d.status, status])].filter((x) => x && x !== NOT_CLOSED) : []; // a link's own status stays, even with no request here
+  $('#status').innerHTML = `<option value="">Any status</option><option value="${NOT_CLOSED}">Not yet closed</option>${st.map((x) => `<option>${esc(x)}</option>`).join('')}`;
+  $('#status').value = status;
+  $('#fine').hidden = !d;
+  $('#broad').hidden = !!d;
+  $('#broad').innerHTML = wide() ? 'Loading description, status and agency… <span class="loading"></span>' : SMALLER;
+  showFilters();
+  if (d === W && d) agencyCounts(ixHere(a, b, 'agency'), W);
+}
+/** A borough or the city: read what there is to pick from when "Filter by kind" is open, after the map. */
+async function choices() {
+  if (!wide() || X() || !$('#kinds').open) return;
+  const n = busy;
+  kindBox();
+  try {
+    W = await DB.loadSplit(yearsPicked(), ms, progress(n));
+  } catch (e) {
+    console.info(e.message);
+    if (n === busy) $('#broad').innerHTML = 'Description, status and agency did not load. <button type="button" class="go" data-again>Try again</button>';
+    return;
+  }
+  if (n !== busy) return; // the newer turn asks for itself
+  kindBox();
+  if ($('#kinds').contains(document.activeElement)) announce('Description, status and agency are ready.');
+}
+$('#kinds').addEventListener('toggle', () => shown && shown === busy && choices()); // while something loads, render() does it after
+/** How many requests each agency group has, beside its box. */
+function agencyCounts(l, d) {
+  const per = Array(GCOL.length).fill(0);
+  for (const [g, n] of by(l, 'g', d)) per[groupOf(d.agencies[g][0])] += n;
+  document.querySelectorAll('[data-n]').forEach((el) => (el.textContent = fmt(per[+el.dataset.n])));
 }
 /** Put the year before behind the requests that are here, then show the change. */
 async function yearBefore(n, d, lo) {
@@ -1070,6 +1144,7 @@ document.addEventListener('click', (e) => {
 
 function render() {
   shown = busy;
+  choices();
   bar();
   more = 60;
   ui.value('kinds', filterWords().join(', ') || 'All');
@@ -1106,13 +1181,13 @@ function render() {
   const c = prev !== null && change(n, prev, probs),
     wait = shape() && !S;
   $('#total').innerHTML =
-    D && none()
+    X() && none()
       ? `<b>No agency picked</b> <span class="small">${esc(nm())}. Pick one or more under City agency.</span>`
       : `<b>${fmt(n)}</b> requests${c ? ` <strong>${c.broken ? '' : c.t.replace(/^[▲▼]/, '<span aria-hidden="true">$&</span>')}</strong>` : ''} <span class="small">${when()}. ${S ? 'Inside your shape. ' : id !== null ? `${esc(nm())}. ` : kind !== 'city' ? 'All of New York City. ' : ''}${c && !c.broken ? '<span class="more">Change is from a year before. </span>' : ''}${canCompare() && !compared() ? 'Loading the year before… <span class="loading"></span> ' : ''}${c?.broken ? `Not compared: ${c.t}. ` : ''}${b > LAST ? `${mon(ms.at(-1))} is not finished. ` : ''}${unused() ? `${unused()} ` : ''}${id === null && !S ? '<span class="more">Requests with no usable location are not counted.</span>' : ''}</span>${filterWords().length ? `<span class="small"><strong>${esc(filterWords().join('; '))}</strong></span>` : ''}`;
-  $('#now').textContent = D && none() ? 'No agency picked' : `${fmt(n)} requests`;
+  $('#now').textContent = X() && none() ? 'No agency picked' : `${fmt(n)} requests`;
   if (ui.tab() === 'map')
     announce(
-      D && none()
+      X() && none()
         ? 'No agency picked.'
         : `${wait ? 'Draw a shape.' : nm()}: ${fmt(n)} requests${c && !c.broken ? `, ${c.t.replace(/[▲▼] /, '')} from a year before` : ''}. ${when()}.${c?.broken ? ` Not compared: ${c.t}.` : ''}${b > LAST ? ` ${mon(ms.at(-1))} is not finished.` : ''}${unused() ? ` ${unused()}` : ''}${filterWords().length ? ` ${filterWords().join('; ')}.` : ''}`,
       canCompare() && !compared() ? 5000 : 300, // the change is on its way
@@ -1138,13 +1213,11 @@ function render() {
       .sort((x, y) => x - y),
     br = [0.2, 0.4, 0.6, 0.8].map((q) => v[Math.floor(q * v.length)] || 0),
     pick = (f, z) => (t.length ? ['match', ['get', 'id'], ...t.flatMap(([i, x]) => [i, f(x)]), z] : z),
-    col = pick((x) => RAMP[br.filter((q) => x > q).length], '#d9dce0'),
-    mx = Math.max(1, ...v);
+    col = pick((x) => RAMP[br.filter((q) => x > q).length], '#d9dce0');
   map.setPaintProperty('cd', 'fill-color', col);
-  map.setPaintProperty('cd-3d', 'fill-extrusion-color', col);
-  map.setPaintProperty('cd-3d', 'fill-extrusion-height', fade(pick((x) => (x / mx) * 9000, 0)));
   shaded = !plain && id === null;
-  map.setPaintProperty('cd-line', 'line-color', shaded ? fade('#ffffff', '#6b7a90') : D || shape() ? '#9aa3b0' : '#4b6a94');
+  // From far away on a phone, full-width black lines run together, and the neighborhoods are the smallest.
+  map.setPaintProperty('cd-line', 'line-width', ['interpolate', ['linear'], ['zoom'], ...(kind === 'nta' ? [8.5, 0.4, 11, 1.2] : [7, 0.4, 8.5, 1.2])]);
   map.setFilter('cd-on', ['==', ['get', 'id'], shape() ? '' : (id ?? '')]);
   map.setPaintProperty('cd-on', 'line-color', D ? '#2359a8' : '#c2410c');
   $('#key').innerHTML = D
@@ -1155,21 +1228,21 @@ function render() {
       ? '<li>Draw around a place to count its requests.</li>'
       : id !== null
         ? `<li><span class="sw r q" style="--c:#c2410c"></span>${esc(nm())}</li><li>Totals only, so no dots here.</li>`
-        : `<li id="ramp">Fewer ${RAMP.map((x) => `<i style="background:${x}"></i>`).join('')} More requests</li><li id="toofar" hidden>Zoom out to compare areas by shade.</li><li>Tap ${kind === 'city' ? 'a district' : an(KN[kind])}.</li>`;
+        : wide() && finer() && !['city', 'cd', 'boro'].includes(kind)
+          ? '<li id="noshade">No shades with these filters: they are counted for community districts and boroughs only.</li><li id="tap"></li>'
+          : `<li id="ramp">Fewer ${RAMP.map((x) => `<i style="background:${x}"></i>`).join('')} More requests</li><li id="toofar" hidden>Zoom out to compare areas by shade.</li><li id="tap"></li>`;
   $('#key').insertAdjacentHTML('beforeend', `<li class="note">${CAVEAT}</li>`);
   columns();
   if (ui.tab() !== 'map') page(ui.tab());
-  window.boardstatMap = { map, setArea, columns: TW.layer, piles, kind, id, from: firstDay(), to: lastDay(), n, ready: !full() || (!!D && (!canCompare() || compared())) }; // for the browser tests
+  window.boardstatMap = { map, setArea, columns: TW.layer, piles, kind, id, from: firstDay(), to: lastDay(), n, shade: (i) => cut(CN.shade[i]), ready: !full() || (!!D && (!canCompare() || compared())) }; // for the browser tests
 }
 /** Put the picked requests on the map: one pile for each address, and how many each agency has. */
 function draw(look) {
   const l = ix(a, b),
     all = someAgencies() ? ix(a, b, 'agency') : l,
     G = D.agencies.map((x) => groupOf(x[0])),
-    per = Array(GCOL.length).fill(0),
     at = new Map();
-  for (const i of all) per[G[D.g[i]]]++;
-  document.querySelectorAll('[data-n]').forEach((el) => (el.textContent = fmt(per[+el.dataset.n])));
+  agencyCounts(all, D);
   for (const i of l) {
     let p = at.get(D.a[i]);
     if (!p) {
@@ -1263,14 +1336,14 @@ function sortBy(b) {
 function changes() {
   const H = '<h2>Are reports going up or down?</h2>';
   if (!D && shape()) return less('Are reports going up or down?');
-  if (D && none()) return empty('Are reports going up or down?');
+  if (X() && none()) return empty('Are reports going up or down?');
   if (!canCompare()) {
     const l = D
       ? by(ix(a, b, 'p'), 'p')
           .slice(0, 10)
           .map(([q, k]) => [D.problems[q], k])
       : TOP.slice(0, 10).map((x) => [x.p, x.n]);
-    return `${H}${showing('problem')}<p class="flag">${D && status ? 'To compare with a year before, set Status to “Any status”. Older requests have had longer to close, so comparing them by status would mislead.' : `To compare with a year before, pick full months from ${mon(ms[ms.findIndex((_, i) => i >= 12 && yearAgo(i))])} to ${mon(ms[LAST])}.`}</p>${TWO ? '<button class="go" data-y>Use the last 12 full months</button>' : ''}<h3>Ten most reported problems</h3>${T(
+    return `${H}${showing('problem')}<p class="flag">${X() && status ? 'To compare with a year before, set Status to “Any status”. Older requests have had longer to close, so comparing them by status would mislead.' : `To compare with a year before, pick full months from ${mon(ms[ms.findIndex((_, i) => i >= 12 && yearAgo(i))])} to ${mon(ms[LAST])}.`}</p>${TWO ? '<button class="go" data-y>Use the last 12 full months</button>' : ''}<h3>Ten most reported problems</h3>${T(
       ['Problem', 'Requests'],
       l.map(([p, k]) => tr([pb0(p), num(k)])),
       ['Requests', 'descending'],
@@ -1313,7 +1386,7 @@ function changes() {
         : []),
       ...(narrow ? [] : [...(bv ? [row(bo, bv)] : []), row('New York City', city)]),
     ],
-  )}${narrow ? '<p class="small">Clear the description and tick every agency to see the borough and the city too. Our totals for them are not split that way.</p>' : ''}
+  )}${narrow ? '<p class="small">Clear the description and tick every agency to see the borough and the city too.</p>' : ''}
    <h3>Ten most reported problems</h3>${T(
      ['Problem', 'Now', 'Year before', 'Change'],
      l.map((x) => tr([pb0(x.p), num(x.n), num(x.w), chg(change(x.n, x.w, [x.p]))])),
