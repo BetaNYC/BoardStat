@@ -60,10 +60,7 @@ export function towers(map, { colors, name, open, pressed }) {
     const h = canvas.clientHeight;
     return big * disk(h) > 0.3 * h;
   };
-  const button = document.createElement('button');
-  button.id = 'tower';
-  button.hidden = true;
-  $('#stage').append(button);
+  const button = $('#tower');
   map.on('resize', () => T.show(up));
   button.onclick = () => {
     T.whole = !T.whole;

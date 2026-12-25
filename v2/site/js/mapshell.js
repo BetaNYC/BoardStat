@@ -57,6 +57,8 @@ export function shell({ tabs, hint, months, onDates, onTab, onAll, onFind, onNea
       inPanel = p && !sheet.matches;
     panel.hidden = !p;
     openB.hidden = p || !uses;
+    // On a phone the panel is a sheet over these, so Tab skips them while it is open.
+    for (const e of document.querySelectorAll('#strip, #tower, .maplibregl-control-container')) e.inert = p && sheet.matches;
     openB.setAttribute('aria-expanded', p);
     openB.textContent = tab === 'map' ? 'Map options' : 'Options';
     const oh = tab === 'map' ? $('#stage') : $('#main');
@@ -78,6 +80,11 @@ export function shell({ tabs, hint, months, onDates, onTab, onAll, onFind, onNea
   }
   openB.onclick = () => open(true);
   $('.x', panel).onclick = () => open(false);
+  $('.skip').onclick = (e) => {
+    e.preventDefault();
+    if (!tabs[tab]) return $('#page').focus(); // this page has no options
+    open(true); // on a phone it starts closed
+  };
   $('#tofind').onclick = () => {
     greet = true;
     shown = false;
@@ -378,6 +385,7 @@ export function shell({ tabs, hint, months, onDates, onTab, onAll, onFind, onNea
     dates: showDates,
     where: (t, all) => {
       $('#where').textContent = t;
+      if (!all && document.activeElement === $('#all')) $('#tabs [aria-current]').focus(); // the button goes away
       $('#all').hidden = !all;
       if (all) $('#all').textContent = all;
     },

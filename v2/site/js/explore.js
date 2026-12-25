@@ -959,6 +959,13 @@ function need() {
     lo = (r ? yearly && TWO : canCompare()) ? x - 12 : x;
   return { x, y, lo, closed: r || t === 'response', ys: YEARS.map((z) => z.year).filter((z) => z >= yr(lo) && z <= yr(y)) };
 }
+/** Say this to a screen reader, unless something newer comes first. The strip is not a live region: it changes four times
+ *  while an area loads, and it is hidden on the other tabs. */
+let sayT = 0;
+function announce(t, ms = 300) {
+  clearTimeout(sayT);
+  sayT = setTimeout(() => $('#say').textContent !== t && ($('#say').textContent = t), ms);
+}
 const covers = (d, w, lo = w.lo) => d.x <= w.x && d.y >= w.y && d.lo <= lo && (d.d || !w.closed);
 const compared = () => canCompare() && (!D || D.lo <= a - 12); // the year before can come a little after the map
 const mb = (n) => `${Math.max(0.1, n / 1e6).toFixed(1)} MB`;
@@ -987,6 +994,7 @@ async function refresh() {
     return render(); // nothing new to read, like a change of tab
   }
   if (wait) $('#total').textContent = $('#now').textContent = 'Loading…';
+  if (wait) announce('Loading…', 1500);
   if (full() && !DS.some((d) => covers(d, w, w.x))) {
     // the circles are for other months: take them away, so nobody reads them, or taps one, as these
     piles = [];
@@ -1051,9 +1059,14 @@ function failed(n, e) {
   last = '';
   $('#total').innerHTML = 'This did not load. <button type="button" class="go" data-again>Try again</button>';
   $('#now').textContent = 'This did not load.';
+  announce('This did not load. There is a Try again button.');
   if (ui.tab() !== 'map') PG.innerHTML = '<h2>This did not load</h2><p>Check your connection.</p><button type="button" class="go f" data-again>Try again</button>';
 }
-document.addEventListener('click', (e) => e.target.closest('[data-again]') && refresh());
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('[data-again]')) return;
+  (ui.tab() === 'map' ? map.getCanvas() : PG).focus({ preventScroll: true }); // the button goes away
+  refresh();
+});
 
 function render() {
   shown = busy;
@@ -1095,8 +1108,15 @@ function render() {
   $('#total').innerHTML =
     D && none()
       ? `<b>No agency picked</b> <span class="small">${esc(nm())}. Pick one or more under City agency.</span>`
-      : `<b>${fmt(n)}</b> requests${c ? ` <strong>${c.broken ? '' : c.t}</strong>` : ''} <span class="small">${when()}. ${S ? 'Inside your shape. ' : id !== null ? `${esc(nm())}. ` : kind !== 'city' ? 'All of New York City. ' : ''}${c && !c.broken ? '<span class="more">Change is from a year before. </span>' : ''}${canCompare() && !compared() ? 'Loading the year before… <span class="loading"></span> ' : ''}${c?.broken ? `Not compared: ${c.t}. ` : ''}${b > LAST ? `${mon(ms.at(-1))} is not finished. ` : ''}${unused() ? `${unused()} ` : ''}${id === null && !S ? '<span class="more">Requests with no usable location are not counted.</span>' : ''}</span>${filterWords().length ? `<span class="small"><strong>${esc(filterWords().join('; '))}</strong></span>` : ''}`;
+      : `<b>${fmt(n)}</b> requests${c ? ` <strong>${c.broken ? '' : c.t.replace(/^[▲▼]/, '<span aria-hidden="true">$&</span>')}</strong>` : ''} <span class="small">${when()}. ${S ? 'Inside your shape. ' : id !== null ? `${esc(nm())}. ` : kind !== 'city' ? 'All of New York City. ' : ''}${c && !c.broken ? '<span class="more">Change is from a year before. </span>' : ''}${canCompare() && !compared() ? 'Loading the year before… <span class="loading"></span> ' : ''}${c?.broken ? `Not compared: ${c.t}. ` : ''}${b > LAST ? `${mon(ms.at(-1))} is not finished. ` : ''}${unused() ? `${unused()} ` : ''}${id === null && !S ? '<span class="more">Requests with no usable location are not counted.</span>' : ''}</span>${filterWords().length ? `<span class="small"><strong>${esc(filterWords().join('; '))}</strong></span>` : ''}`;
   $('#now').textContent = D && none() ? 'No agency picked' : `${fmt(n)} requests`;
+  if (ui.tab() === 'map')
+    announce(
+      D && none()
+        ? 'No agency picked.'
+        : `${wait ? 'Draw a shape.' : nm()}: ${fmt(n)} requests${c && !c.broken ? `, ${c.t.replace(/[▲▼] /, '')} from a year before` : ''}. ${when()}.${c?.broken ? ` Not compared: ${c.t}.` : ''}${b > LAST ? ` ${mon(ms.at(-1))} is not finished.` : ''}${unused() ? ` ${unused()}` : ''}${filterWords().length ? ` ${filterWords().join('; ')}.` : ''}`,
+      canCompare() && !compared() ? 5000 : 300, // the change is on its way
+    );
   drawBars({
     months: ms.slice(lo, hi + 1),
     vals: vals.slice(lo, hi + 1),
@@ -1196,7 +1216,18 @@ const whole = () =>
   filterWords().length ? '<p class="flag noprint">This report always covers every request here, whatever is picked under Filter by kind.</p>' : '';
 const less = (t) =>
   `<h2>${t}</h2><p>${kind === 'boro' && id ? 'A whole borough is too big for this page. Pick a smaller area.' : picked() ? 'No reports here in these files.' : shape() ? 'Draw a shape first.' : 'Pick an area first.'}</p>${kind === 'boro' && id ? `<p><a href="${boroughPage()}">Open the borough page</a>, which has every chart for ${esc(nm())}.</p>` : ''}${SRC}`;
+/** Draw a tab's page. Whoever is on one of its controls stays there. */
 function page(t) {
+  const at = PG.contains(document.activeElement) && document.activeElement,
+    mark = (e) => [e.id, e.matches('button, a') && e.textContent, e.closest('.tw')?.getAttribute('aria-label')].join('|'),
+    was = at && mark(at);
+  fill(t);
+  if (at) ([...PG.querySelectorAll(at.tagName)].find((e) => mark(e) === was) ?? PG).focus({ preventScroll: true });
+  const h = $('h2', PG),
+    more = $('.show', PG)?.textContent.startsWith('Showing') ? [$('.show', PG)] : $('.two', PG) ? [...PG.querySelectorAll('.two p')] : [$('.big', PG)?.parentNode ?? $('h2 ~ p', PG)];
+  announce([h, ...more].map((x) => x?.textContent.replace(/[▲▼] /, '').replace(/[.?]?$/, (e) => e || '.')).join(' '), $('p#oldwait', PG)?.matches('[role]') ? 1500 : 300);
+}
+function fill(t) {
   PG.innerHTML = { changes, response, requests, report }[t]();
   PG.querySelectorAll('.tw').forEach((w) => {
     const s = sorts[t + w.getAttribute('aria-label')];
@@ -1628,7 +1659,10 @@ PG.addEventListener('click', (e) => {
   if (x.closest('th')) return sortBy(x);
   const d = x.dataset;
   if (d.every) return every(true);
-  if (d.big) return OLD[d.big]?.go?.();
+  if (d.big) {
+    PG.focus({ preventScroll: true }); // the button goes away
+    return OLD[d.big]?.go?.();
+  }
   if ('y' in d) return setDates(I0, LAST);
   if (x.id === 'prt') return print();
   if (x.id === 'more') {
@@ -1681,6 +1715,7 @@ PG.addEventListener('click', (e) => {
     probs = [d.p];
     ui.closeCard();
     ui.setTab('map');
+    map.getCanvas().focus({ preventScroll: true });
     return;
   }
   if (d.a) {
