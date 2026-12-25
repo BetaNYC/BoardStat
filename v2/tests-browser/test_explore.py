@@ -67,12 +67,31 @@ def test_counts_match_the_map_people_use_today(page, base_url):
     """The same link gives the same number on map.html, which reads BoardStat's nightly files."""
     for q in ("", "&agency=DOT", "&agency=DOT|TLC", "&status=Closed"):
         link = f"?geo=cd&id=480&start=2024-02-10&end=2024-09-17{q}"
-        page.goto(base_url + "map.html" + link)
+        page.goto(base_url + "map.html" + link + "&old=1")
         wait_for_data(page)
         today = number(page, "#k-total")
         go(page, base_url, "explore.html" + link)
         assert n(page) == today > 0, q
         assert words(page) == {k: v[0] for k, v in parse_qs(link[1:]).items()}, "the link stays as it was"
+
+
+def test_saved_links_and_the_district_page_open_this_map(page, base_url):
+    saved = "?geo=cd&id=480&agency=DOT&start=2025-02-03&end=2025-08-31"
+    page.goto(base_url + "map.html" + saved)
+    page.wait_for_selector("body[data-ready]", state="attached", timeout=30_000)
+    still(page)
+    count = n(page)
+    assert "/explore.html" in page.url and words(page) == {k: v[0] for k, v in parse_qs(saved[1:]).items()}
+    page.goto(base_url + "district.html" + saved)
+    wait_for_data(page)
+    page.get_by_role("link", name="Open full-page map").click()
+    page.wait_for_selector("body[data-ready]", state="attached", timeout=30_000)
+    still(page)
+    assert "/explore.html" in page.url and n(page) == count
+    # Only the earlier map has 311 from before 2022.
+    page.goto(base_url + "map.html" + saved.replace("start=2025", "start=2021"))
+    wait_for_data(page)
+    assert "/map.html" in page.url
 
 
 def test_several_problems_descriptions_and_a_status(page, base_url):
@@ -508,12 +527,39 @@ def test_one_disk_is_one_request(page, base_url):
         page.wait_for_timeout(200)
         sizes.append(page.evaluate(size))
     assert sizes[0] == sizes[1] == sizes[2]
-    page.get_by_role("button", name="See whole tower").click()
+    # Whole towers come first, so the tallest is no more than about a third of the map. Big disks are a choice.
+    whole, tallest, high = page.evaluate(size)[1], "Math.max(...boardstatMap.piles.map((p) => p.n))", "boardstatMap.map.getCanvas().clientHeight"
+    assert whole * page.evaluate(tallest) <= 0.31 * page.evaluate(high)
+    assert "disks" not in words(page)
+    page.get_by_role("button", name="See big disks").click()
     page.wait_for_timeout(1500)
-    assert words(page)["whole"] == "1"
-    assert page.evaluate(size)[1] < sizes[0][1]
-    page.get_by_role("button", name="Back to big disks").click()
-    assert "whole" not in words(page)
+    assert words(page)["disks"] == "1"
+    assert page.evaluate(size)[1] > whole
+    page.reload()
+    page.wait_for_function("() => window.boardstatMap?.ready")
+    page.get_by_role("button", name="See whole towers").click()
+    assert "disks" not in words(page)
+
+
+def test_going_3d_shows_the_tallest_column_but_leaves_a_close_look_alone(page, base_url):
+    go(page, base_url, AREA)
+    top = "(() => { const p = boardstatMap.piles.reduce((a, b) => (a.n > b.n ? a : b)), q = boardstatMap.map.project([p.x, p.y]), c = boardstatMap.map.getCanvas(); return { x: q.x, y: q.y, w: c.clientWidth, h: c.clientHeight }; })()"
+    up = "() => boardstatMap.map.getPitch() > 40 && !boardstatMap.map.isMoving()"
+    page.locator("#tilt").click()
+    page.wait_for_function(up)
+    page.wait_for_timeout(900)
+    t = page.evaluate(top)
+    assert 0 < t["x"] < t["w"] and 0.3 * t["h"] < t["y"] < t["h"]
+    page.locator("#tilt").click()
+    page.wait_for_function("() => boardstatMap.map.getPitch() === 0")
+    # A close look at another block stays there.
+    page.evaluate("(() => { const p = boardstatMap.piles.reduce((a, b) => (a.n > b.n ? a : b)); boardstatMap.map.jumpTo({ zoom: 17, center: [p.x + 0.02, p.y] }); })()")
+    before = page.evaluate("boardstatMap.map.getCenter().toArray()")
+    page.locator("#tilt").click()
+    page.wait_for_function(up)
+    page.wait_for_timeout(900)
+    after = page.evaluate("boardstatMap.map.getCenter().toArray()")
+    assert abs(before[0] - after[0]) < 1e-4 and abs(before[1] - after[1]) < 1e-4
 
 
 def test_3d_has_outlines_and_no_district_blocks(page, base_url):
@@ -534,6 +580,26 @@ def test_3d_has_outlines_and_no_district_blocks(page, base_url):
         page.locator("#tilt").click()
         page.wait_for_function("() => boardstatMap.map.getPitch() === 0")
         assert page.evaluate(key) == f"Fewer More requests {tap}."
+
+
+def test_about_and_back_to_the_same_map(page, base_url):
+    go(page, base_url, AREA + "&status=Closed")
+    count = n(page)
+    page.locator("#tabs a", has_text="About").click()
+    page.wait_for_url("**/about.html")
+    assert page.locator("#tabs [aria-current]").inner_text() == "About"
+    contents = page.locator("nav.toc")
+    for name in ("About the map", "Help and feedback", "Report a data problem", "Glossary", "What’s changed"):
+        assert contents.get_by_role("link", name=name, exact=True).count() == 1, name
+    for at in page.evaluate("[...document.querySelectorAll('nav.toc a[href^=\"#\"]')].map((a) => a.hash.slice(1))"):
+        assert page.locator(f"#{at}").count() == 1, at
+    assert "geo=cd&id=480" in contents.get_by_role("link", name="Report a data problem").get_attribute("href")
+    # The other pages have the same tabs, and they lead back to the same place and filters.
+    contents.get_by_role("link", name="Glossary").click()
+    page.wait_for_url("**/glossary.html")
+    page.locator("#tabs a", has_text="Map").click()
+    page.wait_for_function("() => window.boardstatMap?.ready")
+    assert n(page) == count and words(page)["status"] == "Closed" and "tab" not in words(page)
 
 
 def test_every_tab_and_the_monthly_report(page, base_url):

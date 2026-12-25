@@ -1,4 +1,4 @@
-// What goes around the 3D columns: number tags on the tallest, and the "See whole tower" button.
+// What goes around the 3D columns: number tags on the tallest, and the button that swaps whole towers for big disks.
 import { columnLayer } from './columns.js';
 import { $, fmt, calm, ml } from './mapshell.js';
 const TAGS = 5;
@@ -10,7 +10,7 @@ export function towers(map, { colors, name, open, pressed }) {
     big = 0,
     tops = [],
     up = false,
-    sq = 0,
+    sq = 1,
     sqAt = 0;
   const canvas = map.getCanvas(),
     disk = (h) => Math.min(5, Math.max(2.5, h / 160));
@@ -32,7 +32,7 @@ export function towers(map, { colors, name, open, pressed }) {
     };
   });
   const T = {
-    whole: false,
+    whole: true,
     layer,
     hit: layer.hit,
     set(l) {
@@ -44,14 +44,14 @@ export function towers(map, { colors, name, open, pressed }) {
         .filter((i) => l[i].n > 50)
         .sort((x, y) => l[y].n - l[x].n)
         .slice(0, 60);
-      if (T.whole) toTower();
     },
-    /** Call when the map stands up or lies flat, and after set(). */
-    show(on) {
+    /** Call when the map stands up or lies flat, and after set(). fit: make room for the tallest column. */
+    show(on, fit) {
       up = on;
       map.setLayoutProperty('discs', 'visibility', on ? 'visible' : 'none');
       button.hidden = !(on && tooTall());
-      button.textContent = T.whole ? 'Back to big disks' : 'See whole tower';
+      button.textContent = T.whole ? 'See big disks' : 'See whole towers';
+      if (on && fit && T.whole) toTower();
     },
     words: (one) =>
       `One disk is one ${one}. ${T.whole && tooTall() ? 'Disks are squeezed so the tallest column fits.' : '↑ means the column goes on past the screen.'}`,
@@ -67,11 +67,12 @@ export function towers(map, { colors, name, open, pressed }) {
     T.show(up);
     pressed();
     map.triggerRepaint();
-    if (T.whole) toTower();
+    if (T.whole) toTower(true);
   };
-  /** Move the map only as far as needed to show the tallest column, foot to top. */
-  function toTower() {
-    if (map.isMoving()) return void map.once('moveend', () => T.whole && toTower());
+  /** Move the map only as far as needed to show the tallest column, foot to top. go: also when it stands off the screen;
+   *  without it, someone looking at one block stays there. */
+  function toTower(go) {
+    if (map.isMoving()) return void map.once('moveend', () => T.whole && toTower(go));
     if (!up || !tooTall()) return;
     const p = list.find((x) => x.n === big),
       W = canvas.clientWidth,
@@ -80,6 +81,7 @@ export function towers(map, { colors, name, open, pressed }) {
       hd = $('#head').getBoundingClientRect(),
       q = map.project([p.x, p.y]),
       side = W / 4; // clear of the zoom buttons, as tall columns lean outward
+    if (!go && (q.x < 0 || q.x > W || q.y < 0 || q.y > H)) return;
     const x = Math.max(side, Math.min(W - side, q.x)),
       y = Math.max(Math.max(0, hd.bottom - m.top) + 36 + 0.33 * H, Math.min(H - 70, q.y));
     if (Math.hypot(x - q.x, y - q.y) > 2)

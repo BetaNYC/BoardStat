@@ -54,7 +54,7 @@ ALLOWED_CONSOLE_ERRORS = ["/data/basemap/basemap.json"]
 
 # The fixture district: Queens Joint Interest Area 480 (see make_fixture.py).
 DISTRICT_PATH = "district.html?geo=cd&id=480"
-MAP_PATH = "map.html?geo=cd&id=480"
+MAP_PATH = "map.html?geo=cd&id=480&old=1"  # without old=1 it opens the explore map (#206)
 ADDRESS_PATH = "address.html?geo=cd&id=480&addr=LA%20GUARDIA%20AIRPORT"
 
 
