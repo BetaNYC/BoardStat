@@ -57,6 +57,8 @@ header.site .tag { margin-left: 0.5rem; font-size: 0.875rem; background: var(--b
 header.site.tabbed { display: block; background: var(--bnyc-white); color: var(--bnyc-dark-gray); padding: 0.4rem 0 0; box-shadow: 0 1px 5px #0004; }
 .tabbed p { margin: 0; padding: 0 0.75rem; }
 header.site.tabbed a { color: var(--bnyc-blue); }
+/* iPhone Duo, closed: Safari's own buttons sit on the right 84px (see css/explore.css) */
+@media (device-width: 466px) and (min-width: 450px) and (max-width: 500px) { body { padding-right: 84px; } }
 .tabbed .tag { border: 1px solid var(--bnyc-blue); }
 .tabbed nav { display: flex; overflow-x: auto; scrollbar-width: none; padding: 0 0.25rem; }
 .tabbed nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 9px; border-bottom: 3px solid transparent; font-size: 0.875rem; text-decoration: none; white-space: nowrap; }

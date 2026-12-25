@@ -729,6 +729,7 @@ export function combo({ id, label, placeholder, options, value, onPick, noun = '
       all = options();
     if (!w.length) return all;
     const rank = (o) => {
+      if (String(o.id).toLowerCase() === w.join('')) return 0; // the City's own number: 306 is Brooklyn CD 6
       const h = clean(o.label).split(' '),
         j = h.join(' ');
       return w.every((x) => h.includes(x))

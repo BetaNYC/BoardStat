@@ -1177,7 +1177,8 @@ a.jump {
   #page table {
     font-size: 11px;
   }
-  #page td br {
+  #page td br,
+  #page li .lk {
     display: none;
   }
   th button {

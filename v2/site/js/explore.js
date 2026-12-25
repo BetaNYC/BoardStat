@@ -690,8 +690,8 @@ function fromLink(q) {
   // other one means "from a year ago" or "to today".
   const s = q.get('start'),
     e = q.get('end'),
-    x = monthAt(ms, s, e ? Math.max(0, ms.length - 13) : I0),
-    y = monthAt(ms, e, s ? ms.length - 1 : LAST, true);
+    y = monthAt(ms, e, s ? ms.length - 1 : LAST, true),
+    x = monthAt(ms, s, e ? Math.max(0, Math.min(ms.length - 13, y - 11)) : I0); // an early end: the 12 months up to it
   if (x <= y && !(isIsoDate(s) && isIsoDate(e) && s > e)) takeDays(s, e, x, y);
   if (isIsoDate(s) && s < YEARS[0].first_day) {
     notice(`This link asks for 311 from ${day(s)}. This map starts in ${mon(ms[0])}.`);
@@ -1204,7 +1204,11 @@ $('#kinds').addEventListener('toggle', () => shown && shown === busy && choices(
 /** How many requests each agency group has, beside its box. */
 function agencyCounts(l, d) {
   const per = Array(GCOL.length).fill(0);
-  for (const [g, n] of by(l, 'g', d)) per[groupOf(d.agencies[g][0])] += n;
+  for (const [g, n] of by(l, 'g', d)) {
+    const c = d.agencies[g][0],
+      k = groupOf(c);
+    if (k !== OTHER || !others || others.has(c)) per[k] += n; // "Only TLC" counts only TLC
+  }
   document.querySelectorAll('[data-n]').forEach((el) => (el.textContent = fmt(per[+el.dataset.n])));
 }
 /** Printing the Map tab: a still picture of the map, with the total and the key under it. */
@@ -1254,6 +1258,7 @@ function render() {
   bar();
   more = 60;
   ui.value('kinds', filterWords().join(', ') || 'All');
+  ui.value('dates', when()); // exact days are known once the requests are here
   $('#days').hidden = !exact();
   $('#days').textContent = !exact() ? '' : D ? `These are exact days: ${when()}. Pick a month to go back to whole months.` : `You asked for exact days, but totals here are for whole months. Pick a smaller area to count from ${day(firstDay())} to ${day(lastDay())}.`;
   if (D && !(D.x <= a && D.y >= b)) return page(ui.tab()); // a report on other months than the map's. The map is made again when it is back.
@@ -1616,7 +1621,7 @@ function response() {
               q = pv && pv.filter((i) => D.g[i] === g),
               z = in14(s);
             return tr([
-              [`<b>${esc(D.agencies[g][0])}</b><br><span class="small">${esc(D.agencies[g][1])}</span>`, D.agencies[g][0]],
+              [`<b>${esc(D.agencies[g][0])}</b> <br><span class="small">${esc(D.agencies[g][1])}</span>`, D.agencies[g][0]],
               num(n),
               pct(z),
               ...(pv ? [pct(q.length >= 50 ? in14(q) : null)] : []),
@@ -1821,7 +1826,7 @@ function monthly() {
       const v = avg(l);
       return [days(v), v];
     },
-    agc = (g) => [`<b>${esc(g)}</b><br><span class="small"> ${esc(an.get(g) ?? '')}</span>`, g];
+    agc = (g) => [`<b>${esc(g)}</b> <br><span class="small"> ${esc(an.get(g) ?? '')}</span>`, g];
   LISTS.fresh = { title: `New in ${name}`, rows: fresh, shown: STEP };
   LISTS.old = { title: `Still open from before ${name}`, rows: old, shown: STEP };
   for (const k in LISTS) arrange(k);
@@ -1885,7 +1890,7 @@ function listHtml(k) {
           .slice(0, n)
           .map(
             (r) =>
-              `<tr><td>${day(r.date)}</td><td>${esc(r.problem)}<br><span class="small">${esc(r.address)}</span></td><td>${esc(r.agency)}</td><td>${esc(r.status)}</td></tr>`,
+              `<tr><td>${day(r.date)}</td><td>${esc(r.problem)} <br><span class="small">${esc(r.address)}</span></td><td>${esc(r.agency)}</td><td>${esc(r.status)}</td></tr>`,
           )
           .join('')}</tbody></table></div>`
       : ''
@@ -1986,7 +1991,7 @@ function briefing() {
      ads.map(([i, k]) =>
        tr([
          [
-           `<button class="lk" data-a="${i}" data-fix>${esc(D.addr[i][0])}</button><br><span class="small">Most about ${esc(
+           `<button class="lk" data-a="${i}" data-fix>${esc(D.addr[i][0])}</button> <br><span class="small">Most about ${esc(
              D.problems[
                by(
                  n.filter((x) => D.a[x] === i),

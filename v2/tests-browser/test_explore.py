@@ -140,6 +140,12 @@ def test_a_link_with_one_date_means_what_it_means_elsewhere(page, base_url):
     both = n(page)
     go(page, base_url, AREA + "&start=2026-11-01&end=2026-11-30")
     assert both == n(page) + december > december > 0
+    whole = go(page, base_url, AREA + "&start=2024-07-01&end=2025-06-30") and n(page)
+    for old in ("explore.html", "map.html", "district.html"):  # an early end alone: the 12 months up to it
+        go(page, base_url, old + "?geo=cd&id=480&end=2025-06-30")
+        assert (words(page)["start"], words(page)["end"], n(page)) == ("2024-07-01", "2025-06-30", whole), old
+    go(page, base_url, "map.html?geo=cd&id=999")
+    assert "/explore.html" in page.url
 
 
 def test_a_status_with_no_requests_stays(page, base_url):
@@ -306,6 +312,29 @@ def test_exact_days_and_one_agency_by_name(page, base_url):
     page.locator("#byname").get_by_role("button", name=re.compile("Remove agency DOT")).click()
     still(page)
     assert n(page) == every and "agency" not in words(page)
+    # one of the agencies that share the "Other" box: the number beside the box is its own
+    go(page, base_url, AREA + "&start=2025-03-05&end=2025-06-20&agency=TLC")
+    assert 0 < n(page) < every and as_int(page.locator("[data-n]").last.inner_text()) == n(page)
+    assert page.locator("#dates-v").text_content() == "Mar 5, 2025 to Jun 20, 2025"
+
+
+def test_a_district_by_its_number(page, base_url):
+    go(page, base_url, "explore.html")
+    page.locator("[data-kind=cd]").focus()
+    page.keyboard.press("Enter")
+    page.locator("#area").focus()
+    page.keyboard.type("480")
+    page.keyboard.press("Enter")
+    still(page)
+    assert words(page)["id"] == "480"
+
+
+@pytest.mark.parametrize("sized", ["duo-full"], indirect=True)
+def test_the_reading_pages_stay_clear_of_safaris_buttons(sized, base_url):
+    for name in ("about", "help", "glossary", "whats-changed"):
+        sized.goto(f"{base_url}{name}.html")
+        right = sized.evaluate("Math.max(...[...document.querySelectorAll('a, p, li, button, input, textarea, h1, h2')].filter(e => e.checkVisibility()).map(e => e.getBoundingClientRect().right))")
+        assert right <= 382, (name, right)
 
 
 def test_the_map_prints_as_a_picture(page, base_url):
