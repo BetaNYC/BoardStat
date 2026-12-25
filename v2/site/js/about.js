@@ -36,4 +36,16 @@ async function main() {
   }
 }
 
+/** The map's own data: its dates and lines, from the list the map starts from. Without it, the page says the rest. */
+async function mapDates() {
+  const { loadList } = await import('./data311.js');
+  const list = await loadList();
+  const years = list.years.toSorted((x, y) => x.year - y.year);
+  const last = years.at(-1);
+  const day = (d, timeZone = 'UTC') => new Date(d).toLocaleDateString('en-US', { dateStyle: 'medium', timeZone });
+  $('map-dates').textContent = `${day(years[0].first_day)} through ${day(last.last_day)}, status as of ${last.source_last_updated ? day(last.source_last_updated, 'America/New_York') : day(last.last_day)}.`;
+  $('map-release').textContent = ` (release ${list.areas.cd.release})`;
+}
+
 main();
+mapDates().catch(() => {});

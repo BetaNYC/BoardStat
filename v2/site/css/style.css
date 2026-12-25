@@ -53,6 +53,23 @@ section h3 { margin-top: 1.25rem; }
 header.site .brand { font-family: var(--font-head); font-weight: 700; font-size: 1.25rem; text-decoration: none; }
 header.site .tag { margin-left: 0.5rem; font-size: 0.875rem; background: var(--bnyc-white); color: var(--bnyc-blue); padding: 0.1rem 0.5rem; border-radius: 3px; }
 
+/* About, Glossary, Help and What's changed: the map's own title and tabs (explore.html), and the site menu at the bottom */
+header.site.tabbed { display: block; background: var(--bnyc-white); color: var(--bnyc-dark-gray); padding: 0.4rem 0 0; box-shadow: 0 1px 5px #0004; }
+.tabbed p { margin: 0; padding: 0 0.75rem; }
+header.site.tabbed a { color: var(--bnyc-blue); }
+.tabbed .tag { border: 1px solid var(--bnyc-blue); }
+.tabbed nav { display: flex; overflow-x: auto; scrollbar-width: none; padding: 0 0.25rem; }
+.tabbed nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 9px; border-bottom: 3px solid transparent; font-size: 0.875rem; text-decoration: none; white-space: nowrap; }
+.tabbed nav a[aria-current] { font-weight: 700; border-color: var(--bnyc-blue); }
+.tabbed nav a:focus-visible { outline-offset: -3px; }
+@media (max-width: 767px) { .tabbed nav a { padding: 0 8px; } }
+@media (max-width: 480px) { .tabbed nav a { padding: 0 5px; } }
+footer.site .site-nav { display: flex; flex-wrap: wrap; gap: 0 1rem; }
+footer.site .site-nav a { display: inline-flex; align-items: center; min-height: 44px; }
+.toc .pages { padding-left: 0; list-style: none; }
+.toc .pages li { break-inside: avoid; padding-bottom: 0.5rem; }
+.toc .pages a { font-weight: 600; }
+
 main { max-width: 1200px; margin: 0 auto; padding: 1rem 1.25rem 3rem; overflow-wrap: break-word; }
 .panel, .fg-body > div { min-width: 0; }
 code { overflow-wrap: anywhere; }

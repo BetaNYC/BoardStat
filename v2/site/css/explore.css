@@ -156,7 +156,8 @@ button {
   overflow-x: auto;
   scrollbar-width: none;
 }
-#tabs button {
+#tabs button,
+#tabs a {
   border: 0;
   background: none;
   min-height: max(40px, var(--h));
@@ -166,11 +167,18 @@ button {
   font-size: 14px;
   white-space: nowrap;
 }
+/* About is its own page, so it is a link that looks like the tabs beside it */
+#tabs a {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
 #tabs button[aria-current] {
   font-weight: 700;
   border-color: var(--blue);
 }
-#tabs button:focus-visible {
+#tabs button:focus-visible,
+#tabs a:focus-visible {
   outline-offset: -3px;
 }
 
@@ -1022,7 +1030,8 @@ td {
   #head .brand {
     display: none;
   }
-  #tabs button {
+  #tabs button,
+  #tabs a {
     padding: 0 8px;
   }
   #card {
@@ -1607,8 +1616,6 @@ a.jump {
 }
 .foot {
   margin-top: 12px;
-  padding-top: 10px;
-  border-top: 1px solid var(--pl);
   font-size: 13px;
 }
 .site-nav {
@@ -1654,5 +1661,13 @@ a.jump {
 @media (max-width: 767px) {
   #main:has(#card:not([hidden])) #key .note {
     display: none;
+  }
+}
+
+/* six tabs fit on a small phone, and beside Safari's own buttons on a closed iPhone Duo */
+@media (max-width: 480px) {
+  #tabs button,
+  #tabs a {
+    padding: 0 5px;
   }
 }

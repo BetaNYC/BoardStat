@@ -12,7 +12,6 @@ import { GROUP_AGENCIES, GROUP_LABELS, GCOL, OTHER, groupOf, groupColorExpr, cir
 import { NOT_CLOSED, isIsoDate, filtersToParams, addressParams } from './filterstate.js';
 import { changesFor, changeText, NAME_CHANGES_HELP } from './typechanges.js';
 import { boroughBySlug } from './place.js';
-import { reportLinkHref } from './report.js';
 import { hoursSince, STALE_HOURS } from './lib.js';
 
 // ---- the file list decides the years and the areas
@@ -133,7 +132,15 @@ $('#part').textContent = PART ? `${mon(ms.at(-1))} is not finished: the data sto
 $('#boxes').innerHTML = GROUP_LABELS.map(
   (l, i) => `<label class="k"><input type="checkbox" data-g="${i}" checked><span class="sw" style="--c:${GCOL[i]}"></span><span data-l="${i}">${l}</span><span class="n" data-n="${i}"></span></label>`,
 ).join('');
-$('#aboutmap').innerHTML = `<p>${NOWHERE} That goes for one area and for the whole city. So these counts are a little lower than the City’s own.</p><p>In 3D, one disk is one request, with no limit. Some columns are taller than the screen: the number tag, or the card, gives the full count.</p>${SRC}`;
+$('#foot').innerHTML = `<p id="links"></p><p><b>Source:</b> <a href="https://data.cityofnewyork.us/d/${SET}">311 Service Requests</a> (NYC 311, NYC Open Data), through ${day(THROUGH)}. BetaNYC modified this data. A BetaNYC prototype, not an official City product. <a href="about.html#map-h">About the map</a>.</p>`;
+// About, Glossary, Help and What's changed come back to the map as it was left (tabs.js).
+addEventListener('pagehide', () => {
+  try {
+    sessionStorage.setItem('boardstat-map', location.search + location.hash);
+  } catch {
+    /* fine: their tabs open the plain map */
+  }
+});
 if (hoursSince(LIST.generated_at) > STALE_HOURS)
   notice(`This data was made ${Math.floor(hoursSince(LIST.generated_at) / 24)} days ago and may be out of date.`);
 /** A line above the bottom strip, or above a tab's page, with a way to close it. */
@@ -642,7 +649,7 @@ const agencyWord = () => {
 function links() {
   const here = ['cd', 'cc', 'boro'].includes(kind) && id !== null;
   const p = here && filtersToParams(kind, kind === 'boro' ? boroughBySlug(id).slug : id, asFilters(), {});
-  return `${here ? `<a href="district.html?${esc(p)}">${kind === 'boro' ? 'Borough' : 'District'} page for ${esc(nm())}</a>. ` : ''}Does a number look wrong? <a href="${esc(reportLinkHref('explore.html', p || ''))}">Report a data problem</a>`;
+  return here ? `<a href="district.html?${esc(p)}">${kind === 'boro' ? 'Borough' : 'District'} page for ${esc(nm())}</a>` : '';
 }
 map.on('moveend', bar);
 const copyLink = (ch) => navigator.clipboard.writeText(linkWith({ v: spot(map, tall === '3d', true).v, card, ...ch }));

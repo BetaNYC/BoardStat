@@ -555,6 +555,26 @@ def test_3d_has_outlines_and_no_district_blocks(page, base_url):
         assert page.evaluate(key) == f"Fewer More requests {tap}."
 
 
+def test_about_and_back_to_the_same_map(page, base_url):
+    go(page, base_url, AREA + "&status=Closed")
+    count = n(page)
+    page.locator("#tabs a", has_text="About").click()
+    page.wait_for_url("**/about.html")
+    assert page.locator("#tabs [aria-current]").inner_text() == "About"
+    contents = page.locator("nav.toc")
+    for name in ("About the map", "Help and feedback", "Report a data problem", "Glossary", "What’s changed", "District pages"):
+        assert contents.get_by_role("link", name=name, exact=True).count() == 1, name
+    for at in page.evaluate("[...document.querySelectorAll('nav.toc a[href^=\"#\"]')].map((a) => a.hash.slice(1))"):
+        assert page.locator(f"#{at}").count() == 1, at
+    assert "geo=cd&id=480" in contents.get_by_role("link", name="Report a data problem").get_attribute("href")
+    # The other pages have the same tabs, and they lead back to the same place and filters.
+    contents.get_by_role("link", name="Glossary").click()
+    page.wait_for_url("**/glossary.html")
+    page.locator("#tabs a", has_text="Map").click()
+    page.wait_for_function("() => window.boardstatMap?.ready")
+    assert n(page) == count and words(page)["status"] == "Closed" and "tab" not in words(page)
+
+
 def test_every_tab_and_the_monthly_report(page, base_url):
     go(page, base_url)
     for tab, heading in {"changes": "Are reports going up or down?", "response": "Is the City responding?", "requests": "Every request"}.items():
