@@ -41,7 +41,9 @@
      "bytes": 63876,
      "sha256": "b247d75a8951390f52dfc7994da548caf14027d105e088ceadef52f8e645778b"
     }
-   ]
+   ],
+   "details": "2024/nyc-311-2024-monthly-details.parquet",
+   "details_bytes": 30061
   },
   {
    "year": 2025,
@@ -67,7 +69,9 @@
      "bytes": 74959,
      "sha256": "1c76ea1a297e1b0ea6199ce0e00f99738df61de3195d3bae09b74af8c67d81bd"
     }
-   ]
+   ],
+   "details": "2025/nyc-311-2025-monthly-details.parquet",
+   "details_bytes": 30319
   },
   {
    "year": 2026,
@@ -93,7 +97,9 @@
      "bytes": 64777,
      "sha256": "65db0fa382b3f2196033ce970ecae8023213c6c1491afd389986e2275fb771de"
     }
-   ]
+   ],
+   "details": "2026/nyc-311-2026-monthly-details.parquet",
+   "details_bytes": 33927
   }
  ],
  "areas": {

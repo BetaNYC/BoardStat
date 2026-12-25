@@ -1,11 +1,12 @@
 """The explore map (#206) in a real browser, offline, on a slice of the shared 311 files: Queens Joint
 Interest Area 480 (LaGuardia Airport), 2024 to 2026 (make_shared_fixture.py)."""
+import json
 import math
 import re
-from urllib.parse import parse_qs, unquote, urlsplit
+from urllib.parse import parse_qs, quote, unquote, urlsplit
 
 import pytest
-from conftest import wait_for_data
+from conftest import SHARED, wait_for_data
 from test_counter import LIVE, _live_context
 from test_full_map import number
 
@@ -141,11 +142,71 @@ def test_a_link_from_before_the_data_says_so(page, base_url):
     assert note.is_hidden()
 
 
-def test_a_borough_shows_totals_and_says_what_it_leaves_out(page, base_url):
+def test_the_city_and_a_borough_follow_every_filter(page, base_url):
+    """They count from the nightly split counts. The airport's own page counts requests, so the two must agree."""
+    year = "start=2025-01-01&end=2025-12-31"
+    go(page, base_url, f"{AREA}&{year}")
+    page.locator("#problem").click()
+    kind = f"type={quote(page.locator('#problem-l li').first.inner_text())}"
+    page.locator("#problem-l li").first.click()
+    still(page)
+    page.locator("#description").click()
+    desc = f"{kind}&desc={quote(page.locator('#description-l li').first.inner_text())}"
+    got = {}
+    for q in ("agency=DOT", "agency=Other", "status=Closed", "status=not_closed", kind, desc, desc + "&descx=1", desc + "&status=Closed&agency=NYPD|DOT|Other"):
+        go(page, base_url, f"{AREA}&{year}&{q}")
+        here = n(page)
+        go(page, base_url, f"explore.html?{year}&{q}")
+        assert page.evaluate("boardstatMap.shade('480')") == here, q
+        got[q] = n(page)
+        if q == kind:
+            continue  # the monthly counts have this one, for the real city; the test's split counts have three districts
+        go(page, base_url, f"explore.html?geo=boro&id=queens&{year}&{q}")
+        assert n(page) == got[q] > 0, q
+        assert words(page)["id"] == "queens" and "every description" not in page.locator("#total").inner_text()
+    assert got["status=Closed"] > got["status=not_closed"]
+    page.locator("#tabs [data-t=changes]").click()
+    assert "only " in page.locator("#page .show").inner_text()
+
+
+def test_the_split_counts_wait_until_they_are_wanted(browser, network, base_url):
+    """On a phone, nobody downloads them for a total. Opening "Filter by kind" does, and a lost connection can be tried again."""
+    ctx = browser.new_context(viewport={"width": 377, "height": 580}, has_touch=True, is_mobile=True)
+    ctx.route("**/*", network.handle)
+    page = go(ctx.new_page(), base_url, "explore.html")
+    split = lambda: [u for u in network.asked if "monthly-details" in u]  # noqa: E731
+    every = n(page)
+    assert not split()
+    page.evaluate("() => { const f = window.fetch; window.fetch = (u, o) => (String(u).includes('monthly-details') && !window.back ? Promise.reject(new Error('offline')) : f(u, o)); }")
+    page.locator("#open").click()
+    page.locator("#kinds summary").click()
+    again = page.locator("#broad").get_by_role("button", name="Try again")
+    again.wait_for()
+    assert n(page) == every  # the map is fine without them
+    page.evaluate("window.back = 1")
+    again.click()
+    page.locator("#fine").wait_for()
+    assert {urlsplit(u).path[5:9] for u in split()} == {"2025", "2026"}  # not the year before, until a filter compares with it
+    page.locator("[data-every='0']").click()
+    page.wait_for_function("() => document.querySelector('#now').textContent === 'No agency picked'")
+    assert n(page) == 0
+    ctx.close()
+    assert not network.blocked, network.blocked
+
+
+def test_without_the_split_counts_the_page_says_so(page, base_url):
+    """The site can go up before the data server makes them."""
+    def old_list(route):
+        doc = json.loads((SHARED / "files.json").read_text())
+        for y in doc["years"]:
+            del y["details"]
+        route.fulfill(status=200, body=json.dumps(doc), headers={"access-control-allow-origin": "*", "content-type": "application/json"})
+
+    page.route("**/311/files.json", old_list)
     go(page, base_url, "explore.html?geo=boro&id=queens&agency=DOT&start=2025-01-01&end=2025-12-31")
     assert words(page) == {"geo": "boro", "id": "queens", "agency": "DOT", "start": "2025-01-01", "end": "2025-12-31"}
     assert "every description, status and agency" in page.locator("#total").inner_text()
-    assert page.locator("#fine").is_hidden() and page.locator("#broad").is_visible()
+    assert page.locator("#fine").is_hidden() and "smaller than a borough" in page.locator("#broad").inner_text()
 
 
 def test_the_link_remembers_the_map_and_a_tapped_spot(page, base_url):

@@ -834,9 +834,12 @@ someone draws. It sits beside the full-page map (`map.html`), and no page links 
   from the same City dataset, 2022 to today ([what is in them](https://data.beta.nyc/dataset/311)).
   Read with [hyparquet](https://github.com/hyparam/hyparquet) (0.1 MB) instead of DuckDB-WASM (7.7 MB).
   A link that starts before 2022 says so and points to `map.html`.
-- **Totals or every request.** The city and the boroughs come from the monthly counts, by problem only, so
-  description, status, agency and exact days do not apply there, and the page says so. Every smaller area
-  loads its requests, for the months picked, and then what it takes to count the year before.
+- **Totals or every request.** The city and the boroughs show totals, from the monthly counts. Description, status and
+  agency are not in those, so for them the page reads `details`: the same counts split finer, for each community
+  district, about 0.4 MB a year. It reads them when one of those filters is on, or when "Filter by kind" is open
+  (`loadSplit` in `data311.js`, `splitCounts` in `explore.js`). Until the data server makes these files, the page says
+  that those filters need a smaller area. Exact days, circles, the request list, Response and Report need one either
+  way. Every smaller area loads its requests, for the months picked, and then what it takes to count the year before.
 - **Slow phones.** `data311.js` reads a file's index, then only the months, neighborhoods and columns the screen
   needs, and keeps them while the area stays picked. The total comes first (from the counts), then the map,
   then the change from the year before. Closing dates load only for the Response and Report tabs. A bar shows

@@ -2,7 +2,7 @@
 shared 311 files (https://data.beta.nyc/dataset/311), with their own layout and column names.
 
 It keeps Queens Joint Interest Area 480 (LaGuardia Airport) for the last three years, the monthly counts of
-the areas around it, and the lines of the areas that touch it. Requests from the last, unfinished month
+the areas around it (split by description, agency and status for it and two neighbors), and the lines of the areas that touch it. Requests from the last, unfinished month
 are kept too, because the page has to say that month is not finished. Reads only data.beta.nyc.
 
 Usage: uv run --no-project --with duckdb python make_shared_fixture.py
@@ -52,8 +52,11 @@ def main() -> None:
         db.execute(
             f"COPY (SELECT * FROM '{whole}' WHERE geo_kind = 'city' OR {keep}) TO '{OUT / y['counts']}' (FORMAT parquet, COMPRESSION zstd)"
         )
-        whole.unlink()
         y["counts_bytes"] = (OUT / y["counts"]).stat().st_size
+        whole.write_bytes(get(y["details"]))
+        db.execute(f"COPY (SELECT * FROM '{whole}' WHERE area_community_district IN {tuple(KEEP_CDS)}) TO '{OUT / y['details']}' (FORMAT parquet, COMPRESSION zstd)")
+        y["details_bytes"] = (OUT / y["details"]).stat().st_size
+        whole.unlink()
     full["years"] = years
     save("files.json", json.dumps(full, indent=1).encode())
     print(sum(f.stat().st_size for f in OUT.rglob("*") if f.is_file()), "bytes")
