@@ -656,7 +656,7 @@ function bar() {
   if (!ready) return;
   const up = tall === '3d',
     area = !shape() && kind !== 'city',
-    at = spot(map, up),
+    at = map.isMoving() ? {} : spot(map, up), // never a point on the way: moveend writes where it stops
     typed = card?.startsWith('at:');
   url({
     shape: null,

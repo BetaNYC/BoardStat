@@ -667,6 +667,7 @@ def test_near_me_leaves_no_trace(page, base_url, context, network):
     said = int(re.search(r"([\d,]+) 311 request", page.evaluate(CARD))[1].replace(",", ""))
     spots = page.evaluate("boardstatMap.piles.map((p) => [p.y, p.x, p.n])")
     assert said == sum(k for y, x, k in spots if meters((y, x), HERE) <= 304.8) > 0
+    assert not [link for link in page.evaluate("links") if "v=" in link]  # nor a point on the way there
     page.evaluate("void boardstatMap.map.panBy([80, 60], { duration: 0 })")
     still(page)
     digits = re.compile(rf"{HERE[0]:.3f}|{abs(HERE[1]):.3f}")
