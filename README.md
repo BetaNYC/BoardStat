@@ -1,11 +1,11 @@
 # BoardStat
-## BoardStat 2.0 (prototype) is live: https://www.beta.nyc/boardstat/
+## BoardStat is live: https://www.beta.nyc/boardstat/
 
-The original Power BI BoardStat stopped refreshing in early 2025. **BoardStat 2.0** replaces it: an open-source, browser-based tool for 311 data by community district, council district, or a single address. It covers requests from January 1, 2020, on, and refreshes every night. Requests from 2010 to 2019 are in a separate city dataset, and adding them is planned ([#108](https://github.com/BetaNYC/BoardStat/issues/108)). Its code and documentation are in [`v2/`](v2/README.md). The old addresses at boardstat.beta.nyc, and the earlier `beta.nyc/boardstat/v2/` address, now send visitors to https://www.beta.nyc/boardstat/.
+The original Power BI BoardStat stopped refreshing in early 2025. Today's **BoardStat** replaces it: an open-source, browser-based map of 311 data for the whole city, boroughs, community boards, council districts, neighborhoods, police precincts, State Assembly and Senate districts, and single addresses. https://www.beta.nyc/boardstat/ opens the map; https://www.beta.nyc/boardstat/choose.html is a list to pick from. It covers requests from January 1, 2020, on, and refreshes every night. Requests from 2010 to 2019 are in a separate city dataset, and adding them is planned ([#108](https://github.com/BetaNYC/BoardStat/issues/108)). Its code and documentation are in [`v2/`](v2/README.md). The old addresses at boardstat.beta.nyc, and the earlier `beta.nyc/boardstat/v2/` address, now send visitors to https://www.beta.nyc/boardstat/.
 
-**What's changed:** every change a reader would notice, including corrections, is in [`WHATS-CHANGED.md`](WHATS-CHANGED.md), back to 2017. BoardStat 2.0 shows it at https://www.beta.nyc/boardstat/whats-changed.html once BetaNYC next uploads the site; the page is built from that file.
+**What's changed:** every change a reader would notice, including corrections, is in [`WHATS-CHANGED.md`](WHATS-CHANGED.md), back to 2017. BoardStat shows it at https://www.beta.nyc/boardstat/whats-changed.html once BetaNYC next uploads the site; the page is built from that file.
 
-Questions or feedback on BoardStat 2.0: email [boardstat@beta.nyc](mailto:boardstat@beta.nyc?subject=BoardStat%202.0%20feedback) or see [how to give feedback](https://www.beta.nyc/boardstat/help.html#feedback-h).
+Questions or feedback on BoardStat: email [boardstat@beta.nyc](mailto:boardstat@beta.nyc?subject=BoardStat%20feedback) or see [how to give feedback](https://www.beta.nyc/boardstat/help.html#feedback-h).
 
 ## The original BoardStat (v0.x), kept for history
 
@@ -17,7 +17,7 @@ This GitHub repo documents issues and holds the code.
 
 The original page-by-page [tutorial videos on BetaNYC's YouTube](https://youtu.be/Q8JJfaizWik) (2018) teach the Power BI version, which no longer runs.
 
-These original borough addresses now redirect to BoardStat 2.0.
+These original borough addresses now redirect to today's BoardStat.
 
 | Borough  | URL |
 | ------------- | ------------- |
@@ -41,7 +41,7 @@ BetaNYC ran 90-minute public training sessions on the original BoardStat, and th
  * [BoardStat Training - Data Journey Worksheet](https://docs.google.com/document/d/1DHgVLrm-X1gs1rwovhpWA5En_ozcQnTWHYobmG9_B0A/edit), the worksheet BetaNYC used to teach BoardStat, with [companion slides](http://bit.ly/betanyc_datajourney_manhattan).
  * [Tutorial videos on BetaNYC's YouTube](https://youtu.be/Q8JJfaizWik) (2018).
 
-For help with BoardStat 2.0, use [boardstat@beta.nyc](mailto:boardstat@beta.nyc) and the [help page](https://www.beta.nyc/boardstat/help.html).
+For help with today's BoardStat, use [boardstat@beta.nyc](mailto:boardstat@beta.nyc) and the [help page](https://www.beta.nyc/boardstat/help.html).
 
 ## Data
 The original BoardStat read the city's 311 Service Requests dataset ([`erm2-nwe9`](https://data.cityofnewyork.us/d/erm2-nwe9), then titled "from 2010 to Present") through special views on NYC Open Data, filtered by the Community Board column. The city has since split 311 data in two: [311 Service Requests from 2020 to Present](https://data.cityofnewyork.us/d/erm2-nwe9) (`erm2-nwe9`, which BoardStat 2.0 uses) and [311 Service Requests 2010–2019](https://data.cityofnewyork.us/d/76ig-c548) (`76ig-c548`). See the [data sources in `v2/README.md`](v2/README.md).
@@ -50,7 +50,7 @@ The original BoardStat read the city's 311 Service Requests dataset ([`erm2-nwe9
 
 The full, dated record, including corrections, is [`WHATS-CHANGED.md`](WHATS-CHANGED.md). The release notes below are kept as they were written.
 
-## BoardStat 2.0 (prototype) - 2026
+## BoardStat 2.0 - 2026
  * A rebuild that no longer depends on Power BI: a Python + DuckDB pipeline and a static site that queries the data in your browser. See [`v2/README.md`](v2/README.md).
  * Community districts, council districts and address pages; 311 data from January 1, 2020, refreshed nightly.
  * Lives at https://www.beta.nyc/boardstat/ (moved from `/boardstat/v2/` in November 2026; old links redirect).
@@ -89,5 +89,5 @@ Many thanks to [Briana Vecchione](https://github.com/brianavecchione) for making
 
 ## License
 * **Code:** MIT License. See [`LICENSE`](LICENSE).
-* **Data outputs** (the files BoardStat 2.0 publishes at https://www.beta.nyc/boardstat/data/): Open Database License (ODbL) 1.0, crediting NYC Open Data as the source. The underlying records stay subject to NYC Open Data's own terms. See [`LICENSE-DATA.md`](LICENSE-DATA.md) for the attribution line and the source datasets.
+* **Data outputs** (the files BoardStat publishes at https://www.beta.nyc/boardstat/data/): Open Database License (ODbL) 1.0, crediting NYC Open Data as the source. The underlying records stay subject to NYC Open Data's own terms. See [`LICENSE-DATA.md`](LICENSE-DATA.md) for the attribution line and the source datasets.
 * **Documents** (training materials and other written material): Creative Commons Attribution-ShareAlike 4.0, via BetaNYC.

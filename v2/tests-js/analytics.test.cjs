@@ -40,14 +40,14 @@ test('referrers: same-site referrers are cleaned, other sites cut to their origi
 
 test('titles: the address page always gets a fixed title', () => {
   const href = `${BASE}address.html?geo=cd&id=301&addr=${encodeURIComponent(ADDR)}`;
-  assert.equal(a.sanitizeTitle(`${ADDR} · BoardStat 2.0 (prototype)`, href), 'Address · BoardStat 2.0 (prototype)');
+  assert.equal(a.sanitizeTitle(`${ADDR} · BoardStat`, href), 'Address · BoardStat');
 });
 
 test('titles: an address carried in the URL is cut out of any other title', () => {
   const href = `${BASE}district.html?geo=cd&id=301&addr=${encodeURIComponent(ADDR)}`;
   const t = a.sanitizeTitle(`Brooklyn CD 1, ${ADDR} · BoardStat`, href);
   assert.ok(!t.includes('NASSAU'), t);
-  assert.equal(a.sanitizeTitle('Brooklyn CD 1 · BoardStat 2.0 (prototype)', `${BASE}district.html?geo=cd&id=301`), 'Brooklyn CD 1 · BoardStat 2.0 (prototype)');
+  assert.equal(a.sanitizeTitle('Brooklyn CD 1 · BoardStat', `${BASE}district.html?geo=cd&id=301`), 'Brooklyn CD 1 · BoardStat');
 });
 
 test('event parameters: only short codes pass, never free text or an address', () => {
@@ -66,13 +66,13 @@ test('the tag id is the beta.nyc Google tag', () => {
 test('GoatCounter path: an address page keeps no address, and gets the fixed title', () => {
   const href = `${BASE}address.html?address=${encodeURIComponent(ADDR)}`;
   assert.equal(a.countPath(href), 'www.beta.nyc/boardstat/address.html');
-  const args = a.countArgs(href, `${ADDR} · BoardStat 2.0 (prototype)`);
-  assert.deepEqual(args, { path: 'www.beta.nyc/boardstat/address.html', title: 'Address · BoardStat 2.0 (prototype)' });
+  const args = a.countArgs(href, `${ADDR} · BoardStat`);
+  assert.deepEqual(args, { path: 'www.beta.nyc/boardstat/address.html', title: 'Address · BoardStat' });
   assert.ok(!JSON.stringify(args).includes('NASSAU'));
   // The address page's own link shape: district kept, addr and bbl dropped.
   const href2 = `${BASE}address.html?geo=cd&id=301&addr=${encodeURIComponent(ADDR)}&bbl=3026870001#addr`;
-  assert.deepEqual(a.countArgs(href2, `${ADDR} · BoardStat 2.0 (prototype)`),
-    { path: 'www.beta.nyc/boardstat/address.html?geo=cd&id=301', title: 'Address · BoardStat 2.0 (prototype)' });
+  assert.deepEqual(a.countArgs(href2, `${ADDR} · BoardStat`),
+    { path: 'www.beta.nyc/boardstat/address.html?geo=cd&id=301', title: 'Address · BoardStat' });
 });
 
 test('GoatCounter path: a district page keeps only geo and id; dates, filters and the fragment are dropped', () => {
@@ -125,12 +125,12 @@ function loadPage(href, { title = 'BoardStat', referrer = '', withCounter = true
 
 test('GoatCounter in the page: one count on beta.nyc, with no address in it', () => {
   const href = `${BASE}address.html?geo=cd&id=301&addr=${encodeURIComponent(ADDR)}`;
-  const { beacons } = loadPage(href, { title: `${ADDR} · BoardStat 2.0 (prototype)`, referrer: 'https://www.google.com/search?q=114+nassau+avenue' });
+  const { beacons } = loadPage(href, { title: `${ADDR} · BoardStat`, referrer: 'https://www.google.com/search?q=114+nassau+avenue' });
   assert.equal(beacons.length, 1);
   const u = new URL(beacons[0]);
   assert.equal(u.origin + u.pathname, 'https://betanyc.goatcounter.com/count');
   assert.equal(u.searchParams.get('p'), 'www.beta.nyc/boardstat/address.html?geo=cd&id=301');
-  assert.equal(u.searchParams.get('t'), 'Address · BoardStat 2.0 (prototype)');
+  assert.equal(u.searchParams.get('t'), 'Address · BoardStat');
   assert.equal(u.searchParams.get('r'), 'https://www.google.com/');
   assert.equal(u.searchParams.get('s'), '390');
   assert.ok(!/nassau/i.test(decodeURIComponent(beacons[0])), beacons[0]);
@@ -161,6 +161,10 @@ test('every page loads the counter right after analytics.js, and never GoatCount
   assert.ok(pages.length >= 8, pages.join(','));
   for (const f of pages) {
     const html = fs.readFileSync(path.join(SITE, f), 'utf8');
+    if (f === 'index.html') { // it only opens the map: GoatCounter alone, before it goes
+      assert.match(html, /betanycCount\(\);\n\s*location\.replace/);
+      continue;
+    }
     assert.match(html, /<script src="js\/analytics\.js(\?v=\w+)?"><\/script>\n\s*<script src="js\/betanyc-count\.js(\?v=\w+)?"><\/script>/, f);
     assert.ok(!html.includes('gc.zgo.at') && !html.includes('goatcounter.com/count.js'), f);
   }

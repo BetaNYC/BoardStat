@@ -446,7 +446,7 @@ function setupFilters() {
 
 function describeFiltersForPrint() {
   const parts = describeFilters(state, fmtDate);
-  $('print-filters').textContent = `${parts.join('; ')}. Printed ${fmtDate(new Date())} from BoardStat 2.0 (prototype).`;
+  $('print-filters').textContent = `${parts.join('; ')}. Printed ${fmtDate(new Date())} from BoardStat.`;
 }
 
 // ------------------------------------------------------------- panels
@@ -1394,7 +1394,7 @@ async function main() {
   district = resolvePlace(manifest, geo, geoId);
   if (!district || (ADDRESS_MODE && IS_BORO)) {
     $('title').textContent = IS_BORO ? 'Borough not found' : 'District not found';
-    $('as-of').replaceChildren(`No data for this ${IS_BORO ? 'borough' : 'district'}. `, el('a', { href: './', text: 'Choose another place.' }));
+    $('as-of').replaceChildren(`No data for this ${IS_BORO ? 'borough' : 'district'}. `, el('a', { href: 'choose.html', text: 'Choose another place.' }));
     hideFilters();
     return;
   }
@@ -1405,7 +1405,7 @@ async function main() {
     return;
   }
   const label = !ADDRESS_MODE ? district.label : isLot(params.get('bbl')) ? `${params.get('addr')} and its tax lot` : params.get('addr');
-  document.title = `${label} · BoardStat 2.0 (prototype)`;
+  document.title = `${label} · BoardStat`;
   $('title').textContent = label;
   renderDataStatus(manifest, $('as-of'), $('stale'));
   renderChanges($('changes'), {

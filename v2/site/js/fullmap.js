@@ -414,8 +414,8 @@ async function main() {
   district = resolvePlace(manifest, geo, geoId);
   if (!district) {
     $('title').textContent = `BoardStat · ${IS_BORO ? 'Borough' : 'District'} not found`;
-    $('status').replaceChildren(`No data for this ${PLACE_PAGE}. `, el('a', { href: './', text: 'Choose another place.' }));
-    $('back-link').href = './';
+    $('status').replaceChildren(`No data for this ${PLACE_PAGE}. `, el('a', { href: 'choose.html', text: 'Choose another place.' }));
+    $('back-link').href = 'choose.html';
     $('back-link').textContent = '← Choose a district or borough';
     $('filters').hidden = true;
     return;
@@ -425,7 +425,7 @@ async function main() {
   // A link never carries an address (filtersToParams), and this page ignores one if it does.
   state = { ...filtersFromParams(params, defaults), addr: '', bbl: '' };
 
-  document.title = `Map · ${district.label} · BoardStat 2.0 (prototype)`;
+  document.title = `Map · ${district.label} · BoardStat`;
   $('title').textContent = `BoardStat · ${district.label} · 311 Requests`;
   $('map').setAttribute('aria-label', `Map of 311 requests in ${district.label}, piled by address. Select a pile, or press Enter on the map for the pile nearest its middle, to read its requests. The ${PLACE_PAGE} page has the same information in tables.`);
   renderDataStatus(manifest, $('as-of'), $('stale'));
