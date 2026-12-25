@@ -285,6 +285,18 @@ def test_exact_days_and_one_agency_by_name(page, base_url):
     assert n(page) == every and "agency" not in words(page)
 
 
+def test_the_map_prints_as_a_picture(page, base_url):
+    go(page, base_url, AREA)
+    page.evaluate("window.print = () => dispatchEvent(new Event('beforeprint'))")
+    page.locator("#prmap").click()
+    page.emulate_media(media="print")
+    assert page.locator("#paper").is_visible() and page.locator("#total").is_visible() and page.locator("#stage").is_hidden() and page.locator("#panel").is_hidden()
+    colors = "(() => { const c = document.querySelector('#paper canvas'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; const s = new Set(); for (let i = 0; i < d.length; i += 400) s.add(d.slice(i, i + 3).join()); return s.size; })()"
+    assert page.evaluate(colors) > 5  # not a blank sheet
+    page.emulate_media(media="screen")
+    assert page.locator("#paper").is_hidden() and page.locator("#stage").is_visible()
+
+
 def test_changes_has_shares_and_descriptions(page, base_url):
     for where in (AREA + "&start=2025-01-01&end=2025-12-31", "explore.html?geo=boro&id=queens&start=2025-01-01&end=2025-12-31"):
         go(page, base_url, where + "&tab=changes")

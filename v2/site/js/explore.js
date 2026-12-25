@@ -1206,6 +1206,19 @@ function agencyCounts(l, d) {
   for (const [g, n] of by(l, 'g', d)) per[groupOf(d.agencies[g][0])] += n;
   document.querySelectorAll('[data-n]').forEach((el) => (el.textContent = fmt(per[+el.dataset.n])));
 }
+/** Printing the Map tab: a still picture of the map, with the total and the key under it. */
+const paper = () => {
+  if (ui.tab() !== 'map') return;
+  map.redraw(); // now, in this turn: a WebGL picture is gone right after it is shown
+  const from = map.getCanvas(),
+    to = $('#paper canvas');
+  to.width = from.width;
+  to.height = from.height;
+  to.getContext('2d').drawImage(from, 0, 0);
+  $('#paper p').textContent = `BoardStat, ${nm()}, ${when()}. Source: NYC 311 (NYC Open Data, ${SET}), through ${day(THROUGH)}. BetaNYC modified this data. ${location.host}${location.pathname}`;
+};
+addEventListener('beforeprint', paper);
+$('#prmap').onclick = () => print();
 /** Put the year before behind the requests that are here, then show the change. */
 async function yearBefore(n, d, lo) {
   const e = await DB.loadRequests(spec(), lo, d.lo - 1, ms, { closed: !!d.d, D: d, note: progress(n) });

@@ -1222,6 +1222,19 @@ a.jump {
   .noprint {
     display: none !important;
   }
+  /* the Map tab prints as a picture, with the total and the key under it */
+  .mapview #paper,
+  .mapview #strip {
+    display: block !important;
+  }
+  .mapview #paper canvas {
+    width: 100%;
+    max-height: 7in;
+    object-fit: contain;
+  }
+  .mapview #strip :is(button, #bars) {
+    display: none !important;
+  }
   #main,
   #page {
     display: block;
@@ -1323,6 +1336,12 @@ a.jump {
   border: 1px solid var(--line);
   border-radius: 4px;
   background: #fff;
+}
+#paper {
+  display: none;
+}
+#prmap {
+  margin: 14px 0 0;
 }
 /* what people described, under each problem */
 .said {
