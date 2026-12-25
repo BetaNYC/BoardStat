@@ -904,6 +904,9 @@ still opens the district page.
   every disk squeezed alike until the tallest fits. "See big disks" stops the squeeze (`disks=1` in the link).
   Districts are never shaded or raised in 3D: they get outlines only, black in 3D and flat, because white got lost
   in the white roads. Lines get thinner from far away, neighborhoods most, so they don't run together on a phone.
+- **One blue bar.** The place's name and the tabs sit in one bar, `#2359a8`, the same as SLAM's: one row on a computer,
+  two on a phone. It is only CSS (the end of `css/explore.css`; `.tabbed` in `css/style.css` for the reading pages).
+  The name is plain text, because it is a label, not a menu. Map options stays white.
 - **About.** `about.html` is its own page, with a table of contents that also leads to Help, the report form,
   Glossary and What's changed. Those four reading pages have the map's tabs. The tabs go back
   to the map as it was left (`tabs.js`): the map keeps its own address in `sessionStorage` when it closes, for that
