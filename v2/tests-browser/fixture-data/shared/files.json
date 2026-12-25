@@ -43,7 +43,9 @@
     }
    ],
    "details": "2024/nyc-311-2024-monthly-details.parquet",
-   "details_bytes": 30061
+   "details_bytes": 30061,
+   "busy": "2024/nyc-311-2024-busy-addresses.parquet",
+   "busy_bytes": 4488
   },
   {
    "year": 2025,
@@ -71,7 +73,9 @@
     }
    ],
    "details": "2025/nyc-311-2025-monthly-details.parquet",
-   "details_bytes": 30319
+   "details_bytes": 30319,
+   "busy": "2025/nyc-311-2025-busy-addresses.parquet",
+   "busy_bytes": 4701
   },
   {
    "year": 2026,
@@ -99,7 +103,9 @@
     }
    ],
    "details": "2026/nyc-311-2026-monthly-details.parquet",
-   "details_bytes": 33927
+   "details_bytes": 33927,
+   "busy": "2026/nyc-311-2026-busy-addresses.parquet",
+   "busy_bytes": 4860
   }
  ],
  "areas": {
@@ -356,5 +362,6 @@
     }
    }
   }
- }
+ },
+ "busy_at_least": 20
 }

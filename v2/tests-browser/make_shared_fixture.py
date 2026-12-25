@@ -31,6 +31,25 @@ def save(path: str, body: bytes) -> int:
     return len(body)
 
 
+def busy(full: dict) -> None:
+    """The busiest addresses, by the data server's own rule (datasets/nyc-311/build_year.py): every address with 20 or more
+    requests in any one year, with all its requests. Made from the fixture's requests, so the counts match them."""
+    db = duckdb.connect()
+    clean = r"nullif(upper(trim(regexp_replace(incident_address, '\s+', ' ', 'g'))), '')"
+    db.execute(f"""CREATE VIEW req AS SELECT area_borough, {clean} address, round(latitude, 4) latitude, round(longitude, 4) longitude,
+        nullif(concat_ws(' and ', intersection_street_1, intersection_street_2), '') corner, created_date, complaint_type, descriptor, agency, status
+        FROM read_parquet({[str(OUT / f["path"]) for y in full["years"] for f in y["files"]]})""")
+    db.execute("""CREATE TABLE top AS SELECT area_borough, address, latitude, longitude, min(corner) corner FROM
+        (SELECT area_borough, address, latitude, longitude, min(corner) corner, year(created_date), count(*) n FROM req GROUP BY ALL) GROUP BY ALL HAVING max(n) >= 20""")
+    for y in full["years"]:
+        y["busy"] = f"{y['year']}/nyc-311-{y['year']}-busy-addresses.parquet"
+        db.execute(f"""COPY (SELECT r.area_borough, r.address, CASE WHEN r.address IS NULL THEN t.corner END corner, r.latitude, r.longitude, strftime(created_date, '%Y-%m') year_month,
+            complaint_type, descriptor, agency, status, count(*)::INTEGER n FROM req r JOIN top t ON t.address IS NOT DISTINCT FROM r.address AND t.latitude = r.latitude AND t.longitude = r.longitude
+            WHERE year(created_date) = {y["year"]} GROUP BY ALL ORDER BY ALL) TO '{OUT / y["busy"]}' (FORMAT parquet, COMPRESSION zstd)""")
+        y["busy_bytes"] = (OUT / y["busy"]).stat().st_size
+    full["busy_at_least"] = 20
+
+
 def main() -> None:
     full = json.loads(get("files.json"))
     db = duckdb.connect()
@@ -58,6 +77,7 @@ def main() -> None:
         y["details_bytes"] = (OUT / y["details"]).stat().st_size
         whole.unlink()
     full["years"] = years
+    busy(full)
     save("files.json", json.dumps(full, indent=1).encode())
     print(sum(f.stat().st_size for f in OUT.rglob("*") if f.is_file()), "bytes")
 

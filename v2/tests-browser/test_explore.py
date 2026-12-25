@@ -1,8 +1,10 @@
 """The explore map (#206) in a real browser, offline, on a slice of the shared 311 files: Queens Joint
 Interest Area 480 (LaGuardia Airport), 2024 to 2026 (make_shared_fixture.py)."""
+import csv
 import json
 import math
 import re
+from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlsplit
 
 import pytest
@@ -45,6 +47,10 @@ def words(page) -> dict:
     return {k: v[0] for part in (u.query, u.fragment) for k, v in parse_qs(part).items()}
 
 
+def as_int(t) -> int:
+    return int(t.replace(",", ""))
+
+
 def n(page) -> int:
     return page.evaluate("boardstatMap.n")
 
@@ -82,14 +88,15 @@ def test_saved_links_and_the_district_page_open_this_map(page, base_url):
     still(page)
     count = n(page)
     assert "/explore.html" in page.url and words(page) == {k: v[0] for k, v in parse_qs(saved[1:]).items()}
-    page.goto(base_url + "district.html" + saved)
+    for q in (saved, saved + "&sort=count"):  # a district page's saved link too, with the same count
+        go(page, base_url, "district.html" + q)
+        assert "/explore.html" in page.url and n(page) == count and words(page) == {k: v[0] for k, v in parse_qs(saved[1:]).items()}
+    go(page, base_url, "district.html?geo=boro&id=queens")
+    assert "/explore.html" in page.url and words(page) == {"geo": "boro", "id": "queens"}
+    page.goto(base_url + "district.html?old=1&" + saved[1:])
     wait_for_data(page)
-    page.get_by_role("link", name="Open full-page map").click()
-    page.wait_for_selector("body[data-ready]", state="attached", timeout=30_000)
-    still(page)
-    assert "/explore.html" in page.url and n(page) == count
-    # Only the earlier map has 311 from before 2022.
-    page.goto(base_url + "map.html" + saved.replace("start=2025", "start=2021"))
+    assert "/district.html" in page.url
+    page.goto(base_url + "map.html?old=1&" + saved[1:])
     wait_for_data(page)
     assert "/map.html" in page.url
 
@@ -133,6 +140,12 @@ def test_a_link_with_one_date_means_what_it_means_elsewhere(page, base_url):
     both = n(page)
     go(page, base_url, AREA + "&start=2026-11-01&end=2026-11-30")
     assert both == n(page) + december > december > 0
+    whole = go(page, base_url, AREA + "&start=2024-07-01&end=2025-06-30") and n(page)
+    for old in ("explore.html", "map.html", "district.html"):  # an early end alone: the 12 months up to it
+        go(page, base_url, old + "?geo=cd&id=480&end=2025-06-30")
+        assert (words(page)["start"], words(page)["end"], n(page)) == ("2024-07-01", "2025-06-30", whole), old
+    go(page, base_url, "map.html?geo=cd&id=999")
+    assert "/explore.html" in page.url
 
 
 def test_a_status_with_no_requests_stays(page, base_url):
@@ -155,8 +168,7 @@ def test_a_link_from_before_the_data_says_so(page, base_url):
     go(page, base_url, AREA + "&start=2020-03-01&end=2024-06-30")
     note = page.locator("#notice")
     assert "This link asks for 311 from Mar 1, 2020" in note.inner_text()
-    assert page.evaluate(FITS) == [] and page.evaluate("(() => { const r = document.querySelector('#notice a').getBoundingClientRect(); return document.elementFromPoint(r.x + 5, r.y + 5).tagName; })()") == "A"
-    assert "map.html?geo=cd&id=480&start=2020-03-01" in unquote(note.locator("a").get_attribute("href"))
+    assert page.evaluate(FITS) == []
     note.get_by_role("button", name="Close this note").click()
     assert note.is_hidden()
 
@@ -186,6 +198,174 @@ def test_the_city_and_a_borough_follow_every_filter(page, base_url):
     assert got["status=Closed"] > got["status=not_closed"]
     page.locator("#tabs [data-t=changes]").click()
     assert "only " in page.locator("#page .show").inner_text()
+
+
+def test_a_borough_shows_its_busiest_addresses(page, base_url):
+    """From a small file. Each count must be the same as when every request is read."""
+    year = "start=2025-02-01&end=2026-01-31"
+    pile = "boardstatMap.piles.map((p) => [p.at[3], p.n]).sort()"
+    for q in ("", "&agency=DOT", "&status=not_closed"):
+        go(page, base_url, f"explore.html?geo=boro&id=queens&{year}{q}")
+        got = dict(page.evaluate(pile))
+        assert got and "20 or more requests in a year" in page.locator("#key").inner_text()
+        go(page, base_url, f"{AREA}&{year}{q}")
+        true = dict(page.evaluate(pile))
+        assert got == {k: true[k] for k in got} and max(true, key=true.get) in got, q
+    go(page, base_url, f"explore.html?geo=boro&id=queens&{year}&3d=1")
+    page.locator(".tag").first.click()  # a column's card, and its link
+    top = page.locator("#card h2").inner_text()
+    link = page.url
+    assert words(page)["card"].startswith("311:")
+    go(page, base_url, link)
+    assert page.locator("#card h2").inner_text() == top
+    count = as_int(page.locator("#card b").first.inner_text())
+    page.locator("#card").get_by_role("button", name="See each request here").click()  # needs every request, so it goes to the district
+    page.wait_for_function("() => document.querySelector('#page').innerText.includes('The agency wrote')")
+    assert words(page)["geo"] == "cd" and f"Only {top}." in page.locator("#page .flag").inner_text()
+    assert f"{count:,} requests, newest first" in page.locator("#page").inner_text()
+    page.get_by_role("button", name="Show every address").click()
+    assert page.locator("#page table tbody tr").first.inner_text().startswith(top)
+
+
+def test_a_whole_borough_is_read_only_when_asked(page, base_url, network):
+    asked = lambda: any("/requests/" in u for u in network.asked)  # noqa: E731
+    go(page, base_url, "explore.html?geo=boro&id=queens&start=2025-01-01&end=2025-12-31&tab=response")
+    body = page.locator("#page")
+    assert "has to read every request" in body.inner_text() and not asked()
+    body.get_by_role("button", name=re.compile(r"Read every request \(about \d+ MB\)")).click()
+    page.wait_for_function("() => document.querySelector('#page').innerText.includes('By problem')")
+    assert asked() and "closed in 14 days, half of the closed ones" in body.inner_text()
+    page.locator("#tabs [data-t=requests]").click()
+    page.wait_for_function("() => document.querySelector('#page').innerText.includes('The list')")
+    here = as_int(re.search(r"([\d,]+) requests, newest", body.inner_text())[1])
+    page.locator("#dates [data-e='0'][data-u='y']").select_option("2024")  # more months than were asked for: it asks again
+    page.wait_for_function("() => document.querySelector('#page').innerText.includes('has to read every request')")
+    go(page, base_url, AREA + "&start=2025-01-01&end=2025-12-31")
+    assert n(page) == here
+
+
+def test_without_the_busiest_addresses_a_borough_has_totals(page, base_url):
+    """The site can go up before the data server makes that file."""
+    def old_list(route):
+        doc = json.loads((SHARED / "files.json").read_text())
+        for y in doc["years"]:
+            del y["busy"]
+        route.fulfill(status=200, body=json.dumps(doc), headers={"access-control-allow-origin": "*", "content-type": "application/json"})
+
+    page.route("**/311/files.json", old_list)
+    go(page, base_url, "explore.html?geo=boro&id=queens")
+    assert n(page) > 0 and "Totals only, so no dots here." in page.locator("#key").inner_text()
+
+
+def test_the_csv_has_what_the_city_says_about_each_request(page, base_url):
+    go(page, base_url, AREA + "&start=2025-03-05&end=2025-04-20&tab=requests")
+    with page.expect_download() as d:
+        page.locator("#csv").click()
+    rows = list(csv.DictReader(Path(d.value.path()).open(newline="")))
+    assert len(rows) == as_int(re.search(r"([\d,]+) requests, newest", page.locator("#page").inner_text())[1])
+    assert len({r["unique_key"] for r in rows}) == len(rows) and {r["cd"] for r in rows} == {"480"}
+    assert min(r["created_date"] for r in rows) >= "2025-03-05" and max(r["created_date"] for r in rows) < "2025-04-21"
+    assert all(float(r["longitude"]) < -73 for r in rows) and any(r["resolution_description"] for r in rows)
+    one = next(r for r in rows if r["days_to_close"])
+    assert one["status"] == "Closed" and one["closed_date"] >= one["created_date"]
+    page.wait_for_function("() => document.querySelector('.rows')?.innerText.includes('311 number')")
+    assert f"311 number {rows[0]['unique_key']}." in page.locator(".rows li").first.inner_text()
+
+
+def test_a_csv_keeps_the_dates_it_was_asked_for(page, base_url):
+    """Someone changes the dates while the file is being made: its name and its rows still agree."""
+    page.route("**/311/**/requests/*.parquet*", lambda r: (page.wait_for_timeout(300), r.fallback()))
+    go(page, base_url, AREA + "&start=2025-10-01&end=2025-10-31&tab=requests")
+    with page.expect_download() as d:
+        page.locator("#csv").click()
+        page.evaluate("() => { const d = document.querySelector('#day0'); d.value = '2025-10-15'; d.dispatchEvent(new Event('change')); }")
+    rows = list(csv.DictReader(Path(d.value.path()).open(newline="")))
+    assert "2025-10-01-to-2025-10-31" in d.value.suggested_filename and min(r["created_date"] for r in rows)[:10] == "2025-10-01"
+    still(page)
+    page.unroute_all(behavior="ignoreErrors")
+
+
+def test_the_lines_follow_the_area_even_if_the_dates_change_first(page, base_url):
+    go(page, base_url, "explore.html?geo=cd")
+    page.route("**/boundaries/*/pp.geojson*", lambda r: (page.wait_for_timeout(600), r.fallback()))
+    page.evaluate("() => { document.querySelector('[data-kind=pp]').click(); setTimeout(() => { const y = document.querySelector('#dates [data-e=\"0\"][data-u=y]'); y.value = '2025'; y.dispatchEvent(new Event('change', { bubbles: true })); }, 100); }")
+    page.wait_for_function("async () => { const s = boardstatMap.map.getSource('cd'), d = await s.getData(); return boardstatMap.kind === 'pp' && d.features.every((f) => String(f.properties.label).startsWith('Precinct')); }", timeout=8000)
+    page.unroute_all(behavior="ignoreErrors")
+
+
+def test_exact_days_and_one_agency_by_name(page, base_url):
+    go(page, base_url, AREA + "&start=2025-01-01&end=2025-12-31")
+    every = n(page)
+    page.locator("#day0").fill("2025-03-05")
+    page.locator("#day0").blur()
+    still(page)
+    assert words(page)["start"] == "2025-03-05" and 0 < n(page) < every and "exact days" in page.locator("#days").inner_text()
+    page.locator("#dates [data-e='0'][data-u='m']").select_option("01")
+    still(page)
+    assert n(page) == every and page.locator("#day0").input_value() == "2025-01-01"
+    page.locator("#agency").click()
+    page.locator("#agency-l li", has_text="DOT:").click()
+    still(page)
+    one = n(page)
+    assert words(page)["agency"] == "DOT" and 0 < one < every
+    assert page.locator("#ag input:checked").count() == 1
+    page.locator("#byname").get_by_role("button", name=re.compile("Remove agency DOT")).click()
+    still(page)
+    assert n(page) == every and "agency" not in words(page)
+    # one of the agencies that share the "Other" box: the number beside the box is its own
+    go(page, base_url, AREA + "&start=2025-03-05&end=2025-06-20&agency=TLC")
+    assert 0 < n(page) < every and as_int(page.locator("[data-n]").last.inner_text()) == n(page)
+    assert page.locator("#dates-v").text_content() == "Mar 5, 2025 to Jun 20, 2025"
+
+
+def test_a_district_by_its_number(page, base_url):
+    go(page, base_url, "explore.html")
+    page.locator("[data-kind=cd]").focus()
+    page.keyboard.press("Enter")
+    page.locator("#area").focus()
+    page.keyboard.type("480")
+    page.keyboard.press("Enter")
+    still(page)
+    assert words(page)["id"] == "480"
+
+
+@pytest.mark.parametrize("sized", ["duo-full"], indirect=True)
+def test_the_reading_pages_stay_clear_of_safaris_buttons(sized, base_url):
+    for name in ("about", "help", "glossary", "whats-changed"):
+        sized.goto(f"{base_url}{name}.html")
+        right = sized.evaluate("Math.max(...[...document.querySelectorAll('a, p, li, button, input, textarea, h1, h2')].filter(e => e.checkVisibility()).map(e => e.getBoundingClientRect().right))")
+        assert right <= 382, (name, right)
+
+
+def test_the_map_prints_as_a_picture(page, base_url):
+    go(page, base_url, AREA)
+    page.evaluate("window.print = () => dispatchEvent(new Event('beforeprint'))")
+    page.locator("#prmap").click()
+    page.emulate_media(media="print")
+    assert page.locator("#paper").is_visible() and page.locator("#total").is_visible() and page.locator("#stage").is_hidden() and page.locator("#panel").is_hidden()
+    colors = "(() => { const c = document.querySelector('#paper canvas'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; const s = new Set(); for (let i = 0; i < d.length; i += 400) s.add(d.slice(i, i + 3).join()); return s.size; })()"
+    assert page.evaluate(colors) > 5  # not a blank sheet
+    page.emulate_media(media="screen")
+    assert page.locator("#paper").is_hidden() and page.locator("#stage").is_visible()
+
+
+def test_changes_has_shares_and_descriptions(page, base_url):
+    for where in (AREA + "&start=2025-01-01&end=2025-12-31", "explore.html?geo=boro&id=queens&start=2025-01-01&end=2025-12-31"):
+        go(page, base_url, where + "&tab=changes")
+        page.locator(".said").first.wait_for()
+        body = page.locator("#page")
+        assert "Is this place different?" in body.inner_text()
+        said = page.locator(".said").first
+        said.locator("summary").click()
+        total = as_int(said.locator("summary span").inner_text())
+        parts = [as_int(t) for t in said.locator("li span").all_inner_texts()]
+        rest = re.search(r"And ([\d,]+) more", said.inner_text())
+        if where.startswith(AREA):  # the test's split counts have only three of the borough's districts
+            assert sum(parts) + (as_int(rest[1]) if rest else 0) == total
+        first, count = said.locator("li button").first.inner_text(), parts[0]
+        said.locator("li button").first.click()
+        still(page)
+        assert n(page) == count and words(page)["desc"] in (first, "(none)")
 
 
 def test_the_split_counts_wait_until_they_are_wanted(browser, network, base_url):
@@ -575,8 +755,7 @@ def test_3d_has_outlines_and_no_district_blocks(page, base_url):
         page.wait_for_function("() => boardstatMap.map.getPitch() > 40 && !boardstatMap.map.isMoving()")
         assert page.evaluate(paint) == [True, "#000"], query
         assert not page.evaluate("boardstatMap.map.getStyle().layers.some((l) => l.type === 'fill-extrusion')")
-        # A borough has totals only, so its key promises no columns.
-        assert page.evaluate(key) == tap + ("." if query == "geo=boro" else " to see its columns.")
+        assert page.evaluate(key) == tap + " to see its columns."
         page.locator("#tilt").click()
         page.wait_for_function("() => boardstatMap.map.getPitch() === 0")
         assert page.evaluate(key) == f"Fewer More requests {tap}."

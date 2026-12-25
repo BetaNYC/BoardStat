@@ -825,8 +825,9 @@ that run. Rolling back the site code alone is safe too; the extra files are igno
 `site/explore.html` is one map for every kind of area: Citywide, Borough, Community Board, City
 Council District, Neighborhood (NTA), NYPD Precinct, Assembly District, Senate District, and a shape
 someone draws. "Open full-page map" and saved `map.html`
-links open it (`fullMapLink` in `js/filterstate.js`). `map.html` stays for the two things only it has: every
-request in a whole borough, and 311 from before 2022. `map.html?…&old=1` opens it anyway.
+links open it (`fullMapLink` in `js/filterstate.js`). `map.html?…&old=1` still opens the earlier map.
+Saved links to `district.html` open it too (a small script in that page), except with an address filter. `district.html?…&old=1`
+still opens the district page.
 
 - **Files.** `explore.html` has the page. `js/mapshell.js` runs its shape: tabs, search, panel, card,
   bottom strip, dates and the address bar. `js/explore.js` has the counting, the map, the filters and the
@@ -837,15 +838,22 @@ request in a whole borough, and 311 from before 2022. `map.html?…&old=1` opens
 - **Data.** Not the nightly build in `site/data/`, but BetaNYC's shared 311 files,
   `https://data.beta.nyc/311/files.json`: one Parquet file for each community district and year, with
   the area ids already in it, and monthly counts for every kind of area. They are made again every night
-  from the same City dataset, 2022 to today ([what is in them](https://data.beta.nyc/dataset/311)).
+  from the same City dataset, 2020 to today ([what is in them](https://data.beta.nyc/dataset/311)).
   Read with [hyparquet](https://github.com/hyparam/hyparquet) (0.1 MB) instead of DuckDB-WASM (7.7 MB).
-  A link that starts before 2022 says so and points to `map.html`.
+  A link that starts before 2020 says so.
 - **Totals or every request.** The city and the boroughs show totals, from the monthly counts. Description, status and
   agency are not in those, so for them the page reads `details`: the same counts split finer, for each community
   district, about 0.4 MB a year. It reads them when one of those filters is on, or when "Filter by kind" is open
   (`loadSplit` in `data311.js`, `splitCounts` in `explore.js`). Until the data server makes these files, the page says
-  that those filters need a smaller area. Exact days, circles, the request list, Response and Report need one either
-  way. Every smaller area loads its requests, for the months picked, and then what it takes to count the year before.
+  that those filters need a smaller area. Every smaller area loads its requests, for the months picked, and then what it takes to count the year before.
+- **A whole borough.** Its map draws `busy`: every address with 20 or more requests in any one year, and all its
+  requests, counted (`loadBusy`; about 1 MB for Brooklyn and a year). So the count at a dot is right for any dates and
+  filters, but quieter addresses are not drawn, and the page says so. Until the data server makes these files, a borough
+  has totals only. Response, the request list, Report and exact days need every request: "Read every request" loads them
+  (`deep` in `explore.js`), about 30 MB for Brooklyn and two years, 5 seconds and about 1 GB of memory on a desktop.
+  Phones should pick a smaller area, and the page says that too.
+- **The rest of a request.** The list shows the 311 number, the closing date and what the agency wrote. Those columns are
+  read only for the parts of the files the 60 requests on screen are in (`cells`). The CSV reads 23 of the City's columns.
 - **Slow phones.** `data311.js` reads a file's index, then only the months, neighborhoods and columns the screen
   needs, and keeps them while the area stays picked. The total comes first (from the counts), then the map,
   then the change from the year before. Closing dates load only for the Response and Report tabs. A bar shows

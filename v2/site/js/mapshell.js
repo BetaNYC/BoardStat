@@ -706,7 +706,7 @@ const glide = (map, center, zoom, offset = isSheet() ? [-20 - edge() / 2, -70] :
   map.easeTo({ center, zoom, offset, duration: calm ? 0 : 600 });
 
 /** One box to type in or pick from. options: () => [{ id, label }]. noun: what the options are. */
-export function combo({ id, label, placeholder, options, value, onPick, noun = 'place' }) {
+export function combo({ id, label, placeholder, options, value, onPick, noun = 'place', nouns = `${noun}s` }) {
   const el = document.createElement('div');
   el.className = 'combo';
   el.innerHTML = `<label class="lab" for="${id}">${label}</label><input id="${id}" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="${id}-l" autocomplete="off" spellcheck="false" placeholder="${placeholder}"><ul id="${id}-l" role="listbox" aria-label="${label}" hidden></ul><p class="sr" role="status"></p>`;
@@ -729,6 +729,7 @@ export function combo({ id, label, placeholder, options, value, onPick, noun = '
       all = options();
     if (!w.length) return all;
     const rank = (o) => {
+      if (String(o.id).toLowerCase() === w.join('')) return 0; // the City's own number: 306 is Brooklyn CD 6
       const h = clean(o.label).split(' '),
         j = h.join(' ');
       return w.every((x) => h.includes(x))
@@ -773,7 +774,7 @@ export function combo({ id, label, placeholder, options, value, onPick, noun = '
       ul.scrollTop = 0;
       ul.scrollIntoView({ block: 'nearest' });
       el.scrollIntoView({ block: 'nearest' });
-      say.textContent = `${list.length} ${noun}${list.length === 1 ? '' : 's'}`;
+      say.textContent = `${list.length} ${list.length === 1 ? noun : nouns}`;
     },
     shut = () => {
       draw(false);
@@ -815,7 +816,7 @@ export function combo({ id, label, placeholder, options, value, onPick, noun = '
 }
 
 /** A combo that takes several: each pick becomes a button that takes it out again. set(list) shows a new list. */
-export function chooseMany({ box, id, label, noun, options, onChange }) {
+export function chooseMany({ box, id, label, noun, nouns = `${noun}s`, options, onChange }) {
   let picked = [];
   const chips = document.createElement('div');
   chips.className = 'chips';
@@ -832,7 +833,7 @@ export function chooseMany({ box, id, label, noun, options, onChange }) {
     const b = e.target.closest('button');
     if (b) change(picked.filter((_, i) => i !== +b.dataset.i), true);
   };
-  const el = combo({ id, label, noun, placeholder: `All ${noun}s. Type or pick`, options: () => options().filter((x) => !picked.includes(x)).map((x) => ({ id: x, label: x })), onPick: (x) => change([...picked, x]) });
+  const el = combo({ id, label, noun, nouns, placeholder: `All ${nouns}. Type or pick`, options: () => options().filter((x) => !picked.includes(x)).map((x) => ({ id: x, label: x })), onPick: (x) => change([...picked, x]) });
   box.append(el, chips);
   return { set };
 }

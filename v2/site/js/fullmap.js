@@ -15,7 +15,7 @@
 // matching request is counted. The resolution text is read from the data files only when
 // a popup opens.
 import { loadManifest, renderDataStatus, registerData, reregisterData, query, el, setStatus, fmtDate, fmtInt, monthLabel, dataUrl } from './lib.js';
-import { filtersFromParams, filtersToParams, fullMapLink, keepKnownStatus, addressParams } from './filterstate.js';
+import { filtersFromParams, filtersToParams, keepKnownStatus, addressParams } from './filterstate.js';
 import { whereSql, NOT_CLOSED_SQL } from './filtersql.js';
 import { createFilterForm, tableLists, DATE_ORDER_MSG, matchMsg, formPartsReady, showPartsFailed } from './filterform.js';
 import { placeShapes, boundaryFile } from './requestmap.js';
@@ -424,12 +424,6 @@ async function main() {
   defaults = { start: manifest.window.default_start || manifest.window.start, end: manifest.window.end };
   // A link never carries an address (filtersToParams), and this page ignores one if it does.
   state = { ...filtersFromParams(params, defaults), addr: '', bbl: '' };
-  // Saved links to this page open the explore map when it can show the same thing (#206). ?old=1 stays here.
-  const to = fullMapLink(geo, geoId, state);
-  if (to.startsWith('explore.html') && !params.has('old')) {
-    location.replace(to);
-    return;
-  }
 
   document.title = `Map · ${district.label} · BoardStat 2.0 (prototype)`;
   $('title').textContent = `BoardStat · ${district.label} · 311 Requests`;

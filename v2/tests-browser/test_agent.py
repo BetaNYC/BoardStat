@@ -75,7 +75,7 @@ def test_agent_sets_the_group_and_applies(district):
 
     # The same link, opened fresh, gives the same page.
     other = district.context.new_page()
-    other.goto(district.url)
+    other.goto(district.url + "&old=1")  # without it the link opens the map (#216)
     wait_for_data(other)
     assert count(other) == after
     assert district.errors == []

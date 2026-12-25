@@ -9,7 +9,7 @@ import { towers } from './towers.js';
 import * as DB from './data311.js';
 import { areaAt, distanceM, inside, touches, box, toText, fromText, MAX_POINTS, FT_TO_M } from './shapes.js';
 import { GROUP_AGENCIES, GROUP_LABELS, GCOL, OTHER, groupOf, groupColorExpr, circlesData, chipGroups, chipView } from './piles.js';
-import { NOT_CLOSED, isIsoDate, filtersToParams, addressParams } from './filterstate.js';
+import { NOT_CLOSED, isIsoDate } from './filterstate.js';
 import { changesFor, changeText, NAME_CHANGES_HELP } from './typechanges.js';
 import { boroughBySlug } from './place.js';
 import { hoursSince, STALE_HOURS } from './lib.js';
@@ -80,6 +80,8 @@ let kind = 'city',
   b = LAST,
   busy = 0,
   more = 60,
+  only = null, // the Requests tab shows one address: its name in piles
+  onlyMore = '', // and what to add, when that address is on a district line
   CN = {},
   NAMES = {},
   TOP = [];
@@ -99,7 +101,11 @@ const shape = () => kind === 'draw',
   picked = () => (shape() ? !!S : id !== null),
   nm = () => (S ? S.name : id === null ? 'New York City' : label(kind, id));
 const cdsOf = (k, i) => A[k].ids[i].cds;
-const full = () => (shape() ? !!S : id !== null && kind !== 'boro' && cdsOf(kind, id).length > 0); // every request, not just totals
+/** The first and last month this tab needs, as places in ms. */
+const monthsNow = () => (ui.tab() !== 'report' ? [a, b] : yearly ? [I0, LAST] : [rm, rm]);
+let deep = null; // a borough's requests are read only when someone asks: the months they asked for, else null
+const asked = () => deep && monthsNow()[0] >= deep[0] && monthsNow()[1] <= deep[1];
+const full = () => (shape() ? !!S : id !== null && (kind !== 'boro' || asked()) && cdsOf(kind, id).length > 0); // every request, not just totals
 // A borough and the city have counts split by description, agency and status, once the data server makes them.
 const SPLIT = DB.canSplit(),
   wide = () => SPLIT && !full() && (id === null || kind === 'boro'),
@@ -109,6 +115,12 @@ const boroOf = Object.fromEntries(Object.entries(A.cd.ids).map(([i, x]) => [i, x
   yearsPicked = () => YEARS.map((y) => y.year).filter((y) => y >= yr(a) && y <= yr(b));
 /** What the filters count here: requests, or the split counts. Null: only the problem filter works. */
 const X = () => D ?? (wide() && W && DB.haveSplit(yearsPicked()) ? W : null);
+// A borough's map shows its busiest addresses, from a small file of their own.
+let B = null;
+const canDot = () => kind === 'boro' && id !== null && !full() && DB.canBusy(),
+  dots = () => canDot() && B?.id === id && yearsPicked().every((y) => B.ys.includes(y)),
+  /** What the map draws and its cards count: every request, or a borough's busiest addresses. */
+  M = () => D ?? (dots() ? B : null);
 let SP = null;
 const spec = () =>
   (SP ??= S
@@ -132,7 +144,7 @@ $('#part').textContent = PART ? `${mon(ms.at(-1))} is not finished: the data sto
 $('#boxes').innerHTML = GROUP_LABELS.map(
   (l, i) => `<label class="k"><input type="checkbox" data-g="${i}" checked><span class="sw" style="--c:${GCOL[i]}"></span><span data-l="${i}">${l}</span><span class="n" data-n="${i}"></span></label>`,
 ).join('');
-$('#foot').innerHTML = `<p id="links"></p><p><b>Source:</b> <a href="https://data.cityofnewyork.us/d/${SET}">311 Service Requests</a> (NYC 311, NYC Open Data), through ${day(THROUGH)}. BetaNYC modified this data. A BetaNYC prototype, not an official City product. <a href="about.html#map-h">About the map</a>.</p>`;
+$('#foot').innerHTML = `<p><b>Source:</b> <a href="https://data.cityofnewyork.us/d/${SET}">311 Service Requests</a> (NYC 311, NYC Open Data), through ${day(THROUGH)}. BetaNYC modified this data. A BetaNYC prototype, not an official City product. <a href="about.html#map-h">About the map</a>.</p>`;
 // About, Glossary, Help and What's changed come back to the map as it was left (tabs.js).
 addEventListener('pagehide', () => {
   try {
@@ -204,7 +216,7 @@ map.addLayer({
 const TW = towers(map, {
   colors: GCOL,
   name: (i) => `${fmt(piles[i].n)} requests at ${piles[i].at[0]}`,
-  open: (i) => D && openPile(i),
+  open: (i) => M() && openPile(i),
   pressed: () => {
     columns();
     bar();
@@ -286,6 +298,7 @@ function splitCounts() {
 }
 const none = () => off.size === GCOL.length,
   isOpen = (i) => D.status[D.s[i]] !== 'Closed',
+  size = (l, d) => (d.n ? l.reduce((s, i) => s + d.n[i], 0) : l.length), // how many requests these rows are
   in14 = (l) => {
     const v = l.filter((i) => D.m[i] <= LAST);
     return v.length ? Math.round((v.filter((i) => D.d[i] >= 0 && D.d[i] <= 14).length / v.length) * 100) : null;
@@ -296,6 +309,10 @@ const med = (l) => {
     .filter((x) => x >= 0)
     .sort((x, y) => x - y);
   return v.length ? (v.length % 2 ? v[v.length >> 1] : (v[v.length / 2 - 1] + v[v.length / 2]) / 2) : null;
+};
+const mean = (l) => {
+  const v = l.map((i) => D.d[i]).filter((x) => x >= 0);
+  return v.length ? sum(v) / v.length : null;
 };
 const days = (x) =>
   x === null ? '–' : x < 1 ? 'under 1 day' : ((r) => `${r} day${r === 1 ? '' : 's'}`)(Math.round(x * 10) / 10);
@@ -367,7 +384,9 @@ function columns() {
     bar();
   }
   if (up && built !== piles) {
-    TW.set(piles.map((p) => ({ x: p.x, y: p.y, n: p.n, c: chipGroups(p.c, Infinity) })));
+    // A borough is seen from far away, where only the tops show: its main agency goes on top.
+    const top = (c) => ((g) => (kind === 'boro' ? [...c.filter((x) => x !== g), ...c.filter((x) => x === g)] : c));
+    TW.set(piles.map((p) => ({ x: p.x, y: p.y, n: p.n, c: top(chipGroups(p.c, Infinity))(p.c.indexOf(Math.max(...p.c))) })));
     built = piles;
   }
   // Make room for the tallest column once for each area, not again when more months or a filter come in.
@@ -378,15 +397,14 @@ function columns() {
   for (const l of ['q', 'q-n']) map.setLayoutProperty(l, 'visibility', up ? 'none' : 'visible');
   map.setPaintProperty('cd', 'fill-opacity', shaded && !up ? fade(0.72) : 0); // no shading in 3D, only outlines
   const w = $('#what');
-  if (w) w.textContent = up ? TW.words('request') : 'One circle is one address. Bigger is more.';
+  if (w) w.textContent = `${up ? TW.words('request') : 'One circle is one address. Bigger is more.'}${D ? '' : ` Only addresses with ${DB.atLeast()} or more requests in a year.`}`;
   const k = $('#ramp');
   if (k) {
     k.hidden = up || !far;
     $('#toofar').hidden = up || far;
   }
   if ($('#noshade')) $('#noshade').hidden = up;
-  // A borough has totals only, so it gets no columns.
-  if ($('#tap')) $('#tap').textContent = `Tap ${kind === 'city' ? 'a district' : an(KN[kind])}${up && kind !== 'boro' ? ' to see its columns' : ''}.`;
+  if ($('#tap')) $('#tap').textContent = `Tap ${kind === 'city' ? 'a district' : an(KN[kind])}${up && (kind !== 'boro' || DB.canBusy()) ? ' to see its columns' : ''}.`;
 }
 map.on('zoom', () => {
   const k = $('#ramp');
@@ -413,33 +431,19 @@ const pileName = (i) => `311:${piles[i].at[3].replaceAll('|', ':')}`,
   openPile = (i, z) => showAt([piles[i].x, piles[i].y], pileCard(i), z, pileName(i));
 function pileCard(i) {
   const p = piles[i],
-    l = p.l,
+    d = M(),
     addr = p.at[0];
-  return `<h2>${esc(addr)}</h2><p><b>${fmt(l.length)}</b> request${l.length === 1 ? '' : 's'}, ${when()}. ${fmt(l.filter(isOpen).length)} not yet closed.</p><table><tbody>${by(
-    l,
-    'p',
-  )
+  return `<h2>${esc(addr)}</h2><p><b>${fmt(p.n)}</b> request${p.n === 1 ? '' : 's'}, ${when()}. ${fmt(size(p.l.filter((x) => d.status[d.s[x]] !== 'Closed'), d))} not yet closed.</p><table><tbody>${by(p.l, 'p', d)
     .slice(0, 5)
-    .map(([q, n]) => `<tr><td>${esc(D.problems[q])}</td><td class="n">${fmt(n)}</td></tr>`)
-    .join('')}</tbody></table><p class="small">One person can report many times.${addressLink(p)}</p>`;
+    .map(([q, n]) => `<tr><td>${esc(d.problems[q])}</td><td class="n">${fmt(n)}</td></tr>`)
+    .join('')}</tbody></table><button class="go" data-only="${esc(p.at[3])}">See each request here</button><p class="small">One person can report many times.</p>`;
 }
-/** The filters as BoardStat's other pages read them from a link. */
-const asFilters = () => ({
-  start: firstDay(),
-  end: lastDay(),
-  types: probs,
-  descs,
-  descEx,
-  status,
-  agencies: someAgencies() ? (X() ? X().agencies.map((g) => g[0]).filter(counted) : GROUP_AGENCIES.filter(counted)) : [],
-});
-/** A pile's own page, for an address with a house number. */
-function addressLink(p) {
-  const cd = /^\d/.test(p.at[0]) && areaAt(p.x, p.y, GEO.cd);
-  return cd ? ` <a href="address.html?${esc(addressParams('cd', cd, asFilters(), {}, p.at[0]))}">Open this address in BoardStat</a>, with what the agency wrote.` : '';
-}
-/** This borough on the page that has every chart for it. */
-const boroughPage = () => `district.html?${esc(filtersToParams('boro', boroughBySlug(id).slug, asFilters(), {}))}`;
+/** The way to every request of a whole borough. It is a big download, so it says how big first. */
+const deepButton = () => {
+  const { x, y, lo } = need(),
+    cds = cdsOf(kind, id);
+  return `<button type="button" class="go" data-deep>Read every request (about ${Math.ceil((DB.sizeOf(cds, x, y, ms) + (lo < x ? DB.sizeOf(cds, lo, x - 1, ms) / 2 : 0)) / 1e6)} MB)</button>`; // the year before is only counted
+};
 /** What a link asked for that totals cannot show. */
 const unused = () => !D && (wide() ? exact() && 'Totals here are for full months.' : (finer() || exact()) && 'Totals here are for full months and every description, status and agency.');
 function areaCard() {
@@ -452,11 +456,13 @@ function areaCard() {
   return `<h2>${esc(nm())}</h2><p><b>${fmt(n)}</b> requests, ${span(a, b)}${cmp ? `, ${change(n, p, probs).t} from a year before` : ''}${filterWords().length ? ` (${esc(filterWords().join('; '))})` : ''}.</p><table><tbody>${l
     .slice(0, 5)
     .map((t) => `<tr><td>${esc(t.p)}</td><td class="n">${fmt(t.n)}</td></tr>`)
-    .join('')}</tbody></table><p class="small">${unused() || 'Totals only.'} Pick a smaller area to see every address${kind === 'boro' && id ? `, or open <a href="${boroughPage()}">the borough page</a> for every chart` : ''}.</p>`;
+    .join('')}</tbody></table><p class="small">${unused() ? `${unused()} ` : ''}${canDot() ? `The map shows addresses with ${DB.atLeast()} or more requests in a year. ` : ''}Pick a smaller area to see every address${kind === 'boro' && id ? ', or read the whole borough. On a phone, a smaller area works better' : ''}.</p>${kind === 'boro' && id ? deepButton() : ''}`;
 }
 $('#card').addEventListener('click', (e) => {
   const p = e.target.closest('[data-pile]');
   if (p) return openPile(+p.dataset.pile);
+  const o = e.target.closest('[data-only]');
+  if (o) return onlyHere(o.dataset.only);
   const c = e.target.closest('[data-copy]');
   if (c)
     copyLink()
@@ -466,6 +472,33 @@ $('#card').addEventListener('click', (e) => {
       )
       .then((t) => (c.nextElementSibling.textContent = t));
 });
+/** The Requests tab, for one address. From a borough's map it goes to that address's community district first. */
+async function onlyHere(key) {
+  let more = '';
+  if (!D) {
+    // The dot's place is rounded, so next to a line it can be on the wrong side: try each district it touches until the count is the same.
+    const p = piles.find((x) => x.at[3] === key);
+    if (!p) return;
+    const e = 0.00006,
+      cds = cdsAt([[p.x - e, p.y - e], [p.x + e, p.y - e], [p.x + e, p.y + e], [p.x - e, p.y + e]]).map(String),
+      here = areaAt(p.x, p.y, GEO.cd),
+      count = () => piles.find((x) => x.at[3] === key)?.n ?? 0;
+    let best = null,
+      most = 0;
+    for (const cd of cds.sort((x, y) => (y === here) - (x === here))) {
+      if (!(await showArea('cd', cd)) || !D) return;
+      if (count() > most) [best, most] = [cd, count()];
+      if (most === p.n) break;
+    }
+    if (!best) return;
+    if (best !== id && (!(await showArea('cd', best)) || !D)) return;
+    if (most < p.n && !exact()) more = `Another ${fmt(p.n - most)} at this address ${p.n - most === 1 ? 'is' : 'are'} across the district line.`;
+  }
+  only = key;
+  onlyMore = more;
+  ui.setTab('requests');
+  PG.focus({ preventScroll: true });
+}
 const pileAt = (e) =>
   tall === '3d'
     ? TW.hit(e.point.x, e.point.y, matchMedia('(pointer:coarse)').matches ? 14 : 3)
@@ -473,19 +506,19 @@ const pileAt = (e) =>
 map.on('click', (e) => {
   const at = [e.lngLat.lng, e.lngLat.lat];
   if (pen) return addPoint(at, e);
-  const i0 = D ? pileAt(e) : -1;
+  const i0 = M() ? pileAt(e) : -1;
   if (i0 >= 0) return openPile(i0);
   if (kind === 'draw') return;
   const k = kind === 'city' ? 'cd' : kind,
     i = areaAt(...at, GEO[k]);
-  if (i && (i !== id || !D)) setArea(k, i);
+  if (i && (i !== id || !M())) setArea(k, i);
 });
 // By keyboard, Enter does what a tap in the middle of the map does, at the nearest address.
 map.getCanvas().addEventListener('keydown', (e) => {
   if (e.key !== 'Enter') return;
   const c = map.getCenter();
   if (pen) return addPoint([c.lng, c.lat]);
-  if (D) {
+  if (M()) {
     const m = map.project(c),
       away = (p) => { const q = map.project([p.x, p.y]); return (q.x - m.x) ** 2 + (q.y - m.y) ** 2; };
     const i = piles.reduce((best, p, j) => (best < 0 || away(p) < away(piles[best]) ? j : best), -1);
@@ -500,7 +533,7 @@ map.getCanvas().addEventListener('keydown', (e) => {
 map.on('mousemove', (e) => {
   map.getCanvas().style.cursor = pen
     ? 'crosshair'
-    : (D && pileAt(e) >= 0) || (!D && !shape() && map.queryRenderedFeatures(e.point, { layers: ['cd'] }).length)
+    : (M() && pileAt(e) >= 0) || (!M() && !shape() && map.queryRenderedFeatures(e.point, { layers: ['cd'] }).length)
       ? 'pointer'
       : '';
 });
@@ -642,7 +675,6 @@ function bar() {
     card,
     ...((shape() || typed) && { v: null, card: null }),
   });
-  $('#links').innerHTML = links();
 }
 /** The ticked agencies as a link has them: codes joined with |, "Other" for all the rest. Null: every agency. */
 const agencyWord = () => {
@@ -650,12 +682,6 @@ const agencyWord = () => {
   const rest = off.has(OTHER) ? [] : others ? [...others] : ['Other'];
   return [...GROUP_AGENCIES.filter((_, i) => !off.has(i)), ...rest].join('|') || 'none';
 };
-/** The same place and filters on BoardStat's other pages. */
-function links() {
-  const here = ['cd', 'cc', 'boro'].includes(kind) && id !== null;
-  const p = here && filtersToParams(kind, kind === 'boro' ? boroughBySlug(id).slug : id, asFilters(), {});
-  return here ? `<a href="district.html?${esc(p)}">${kind === 'boro' ? 'Borough' : 'District'} page for ${esc(nm())}</a>` : '';
-}
 map.on('moveend', bar);
 const copyLink = (ch) => navigator.clipboard.writeText(linkWith({ v: spot(map, tall === '3d', true).v, card, ...ch }));
 /** Read the filters from a link. Anything this map does not know keeps its usual setting. */
@@ -664,17 +690,11 @@ function fromLink(q) {
   // other one means "from a year ago" or "to today".
   const s = q.get('start'),
     e = q.get('end'),
-    x = monthAt(ms, s, e ? Math.max(0, ms.length - 13) : I0),
-    y = monthAt(ms, e, s ? ms.length - 1 : LAST, true);
-  if (x <= y && !(isIsoDate(s) && isIsoDate(e) && s > e)) {
-    a = x;
-    b = y;
-    if (isIsoDate(s) && s > `${ms[a]}-01`) from = DB.dayNumber(s);
-    if (isIsoDate(e) && e < endOf(ms[b]) && e < THROUGH) to = DB.dayNumber(e);
-  }
+    y = monthAt(ms, e, s ? ms.length - 1 : LAST, true),
+    x = monthAt(ms, s, e ? Math.max(0, Math.min(ms.length - 13, y - 11)) : I0); // an early end: the 12 months up to it
+  if (x <= y && !(isIsoDate(s) && isIsoDate(e) && s > e)) takeDays(s, e, x, y);
   if (isIsoDate(s) && s < YEARS[0].first_day) {
-    const old = new URLSearchParams(location.search);
-    notice(`This link asks for 311 from ${day(s)}. This map starts in ${mon(ms[0])}.${['cd', 'cc', 'boro'].includes(old.get('geo')) ? ` <a href="map.html?${esc(old)}">See the earlier map</a>, which starts in 2020.` : ''}`);
+    notice(`This link asks for 311 from ${day(s)}. This map starts in ${mon(ms[0])}.`);
   }
   const several = (k) => (q.get(k) ?? '').split('|').filter(Boolean);
   probs = [...new Set(several('type').map(DB.problemName))];
@@ -695,6 +715,8 @@ function showFilters() {
   $('#descx').checked = descEx;
   $('#descx').closest('label').hidden = !descs.length;
   for (const c of document.querySelectorAll('[data-g]')) c.checked = !off.has(+c.dataset.g);
+  const names = new Map(X()?.agencies);
+  agencyBox.set((named || others) && !none() ? agencyWord().split('|').map((g) => (names.get(g) ? `${g}: ${names.get(g)}` : g)) : []);
   $(`[data-l="${OTHER}"]`).textContent = others ? `Only ${[...others].join(', ')}` : GROUP_LABELS[OTHER];
 }
 /** The filters that are on, in words. */
@@ -731,6 +753,7 @@ async function setArea(k, i = null, zoom = true) {
   SP = null;
   OLD = {};
   more = 60;
+  deep = only = null;
   bar();
   if (i !== null || k !== 'city') ui.greetOff();
   chooser(same && i !== null);
@@ -738,13 +761,14 @@ async function setArea(k, i = null, zoom = true) {
   map.getSource('shape').setData(fc([]));
   if (!shape()) {
     const g = await lines(k === 'city' ? 'cd' : k);
-    if (n !== busy) return;
-    map.getSource('cd').setData(g);
+    if (kind !== k || id !== i) return;
+    map.getSource('cd').setData(g); // even when the dates or a filter have changed since: the area is still this one
   }
-  if (n !== busy) return;
+  if (kind !== k || id !== i) return;
   if (zoom && !shape()) toArea();
+  if (n !== busy) return;
   await refresh();
-  if (n + 1 === busy && i !== null && !D && zoom && ui.tab() === 'map') ui.showCard(areaCard());
+  if (n + 1 === busy && i !== null && !D && zoom && ui.tab() === 'map' && !(isSheet() && canDot())) ui.showCard(areaCard()); // on a phone the card would hide a borough's dots, and the strip has the total
 }
 const say = (t) => {
   const el = $('#picksay');
@@ -812,6 +836,7 @@ async function useShape(s) {
   SP = null;
   OLD = {};
   more = 60;
+  deep = only = null;
   bar();
   ui.greetOff();
   chooser();
@@ -953,6 +978,28 @@ const descBox = chooseMany({
     pickedNew();
   },
 });
+let named = false; // the agencies were picked by name, so the box says which
+// "DOE: Department of Education". Only some places have the full names, so the code alone is enough.
+const agencyBox = chooseMany({
+  box: $('#byname'),
+  id: 'agency',
+  label: 'One agency by name',
+  noun: 'agency',
+  nouns: 'agencies',
+  options: () => X().agencies.map(([g, n]) => (n ? `${g}: ${n}` : g)).sort(),
+  onChange: (list) => {
+    const codes = list.map((x) => x.split(':')[0]);
+    off.clear();
+    others = null;
+    named = codes.length > 0;
+    if (codes.length) {
+      GROUP_AGENCIES.forEach((c, i) => codes.includes(c) || off.add(i));
+      const rest = codes.filter((c) => groupOf(c) === OTHER);
+      rest.length ? (others = new Set(rest)) : off.add(OTHER);
+    }
+    pickedNew();
+  },
+});
 /** A filter changed that needs no new data. */
 const pickedNew = () => {
   ui.closeCard();
@@ -974,10 +1021,37 @@ const setDates = (x, y) => {
   ui.closeCard();
   refresh();
 };
+/** Take a first and last day, or null for an end that is left open. x and y: the months to use then. */
+function takeDays(s, e, x, y) {
+  a = x;
+  b = y;
+  from = to = null;
+  if (isIsoDate(s) && s > `${ms[a]}-01`) from = DB.dayNumber(s);
+  if (isIsoDate(e) && e < endOf(ms[b]) && e < THROUGH) to = DB.dayNumber(e);
+}
+const D0 = $('#day0'),
+  D1 = $('#day1');
+function showDays() {
+  D0.min = D1.min = YEARS[0].first_day;
+  D0.max = D1.max = THROUGH;
+  D0.value = firstDay();
+  D1.value = lastDay() < THROUGH ? lastDay() : THROUGH;
+  $('#exactly').hidden = !full();
+}
+D0.onchange = D1.onchange = (ev) => {
+  let s = D0.value,
+    e = D1.value;
+  if (!D0.validity.valid || !D1.validity.valid || !s || !e) return; // still typing, or outside the data
+  if (s > e) ev.target === D0 ? (e = s) : (s = e); // the other end follows, as the menus do
+  takeDays(s, e, monthAt(ms, s, a), monthAt(ms, e, b, true));
+  ui.closeCard();
+  refresh();
+};
 $('#y12').onclick = () => setDates(I0, LAST);
 const every = (on) => {
   off.clear();
   others = null;
+  named = false;
   if (!on) GCOL.forEach((_, i) => off.add(i));
   pickedNew();
 };
@@ -989,6 +1063,7 @@ $('#ag').addEventListener('change', (e) => {
   const g = +e.target.dataset.g;
   e.target.checked ? off.delete(g) : off.add(g);
   if (g === OTHER) others = null;
+  named = false;
   pickedNew();
 });
 
@@ -1001,7 +1076,7 @@ let OLD = {},
 function need() {
   const t = ui.tab(),
     r = t === 'report',
-    [x, y] = !r ? [a, b] : yearly ? [I0, LAST] : [rm, rm],
+    [x, y] = monthsNow(),
     lo = (r ? yearly && TWO : canCompare()) ? x - 12 : x;
   return { x, y, lo, closed: r || t === 'response', ys: YEARS.map((z) => z.year).filter((z) => z >= yr(lo) && z <= yr(y)) };
 }
@@ -1034,7 +1109,9 @@ async function refresh() {
     fine = wide() && finer(),
     wait = !DB.haveCounts(w.ys, kinds) || (full() && !DS.some((d) => covers(d, w))) || (fine && !DB.haveSplit(w.ys)),
     key = JSON.stringify([kind, id, probs, a, b, from, to, w.ys, fine && [descs, descEx, status, agencyWord()]]);
+  if (!full()) D = null; // a borough can go back to totals, when the dates grow
   ui.dates(a, b);
+  showDays();
   ui.value('dates', when());
   if (!wait && key === last && CN.city) {
     if (full()) D = DS.find((d) => covers(d, w));
@@ -1127,9 +1204,26 @@ $('#kinds').addEventListener('toggle', () => shown && shown === busy && choices(
 /** How many requests each agency group has, beside its box. */
 function agencyCounts(l, d) {
   const per = Array(GCOL.length).fill(0);
-  for (const [g, n] of by(l, 'g', d)) per[groupOf(d.agencies[g][0])] += n;
+  for (const [g, n] of by(l, 'g', d)) {
+    const c = d.agencies[g][0],
+      k = groupOf(c);
+    if (k !== OTHER || !others || others.has(c)) per[k] += n; // "Only TLC" counts only TLC
+  }
   document.querySelectorAll('[data-n]').forEach((el) => (el.textContent = fmt(per[+el.dataset.n])));
 }
+/** Printing the Map tab: a still picture of the map, with the total and the key under it. */
+const paper = () => {
+  if (ui.tab() !== 'map') return;
+  map.redraw(); // now, in this turn: a WebGL picture is gone right after it is shown
+  const from = map.getCanvas(),
+    to = $('#paper canvas');
+  to.width = from.width;
+  to.height = from.height;
+  to.getContext('2d').drawImage(from, 0, 0);
+  $('#paper p').textContent = `BoardStat, ${nm()}, ${when()}. Source: NYC 311 (NYC Open Data, ${SET}), through ${day(THROUGH)}. BetaNYC modified this data. ${location.host}${location.pathname}`;
+};
+addEventListener('beforeprint', paper);
+$('#prmap').onclick = () => print();
 /** Put the year before behind the requests that are here, then show the change. */
 async function yearBefore(n, d, lo) {
   const e = await DB.loadRequests(spec(), lo, d.lo - 1, ms, { closed: !!d.d, D: d, note: progress(n) });
@@ -1149,7 +1243,11 @@ function failed(n, e) {
   if (ui.tab() !== 'map') PG.innerHTML = '<h2>This did not load</h2><p>Check your connection.</p><button type="button" class="go f" data-again>Try again</button>';
 }
 document.addEventListener('click', (e) => {
-  if (!e.target.closest('[data-again]')) return;
+  if (e.target.closest('[data-deep]')) {
+    const [x, y] = monthsNow();
+    deep = [Math.min(x, deep?.[0] ?? x), Math.max(y, deep?.[1] ?? y)];
+    ui.closeCard();
+  } else if (!e.target.closest('[data-again]')) return;
   (ui.tab() === 'map' ? map.getCanvas() : PG).focus({ preventScroll: true }); // the button goes away
   refresh();
 });
@@ -1160,8 +1258,9 @@ function render() {
   bar();
   more = 60;
   ui.value('kinds', filterWords().join(', ') || 'All');
+  ui.value('dates', when()); // exact days are known once the requests are here
   $('#days').hidden = !exact();
-  $('#days').textContent = !exact() ? '' : D ? `The link asks for exact days: ${when()}. Pick a month to go back to whole months.` : `The link asks for exact days, but totals here are for whole months. Pick a smaller area to count from ${day(firstDay())} to ${day(lastDay())}.`;
+  $('#days').textContent = !exact() ? '' : D ? `These are exact days: ${when()}. Pick a month to go back to whole months.` : `You asked for exact days, but totals here are for whole months. Pick a smaller area to count from ${day(firstDay())} to ${day(lastDay())}.`;
   if (D && !(D.x <= a && D.y >= b)) return page(ui.tab()); // a report on other months than the map's. The map is made again when it is back.
   const ys = need().ys;
   let n,
@@ -1171,7 +1270,7 @@ function render() {
     hi = ms.findLastIndex((m) => +m.slice(0, 4) <= Math.max(ys.at(-1), yr(b))); // the chart shows the years that are loaded
   if (D) {
     const look = JSON.stringify([D.x, D.y, D.m.length - D.m.findIndex((m) => m < D.x), a, b, from, to, probs, descs, descEx, status, agencyWord()]);
-    if (drawn?.look !== look || drawn.addr !== D.addr) draw(look);
+    if (drawn?.look !== look || drawn.addr !== D.addr) draw(look, D);
     n = drawn.n;
     if (compared()) prev = ix(a - 12, b - 12).length;
     // Every month in the chart: from the counts, unless a filter is on that they do not have
@@ -1186,9 +1285,15 @@ function render() {
     n = cut(v);
     if (canCompare()) prev = cut(v, a - 12, b - 12);
     vals = [...v];
-    piles = [];
-    drawn = null;
-    map.getSource('q').setData(fc([]));
+    if (dots()) {
+      const look = JSON.stringify([id, B.ys, a, b, probs, descs, descEx, status, agencyWord()]);
+      if (drawn?.look !== look || drawn.addr !== B.addr) draw(look, B);
+    } else {
+      piles = [];
+      drawn = null;
+      map.getSource('q').setData(fc([]));
+      if (canDot()) busiest();
+    }
   }
   const c = prev !== null && change(n, prev, probs),
     wait = shape() && !S;
@@ -1231,43 +1336,65 @@ function render() {
   // From far away on a phone, full-width black lines run together, and the neighborhoods are the smallest.
   map.setPaintProperty('cd-line', 'line-width', ['interpolate', ['linear'], ['zoom'], ...(kind === 'nta' ? [8.5, 0.4, 11, 1.2] : [7, 0.4, 8.5, 1.2])]);
   map.setFilter('cd-on', ['==', ['get', 'id'], shape() ? '' : (id ?? '')]);
-  map.setPaintProperty('cd-on', 'line-color', D ? '#2359a8' : '#c2410c');
-  $('#key').innerHTML = D
+  map.setPaintProperty('cd-on', 'line-color', M() ? '#2359a8' : '#c2410c');
+  $('#key').innerHTML = M()
     ? [...GROUP_AGENCIES, 'Other']
         .map((x, i) => (off.has(i) ? '' : `<li><span class="sw" style="--c:${GCOL[i]}"></span>${x}</li>`))
         .join('') + (off.size === GCOL.length ? '<li>No agency is picked, so the map is empty.</li>' : '<li id="what"></li>')
     : kind === 'draw'
       ? '<li>Draw around a place to count its requests.</li>'
       : id !== null
-        ? `<li><span class="sw r q" style="--c:#c2410c"></span>${esc(nm())}</li><li>Totals only, so no dots here.</li>`
+        ? `<li><span class="sw r q" style="--c:#c2410c"></span>${esc(nm())}</li><li id="dotsay">${canDot() ? 'Loading the busiest addresses… <span class="loading"></span>' : 'Totals only, so no dots here.'}</li>`
         : wide() && finer() && !['city', 'cd', 'boro'].includes(kind)
           ? '<li id="noshade">No shades with these filters: they are counted for community districts and boroughs only.</li><li id="tap"></li>'
           : `<li id="ramp">Fewer ${RAMP.map((x) => `<i style="background:${x}"></i>`).join('')} More requests</li><li id="toofar" hidden>Zoom out to compare areas by shade.</li><li id="tap"></li>`;
   $('#key').insertAdjacentHTML('beforeend', `<li class="note">${CAVEAT}</li>`);
   columns();
   if (ui.tab() !== 'map') page(ui.tab());
-  window.boardstatMap = { map, setArea, columns: TW.layer, piles, kind, id, from: firstDay(), to: lastDay(), n, shade: (i) => cut(CN.shade[i]), ready: !full() || (!!D && (!canCompare() || compared())) }; // for the browser tests
+  window.boardstatMap = { map, setArea, columns: TW.layer, piles, kind, id, from: firstDay(), to: lastDay(), n, shade: (i) => cut(CN.shade[i]), ready: full() ? !!D && (!canCompare() || compared()) : !canDot() || dots() }; // for the browser tests
 }
-/** Put the picked requests on the map: one pile for each address, and how many each agency has. */
-function draw(look) {
-  const l = ix(a, b),
-    all = someAgencies() ? ix(a, b, 'agency') : l,
-    G = D.agencies.map((x) => groupOf(x[0])),
+/** A borough's busiest addresses. They come after its totals, which do not wait. */
+async function busiest() {
+  const n = busy,
+    ys = yearsPicked(),
+    boro = id;
+  try {
+    const d = await DB.loadBusy(boro, ys, ms, progress(n));
+    if (n !== busy) return;
+    B = { ...d, id: boro, ys };
+  } catch (e) {
+    console.info(e.message);
+    if (n === busy && $('#dotsay')) $('#dotsay').innerHTML = 'The dots did not load. <button type="button" class="go" data-again>Try again</button>';
+    return;
+  }
+  render();
+}
+/** Put the picked requests of d on the map: one pile for each address, and how many each agency has. */
+function draw(look, d) {
+  const l = ix(a, b, 0, d),
+    G = d.agencies.map((x) => groupOf(x[0])),
     at = new Map();
-  agencyCounts(all, D);
+  if (d === D) agencyCounts(someAgencies() ? ix(a, b, 'agency') : l, D);
   for (const i of l) {
-    let p = at.get(D.a[i]);
+    let p = at.get(d.a[i]);
     if (!p) {
-      const s = D.addr[D.a[i]];
-      at.set(D.a[i], (p = { at: s, x: s[1], y: s[2], n: 0, c: Array(GCOL.length).fill(0), l: [] }));
+      const s = d.addr[d.a[i]];
+      at.set(d.a[i], (p = { at: s, x: s[1], y: s[2], n: 0, c: Array(GCOL.length).fill(0), l: [] }));
     }
-    p.n++;
-    p.c[G[D.g[i]]]++;
+    const n = d.n ? d.n[i] : 1;
+    p.n += n;
+    p.c[G[d.g[i]]] += n;
     p.l.push(i);
   }
   piles = [...at.values()];
-  map.getSource('q').setData(circlesData(piles));
-  drawn = { look, addr: D.addr, n: l.length };
+  const c = circlesData(piles);
+  if (kind === 'boro') {
+    // Thousands of addresses in one view: small circles, sized against the biggest one, so the busiest stand out.
+    const most = piles.reduce((m, p) => Math.max(m, p.n), 1);
+    for (const f of c.features) f.properties.r = 1.2 + 20 * Math.sqrt(f.properties.n / most);
+  }
+  map.getSource('q').setData(c);
+  drawn = { look, addr: d.addr, n: l.length };
 }
 const sumOf = (o) => {
   const v = ms.map(() => 0);
@@ -1291,7 +1418,8 @@ const tr = (c) =>
   pct = (x) => (x === null ? ['–', null] : [x + '%', x]),
   chg = (c) => [c.t, c.p ?? null],
   pb0 = (p) => [pb(p), p],
-  pb = (p) => `<button class="lk" data-p="${esc(p)}">${esc(p)}</button>`;
+  pb = (p) => `<button class="lk" data-p="${esc(p)}">${esc(p)}</button>`,
+  printB = '<button type="button" class="go noprint" id="prt">Print this page</button>';
 /** What a page is showing. skip: filters it does not use. */
 const showing = (...skip) =>
   `<p class="show"><b>Showing:</b> ${esc([nm(), when(), ...(skip.includes('problem') || !probs.length ? ['all problems'] : []), ...filterWords(skip)].join(', '))}.</p>`;
@@ -1299,8 +1427,74 @@ const empty = (t) =>
   `<h2>${t}</h2><p class="flag"><b>No agency is picked,</b> so there is nothing to show.</p><button class="go f" data-every="1">Pick all agencies</button>${SRC}`; // the boxes are all off
 const whole = () =>
   filterWords().length ? '<p class="flag noprint">This report always covers every request here, whatever is picked under Filter by kind.</p>' : '';
-const less = (t) =>
-  `<h2>${t}</h2><p>${kind === 'boro' && id ? 'A whole borough is too big for this page. Pick a smaller area.' : picked() ? 'No reports here in these files.' : shape() ? 'Draw a shape first.' : 'Pick an area first.'}</p>${kind === 'boro' && id ? `<p><a href="${boroughPage()}">Open the borough page</a>, which has every chart for ${esc(nm())}.</p>` : ''}${SRC}`;
+const less = (t, extra = '') =>
+  `<h2>${t}</h2><p>${kind === 'boro' && id ? `For a whole borough, this page has to read every request there, ${span(...monthsNow())}. On a phone, pick a smaller area or fewer months.` : picked() ? 'No reports here in these files.' : shape() ? 'Draw a shape first.' : 'Pick an area first.'}</p>${kind === 'boro' && id ? deepButton() : ''}${extra}${SRC}`;
+/** Each problem's share of all requests here, in the borough and in the city. l: [problem, count here]. n: every request here. */
+function shares(l, n) {
+  if (id === null || finer() || (D && exact()) || !n) return ''; // the borough and the city have whole months, and every kind
+  const now = [ms[a], ms[b]],
+    bo = kind === 'boro' ? null : A[kind].ids[id].boro,
+    of = (k, i) => {
+      const r = DB.problemsBy(k, i, now, null),
+        all = sum(r.map((x) => x.n)),
+        m = new Map(r.map((x) => [x.p, x.n]));
+      return (p) => (all ? ((m.get(p) ?? 0) / all) * 100 : 0);
+    },
+    boro = bo && of('boro', bo),
+    city = of('city', null),
+    c = (v) => [`${v < 1 && v > 0 ? 'under 1' : Math.round(v)}%`, v];
+  return `<h3>Is this place different?</h3>${T(
+    ['Problem', 'Share here', ...(bo ? [bo] : []), 'New York City'],
+    l.map(([p, k]) => tr([pb0(p), c((k / n) * 100), ...(bo ? [c(boro(p))] : []), c(city(p))])),
+    ['Share here', 'descending'],
+    'Is this place different?',
+  )}<p class="small">Of every request here, how many were about each problem.</p>`;
+}
+/** What people described, under each of the most reported problems. */
+function described(l) {
+  const H = '<h3>What people described</h3>',
+    d = X();
+  if (!d) {
+    if (!wide()) return '';
+    const n = busy;
+    DB.loadSplit(yearsPicked(), ms, progress(n)).then(
+      (w) => {
+        W = w;
+        if (n !== busy) return;
+        kindBox();
+        if (ui.tab() === 'changes') page('changes');
+      },
+      () => n === busy && $('#descsay') && ($('#descsay').textContent = 'The descriptions did not load. Pick the tab again to retry.'),
+    );
+    return `${H}<p id="descsay">Loading… <span class="loading"></span></p>`;
+  }
+  const in_ = new Map(l.map(([p]) => [d.problems.indexOf(p), new Map()]));
+  for (const i of ixHere(a, b, 'p')) {
+    const m = in_.get(d.p[i]);
+    if (m) m.set(d.t[i], (m.get(d.t[i]) ?? 0) + (d.n ? d.n[i] : 1));
+  }
+  return `${H}<p class="small">Open a problem to see what people said about it. Pick a description to see it on the map.</p>${l
+    .map(([p, k]) => {
+      const t = [...in_.get(d.problems.indexOf(p))].sort((x, y) => y[1] - x[1]);
+      return `<details class="said"><summary>${esc(p)} <span class="small">${fmt(k)}</span></summary><ul>${t
+        .slice(0, 10)
+        .map(([x, n]) => `<li><button class="lk" data-p="${esc(p)}" data-t="${esc(d.desc[x] || '(none)')}">${esc(d.desc[x] || 'No description')}</button> <span class="small">${fmt(n)}</span></li>`)
+        .join('')}${t.length > 10 ? `<li class="small">And ${fmt(sum(t.slice(10).map((x) => x[1])))} more, in ${t.length - 10} other descriptions.</li>` : ''}</ul></details>`;
+    })
+    .join('')}`;
+}
+/** The addresses with the most, for the filters that are on. */
+function topAddresses(d, l) {
+  const r = by(l, 'a', d).filter(([i]) => d.addr[i][0] !== 'No address given').slice(0, 15);
+  return r.length
+    ? `<h3>Addresses with the most</h3>${T(
+        ['Address', 'Requests'],
+        r.map(([i, k]) => tr([[`<button class="lk" data-a="${i}">${esc(d.addr[i][0])}</button>`, d.addr[i][0]], num(k)])),
+        ['Requests', 'descending'],
+        'Addresses with the most',
+      )}<p class="small">The top ${r.length}. One person can report many times.</p>`
+    : '';
+}
 /** Draw a tab's page. Whoever is on one of its controls stays there. */
 function page(t) {
   const at = PG.contains(document.activeElement) && document.activeElement,
@@ -1346,20 +1540,20 @@ function sortBy(b) {
   order(w, s);
 }
 function changes() {
-  const H = '<h2>Are reports going up or down?</h2>';
+  const H = '<h2>Are reports going up or down?</h2>',
+    more2 = (l, n) => shares(l, n) + described(l) + printB;
   if (!D && shape()) return less('Are reports going up or down?');
   if (X() && none()) return empty('Are reports going up or down?');
   if (!canCompare()) {
-    const l = D
-      ? by(ix(a, b, 'p'), 'p')
-          .slice(0, 10)
-          .map(([q, k]) => [D.problems[q], k])
-      : TOP.slice(0, 10).map((x) => [x.p, x.n]);
+    const x = D && by(ix(a, b, 'p'), 'p').map(([q, k]) => [D.problems[q], k]),
+      all = x || TOP.map((x) => [x.p, x.n]),
+      l = all.slice(0, 10),
+      n0 = sum(all.map((x) => x[1]));
     return `${H}${showing('problem')}<p class="flag">${X() && status ? 'To compare with a year before, set Status to “Any status”. Older requests have had longer to close, so comparing them by status would mislead.' : `To compare with a year before, pick full months from ${mon(ms[ms.findIndex((_, i) => i >= 12 && yearAgo(i))])} to ${mon(ms[LAST])}.`}</p>${TWO ? '<button class="go" data-y>Use the last 12 full months</button>' : ''}<h3>Ten most reported problems</h3>${T(
       ['Problem', 'Requests'],
       l.map(([p, k]) => tr([pb0(p), num(k)])),
       ['Requests', 'descending'],
-    )}<p class="small">${CAVEAT}</p>${SRC}`;
+    )}<p class="small">${CAVEAT}</p>${more2(l, n0)}${SRC}`;
   }
   const row = (t, v) => {
       const c = change(cut(v), cut(v, a - 12, b - 12));
@@ -1403,7 +1597,7 @@ function changes() {
      ['Problem', 'Now', 'Year before', 'Change'],
      l.map((x) => tr([pb0(x.p), num(x.n), num(x.w), chg(change(x.n, x.w, [x.p]))])),
      ['Now', 'descending'],
-   )}<p class="small">Pick a problem to see it on the map. No percent when last year had under 50, and those go last when you sort by change. ${CAVEAT}</p>${SRC}`;
+   )}<p class="small">Pick a problem to see it on the map. No percent when last year had under 50, and those go last when you sort by change. ${CAVEAT}</p>${more2(l.map((x) => [x.p, x.n]), n)}${SRC}`;
 }
 function response() {
   if (!D) return less('Is the City responding?');
@@ -1411,8 +1605,14 @@ function response() {
   if (a > 0) older(a, false);
   const l = ix(a, b, 'status'),
     pv = canCompare() && ix(a - 12, b - 12, 'status'),
-    rows = by(l, 'g').filter((x) => x[1] >= 50);
+    rows = by(l, 'g').filter((x) => x[1] >= 50),
+    each = by(l, 'p').filter((x) => x[1] >= 50).slice(0, 15),
+    all = in14(l);
   return `<h2>Is the City responding?</h2>${showing('status')}${status ? '<p class="flag">Status is not used on this page, because it is about how many were closed.</p>' : ''}${
+    l.length
+      ? `<p>All ${fmt(l.length)} requests together: ${all === null ? '' : `<b>${all}%</b> closed in 14 days, `}half of the closed ones within <b>${days(med(l))}</b>, average <b>${days(mean(l))}</b>, and <b>${fmt(l.filter((i) => isOpen(i)).length)}</b> still open.</p>`
+      : ''
+  }${
     rows.length
       ? T(
           ['Agency', 'Requests', 'Closed in 14 days', ...(pv ? ['Year before'] : []), 'Half closed within', 'Still open'],
@@ -1421,7 +1621,7 @@ function response() {
               q = pv && pv.filter((i) => D.g[i] === g),
               z = in14(s);
             return tr([
-              [`<b>${esc(D.agencies[g][0])}</b><br><span class="small">${esc(D.agencies[g][1])}</span>`, D.agencies[g][0]],
+              [`<b>${esc(D.agencies[g][0])}</b> <br><span class="small">${esc(D.agencies[g][1])}</span>`, D.agencies[g][0]],
               num(n),
               pct(z),
               ...(pv ? [pct(q.length >= 50 ? in14(q) : null)] : []),
@@ -1433,7 +1633,19 @@ function response() {
         )
       : '<p class="flag">No agency has 50 or more requests for these choices.</p>'
   }
-   <p class="small">Agencies with 50 or more requests. “Closed in 14 days” is a share of all requests. ${PART ? `${mon(ms.at(-1))} is too new to count there. ` : ''}“Half closed within” counts closed requests only. ${CAVEAT}</p>${a > 0 ? (older(a, false) ? `<p class="flag"><b>${fmt(OLD[a].older.filter((r) => (!probs.length || probs.includes(r.problem)) && (!descs.length || descs.includes(r.desc || '(none)') !== descEx) && counted(r.agency)).length)}</b> requests here from before ${mon(ms[a])} are still open, counting back to ${mon(ms[0])} only.</p>` : `<p class="flag" id="oldwait">${oldSay(a)}</p>`) : ''}${SRC}`;
+   <p class="small">Agencies with 50 or more requests. “Closed in 14 days” is a share of all requests. ${PART ? `${mon(ms.at(-1))} is too new to count there. ` : ''}“Half closed within” and “Average” count closed requests only. A few very slow ones pull the average up. ${CAVEAT}</p>${
+    each.length
+      ? `<h3>By problem</h3>${T(
+          ['Problem', 'Requests', 'Closed in 14 days', 'Half closed within', 'Average', 'Still open'],
+          each.map(([q, n]) => {
+            const s = l.filter((i) => D.p[i] === q);
+            return tr([pb0(D.problems[q]), num(n), pct(in14(s)), [days(med(s)), med(s)], [days(mean(s)), mean(s)], num(s.filter((i) => isOpen(i)).length)]);
+          }),
+          ['Requests', 'descending'],
+          'By problem',
+        )}<p class="small">The ${each.length} most reported, with 50 or more requests.</p>`
+      : ''
+  }${a > 0 ? (older(a, false) ? `<p class="flag"><b>${fmt(OLD[a].older.filter((r) => (!probs.length || probs.includes(r.problem)) && (!descs.length || descs.includes(r.desc || '(none)') !== descEx) && counted(r.agency)).length)}</b> requests here from before ${mon(ms[a])} are still open, counting back to ${mon(ms[0])} only.</p>` : `<p class="flag" id="oldwait">${oldSay(a)}</p>`) : ''}${printB}${SRC}`;
 }
 const dstr = DB.dstr;
 const BIG = 10e6; // ask before a download bigger than this. Nothing on the map is.
@@ -1472,17 +1684,75 @@ function oldSay(m, list) {
     ? `To ${list ? 'list' : 'count'} ${what}, this page has to read every one since ${mon(ms[0])}. That is a ${mb(w.all)} download. <button type="button" class="go" data-big="${m + (list ? 'list' : 'count')}">Load it</button>`
     : `${list ? 'Loading' : 'Counting'} ${what}… ${w?.all ? bar100(w.done, w.all) : ''}`;
 }
+const REST = ['unique_key', 'closed_date', 'resolution_description'], // for the list
+  // for the CSV: the names the district pages' CSV has, and where each one comes from
+  CSV = Object.fromEntries('unique_key created_date closed_date agency agency_name complaint_type descriptor descriptor_2 status incident_address street_name intersection_street_1 intersection_street_2 incident_zip bbl borough community_board council_district latitude longitude resolution_description'.split(' ').map((c) => [c, c]).concat([['cd', 'area_community_district'], ['cc', 'area_council_district']])),
+  LIGHT = 3e6; // ask before the list reads more than this
+/** The rest of what the City says about the requests in the list. Null until it is here. */
+function rest(l) {
+  const c = DB.cells(D, l, REST),
+    d = D;
+  if (c.ready) return c;
+  const go = (note) => c.load(note).then(() => D === d && ui.tab() === 'requests' && page('requests'), () => $('#restsay') && ($('#restsay').textContent = 'The rest of each request did not load. Pick the tab again to retry.'));
+  if (c.size < LIGHT || rest.yes === d) go(progress(busy));
+  else rest.go = () => ((rest.yes = d), go(progress(busy)));
+  rest.size = c.size;
+  return null;
+}
+const stamp = (t) => (t ? new Date(t).toISOString().slice(0, 19) : '');
 function requests() {
-  if (!D) return less('Every request');
+  if (!D) return less('Every request', dots() ? `${topAddresses(B, ix(a, b, 0, B))}<p class="small">Only addresses with ${DB.atLeast()} or more requests in a year are counted in this table.</p>` : '');
   if (none()) return empty('Every request');
-  const l = ix(a, b);
-  return `<h2>Every request</h2>${showing()}<p>${fmt(l.length)} requests, newest first. ${fmt(Math.min(more, l.length))} shown. ${CAVEAT}</p>${l.length ? '<button class="go noprint" id="csv">Download all of them (CSV)</button>' : ''}<ul class="rows">${l
-    .slice(0, more)
+  const all = ix(a, b),
+    l = only ? all.filter((i) => D.addr[D.a[i]][3] === only) : all,
+    see = l.slice(0, more),
+    R = l.length ? rest(see) : null,
+    at = only && (D.addr.find((x) => x[3] === only)?.[0] ?? 'that address'),
+    said = (i) => {
+      const [t, c, o] = ['resolution_description', 'closed_date', 'created_date'].map((x) => R.of(x, i)),
+        open = isOpen(i);
+      return `${open ? `Not closed. Open for ${days(DB.dayNumber(ASOF) - D.day[i])}.` : c ? c < o || c > Date.parse(LIST.generated_at) ? `Closed. Its closing date, ${day(stamp(c))}, cannot be right.` : `Closed ${day(stamp(c))}, in ${days((c - o) / 864e5)}.` : 'Closed, with no date.'} 311 number ${R.of('unique_key', i)}.${t ? `<br><b>The agency wrote:</b> ${esc(t)}` : ''}`;
+    };
+  return `<h2>${only ? 'Every request at one address' : 'Every request'}</h2>${showing()}${only ? `<p class="flag">Only <b>${esc(at)}</b>. ${onlyMore} <button type="button" class="go noprint" data-alladdr>Show every address</button></p>` : ''}<p>${fmt(l.length)} request${l.length === 1 ? '' : 's'}, newest first. ${fmt(Math.min(more, l.length))} shown. ${CAVEAT}</p>${
+    l.length ? `<button class="go noprint" id="csv">Download all of them (CSV)</button> ${printB}<p class="small" id="csvsay" role="status"></p>` : ''
+  }${only ? '' : topAddresses(D, l)}${l.length && !only ? '<h3>The list</h3>' : ''}${
+    l.length && !R ? `<p class="small" id="restsay">${rest.go ? `Each request also has a 311 number, a closing date and what the agency wrote. <button type="button" class="go" data-rest>Show them (${mb(rest.size)})</button>` : 'Loading what the agency wrote…'} <span class="loading"></span></p>` : ''
+  }<ul class="rows">${see
     .map(
       (i) =>
-        `<li><span class="sw" style="--c:${GCOL[groupOf(D.agencies[D.g[i]][0])]}"></span><div><b>${esc(D.problems[D.p[i]])}</b><span class="small">${D.desc[D.t[i]] ? esc(D.desc[D.t[i]]) + '<br>' : ''}${esc(D.addr[D.a[i]][0])}<br>${day(dstr(D.day[i]))}. ${esc(D.agencies[D.g[i]][0])}. ${esc(D.status[D.s[i]])}</span></div><button class="lk" data-a="${D.a[i]}" aria-label="See ${esc(D.addr[D.a[i]][0])} on the map">Map</button></li>`,
+        `<li><span class="sw" style="--c:${GCOL[groupOf(D.agencies[D.g[i]][0])]}"></span><div><b>${esc(D.problems[D.p[i]])}</b><span class="small">${D.desc[D.t[i]] ? esc(D.desc[D.t[i]]) + '<br>' : ''}${esc(D.addr[D.a[i]][0])}<br>${day(dstr(D.day[i]))}. ${esc(D.agencies[D.g[i]][0])}. ${esc(D.status[D.s[i]])}${R ? `<br>${said(i)}` : ''}</span></div><button class="lk" data-a="${D.a[i]}" aria-label="See ${esc(D.addr[D.a[i]][0])} on the map">Map</button></li>`,
     )
     .join('')}</ul>${l.length > more ? '<button class="go" id="more">Show 60 more</button>' : ''}${SRC}`;
+}
+const MOST = 5e5; // rows in one CSV. A spreadsheet stops at about a million, and a phone long before
+/** Every request in the list with every column the City has for it that people use. */
+async function bigCsv(say) {
+  const d = D,
+    l = ix(a, b).filter((i) => !only || d.addr[d.a[i]][3] === only),
+    c = DB.cells(d, l, Object.values(CSV)),
+    name = `boardstat-${slug()}-${firstDay()}-to-${lastDay()}.csv`; // of these rows, whatever is picked by the time they are in
+  if (l.length > MOST) return say(`That is ${fmt(l.length)} rows, and a file here stops at ${fmt(MOST)}. Pick fewer months, or one kind.`);
+  if (c.size > BIG && bigCsv.yes !== l.length) {
+    bigCsv.yes = l.length;
+    return say(`This has to read ${mb(c.size)} first. Press the button again to go on.`);
+  }
+  say('Making the file… <span class="loading"></span>');
+  try {
+    await c.load(progress(busy));
+  } catch {
+    return say('That did not load. Press the button to try again.');
+  }
+  if (D !== d) return;
+  const cut = (n, v) => (n.endsWith('_date') ? stamp(v) : n === 'complaint_type' ? DB.problemName(v) : v);
+  saveCsv(name, [
+    [...Object.keys(CSV), 'complaint_type_raw', 'days_to_close'],
+    ...l.map((i) => {
+      const t0 = c.of('created_date', i),
+        t1 = c.of('closed_date', i);
+      return [...Object.entries(CSV).map(([n, x]) => cut(n, c.of(x, i))), c.of('complaint_type', i), !isOpen(i) && t1 && t1 >= t0 && t1 <= Date.parse(LIST.generated_at) ? ((t1 - t0) / 864e5).toFixed(2) : ''];
+    }),
+  ]);
+  say(`Saved ${fmt(l.length)} requests.`);
 }
 // ---- Report: the monthly list, or the yearly briefing
 const report = () =>
@@ -1556,7 +1826,7 @@ function monthly() {
       const v = avg(l);
       return [days(v), v];
     },
-    agc = (g) => [`<b>${esc(g)}</b><br><span class="small"> ${esc(an.get(g) ?? '')}</span>`, g];
+    agc = (g) => [`<b>${esc(g)}</b> <br><span class="small"> ${esc(an.get(g) ?? '')}</span>`, g];
   LISTS.fresh = { title: `New in ${name}`, rows: fresh, shown: STEP };
   LISTS.old = { title: `Still open from before ${name}`, rows: old, shown: STEP };
   for (const k in LISTS) arrange(k);
@@ -1620,7 +1890,7 @@ function listHtml(k) {
           .slice(0, n)
           .map(
             (r) =>
-              `<tr><td>${day(r.date)}</td><td>${esc(r.problem)}<br><span class="small">${esc(r.address)}</span></td><td>${esc(r.agency)}</td><td>${esc(r.status)}</td></tr>`,
+              `<tr><td>${day(r.date)}</td><td>${esc(r.problem)} <br><span class="small">${esc(r.address)}</span></td><td>${esc(r.agency)}</td><td>${esc(r.status)}</td></tr>`,
           )
           .join('')}</tbody></table></div>`
       : ''
@@ -1667,11 +1937,11 @@ const slug = () => (S ? 'my-shape' : `${kind}-${id}`).toLowerCase();
 function saveCsv(name, rows) {
   const q = (v) => {
       v = String(v ?? '');
-      if (/^[=+\-@]/.test(v)) v = "'" + v;
+      if (/^[=+\-@]/.test(v) && isNaN(v)) v = "'" + v; // a spreadsheet would run it. A longitude is only a number
       return `"${v.replace(/"/g, '""')}"`;
     },
     u = document.createElement('a');
-  u.href = URL.createObjectURL(new Blob([rows.map((r) => r.map(q).join(',')).join('\r\n')], { type: 'text/csv' }));
+  u.href = URL.createObjectURL(new Blob(rows.map((r) => r.map(q).join(',') + '\r\n'), { type: 'text/csv' }));
   u.download = name;
   u.click();
 }
@@ -1721,7 +1991,7 @@ function briefing() {
      ads.map(([i, k]) =>
        tr([
          [
-           `<button class="lk" data-a="${i}" data-fix>${esc(D.addr[i][0])}</button><br><span class="small">Most about ${esc(
+           `<button class="lk" data-a="${i}" data-fix>${esc(D.addr[i][0])}</button> <br><span class="small">Most about ${esc(
              D.problems[
                by(
                  n.filter((x) => D.a[x] === i),
@@ -1758,18 +2028,18 @@ PG.addEventListener('click', (e) => {
     PG.querySelectorAll('.rows button')[more - 60]?.focus({ preventScroll: true }); // the first new one
     return;
   }
-  if (x.id === 'csv')
-    return saveCsv(`boardstat-${slug()}.csv`, [
-      ['created_date', 'problem', 'description', 'agency', 'address', 'status'],
-      ...ix(a, b).map((i) => [
-        dstr(D.day[i]),
-        D.problems[D.p[i]],
-        D.desc[D.t[i]],
-        D.agencies[D.g[i]][0],
-        D.addr[D.a[i]][0],
-        D.status[D.s[i]],
-      ]),
-    ]);
+  if (x.id === 'csv') return void bigCsv((t) => $('#csvsay') && ($('#csvsay').innerHTML = t));
+  if ('alladdr' in d) {
+    only = null;
+    page('requests');
+    return PG.focus({ preventScroll: true });
+  }
+  if ('rest' in d) {
+    rest.go?.();
+    rest.go = null;
+    x.remove();
+    return PG.focus({ preventScroll: true });
+  }
   if (x.id === 'mcsv')
     return saveCsv(`boardstat-monthly-${slug()}-${ms[rm]}.csv`, [
       ['list', 'date_opened', 'problem', 'description', 'agency', 'status', 'status_as_of', 'address', 'source'],
@@ -1798,13 +2068,17 @@ PG.addEventListener('click', (e) => {
   }
   if (d.p) {
     probs = [d.p];
+    if (d.t) {
+      descs = [d.t];
+      descEx = false;
+    }
     ui.closeCard();
     ui.setTab('map');
     map.getCanvas().focus({ preventScroll: true });
     return;
   }
   if (d.a) {
-    const key = D.addr[+d.a][3];
+    const key = M().addr[+d.a][3];
     if ('fix' in d) {
       a = I0;
       b = LAST;
@@ -1852,7 +2126,10 @@ if (S || (kind === K && id === I)) {
   TW.whole = !(up0 && q0.get('disks') === '1');
   if (up0) fitted = kind + id; // the link says where to look
   columns();
-  if (q0.get('card')) reopen(q0.get('card'));
+  if (q0.get('card')) {
+    if (canDot() && !dots()) await busiest(); // a borough's addresses come after its totals
+    reopen(q0.get('card'));
+  }
 }
 if (['changes', 'response', 'requests', 'report'].includes(t0)) {
   ui.setTab(t0);
