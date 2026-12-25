@@ -859,6 +859,8 @@ someone draws. It sits beside the full-page map (`map.html`), and no page links 
   off from code. GoatCounter counts the visit, with the district only.
 - **3D.** One disk is one request, with no limit. Columns keep one size on the screen at every zoom
   (`columns.js`, a MapLibre custom layer). "See whole tower" squeezes every disk alike until the tallest fits.
+  Districts are never shaded or raised in 3D: they get outlines only, black in 3D and flat, because white got lost
+  in the white roads. Lines get thinner from far away, neighborhoods most, so they don't run together on a phone.
 - **Screen readers.** `#say` is the one place that says what changed: the area, the total and the dates, or the name of
   the tab, once, when loading is done (`announce` in `explore.js`). The strip is not a live region, because it
   changes several times on the way. When a button goes away or a page is drawn again, focus moves to a sensible place.

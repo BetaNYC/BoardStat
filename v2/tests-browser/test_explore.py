@@ -516,6 +516,26 @@ def test_one_disk_is_one_request(page, base_url):
     assert "whole" not in words(page)
 
 
+def test_3d_has_outlines_and_no_district_blocks(page, base_url):
+    key = "[...document.querySelectorAll('#key li:not(.note)')].filter((e) => !e.hidden).map((e) => e.innerText.replace(/\\s+/g, ' ')).join(' ')"
+    paint = "[boardstatMap.map.getPaintProperty('cd', 'fill-opacity') === 0, boardstatMap.map.getPaintProperty('cd-line', 'line-color')]"
+    for query, tap in {"": "Tap a district", "geo=nta": "Tap a neighborhood", "geo=boro": "Tap a borough"}.items():
+        go(page, base_url, f"explore.html?{query}")
+        page.evaluate("void boardstatMap.map.jumpTo({ zoom: 9 })")  # the test data is one small area, so the page opens close in
+        page.wait_for_timeout(200)
+        assert page.evaluate(paint) == [False, "#000"], query
+        assert page.evaluate(key) == f"Fewer More requests {tap}."
+        page.locator("#tilt").click()
+        page.wait_for_function("() => boardstatMap.map.getPitch() > 40 && !boardstatMap.map.isMoving()")
+        assert page.evaluate(paint) == [True, "#000"], query
+        assert not page.evaluate("boardstatMap.map.getStyle().layers.some((l) => l.type === 'fill-extrusion')")
+        # A borough has totals only, so its key promises no columns.
+        assert page.evaluate(key) == tap + ("." if query == "geo=boro" else " to see its columns.")
+        page.locator("#tilt").click()
+        page.wait_for_function("() => boardstatMap.map.getPitch() === 0")
+        assert page.evaluate(key) == f"Fewer More requests {tap}."
+
+
 def test_every_tab_and_the_monthly_report(page, base_url):
     go(page, base_url)
     for tab, heading in {"changes": "Are reports going up or down?", "response": "Is the City responding?", "requests": "Every request"}.items():

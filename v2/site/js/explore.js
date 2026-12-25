@@ -152,14 +152,7 @@ const FAR = 11,
 const map = await makeMap('Map of 311 requests. Press Enter for the address, or the area, nearest the middle. The boundary list and the other tabs hold the same numbers as text.');
 map.addSource('cd', { type: 'geojson', data: GEO.cd });
 map.addLayer({ id: 'cd', type: 'fill', source: 'cd', paint: { 'fill-color': '#ccc', 'fill-opacity': 0 } }, map.labels);
-map.addLayer({
-  id: 'cd-3d',
-  type: 'fill-extrusion',
-  source: 'cd',
-  layout: { visibility: 'none' },
-  paint: { 'fill-extrusion-color': '#ccc', 'fill-extrusion-height': 0, 'fill-extrusion-opacity': fade(0.85) },
-});
-map.addLayer({ id: 'cd-line', type: 'line', source: 'cd', paint: { 'line-color': '#fff', 'line-width': 1.2 } });
+map.addLayer({ id: 'cd-line', type: 'line', source: 'cd', paint: { 'line-color': '#000', 'line-width': 1.2 } }); // black: white got lost in the white roads
 map.addLayer({
   id: 'cd-on',
   type: 'line',
@@ -371,19 +364,21 @@ function columns() {
   }
   TW.show(up);
   for (const l of ['q', 'q-n']) map.setLayoutProperty(l, 'visibility', up ? 'none' : 'visible');
-  map.setLayoutProperty('cd-3d', 'visibility', up && shaded ? 'visible' : 'none');
-  map.setPaintProperty('cd', 'fill-opacity', shaded && !up ? fade(0.72) : 0);
+  map.setPaintProperty('cd', 'fill-opacity', shaded && !up ? fade(0.72) : 0); // no shading in 3D, only outlines
   const w = $('#what');
   if (w) w.textContent = up ? TW.words('request') : 'One circle is one address. Bigger is more.';
   const k = $('#ramp');
   if (k) {
-    k.hidden = !far;
-    $('#toofar').hidden = far;
+    k.hidden = up || !far;
+    $('#toofar').hidden = up || far;
   }
+  if ($('#noshade')) $('#noshade').hidden = up;
+  // A borough has totals only, so it gets no columns.
+  if ($('#tap')) $('#tap').textContent = `Tap ${kind === 'city' ? 'a district' : an(KN[kind])}${up && kind !== 'boro' ? ' to see its columns' : ''}.`;
 }
 map.on('zoom', () => {
   const k = $('#ramp');
-  if (k && k.hidden === map.getZoom() < NEAR - 0.2) columns();
+  if (k && tall !== '3d' && k.hidden === map.getZoom() < NEAR - 0.2) columns();
 });
 map.on('pitch', columns);
 $('#tilt').onclick = () => {
@@ -1218,13 +1213,11 @@ function render() {
       .sort((x, y) => x - y),
     br = [0.2, 0.4, 0.6, 0.8].map((q) => v[Math.floor(q * v.length)] || 0),
     pick = (f, z) => (t.length ? ['match', ['get', 'id'], ...t.flatMap(([i, x]) => [i, f(x)]), z] : z),
-    col = pick((x) => RAMP[br.filter((q) => x > q).length], '#d9dce0'),
-    mx = Math.max(1, ...v);
+    col = pick((x) => RAMP[br.filter((q) => x > q).length], '#d9dce0');
   map.setPaintProperty('cd', 'fill-color', col);
-  map.setPaintProperty('cd-3d', 'fill-extrusion-color', col);
-  map.setPaintProperty('cd-3d', 'fill-extrusion-height', fade(pick((x) => (x / mx) * 9000, 0)));
   shaded = !plain && id === null;
-  map.setPaintProperty('cd-line', 'line-color', shaded ? fade('#ffffff', '#6b7a90') : D || shape() ? '#9aa3b0' : '#4b6a94');
+  // From far away on a phone, full-width black lines run together, and the neighborhoods are the smallest.
+  map.setPaintProperty('cd-line', 'line-width', ['interpolate', ['linear'], ['zoom'], ...(kind === 'nta' ? [8.5, 0.4, 11, 1.2] : [7, 0.4, 8.5, 1.2])]);
   map.setFilter('cd-on', ['==', ['get', 'id'], shape() ? '' : (id ?? '')]);
   map.setPaintProperty('cd-on', 'line-color', D ? '#2359a8' : '#c2410c');
   $('#key').innerHTML = D
@@ -1236,8 +1229,8 @@ function render() {
       : id !== null
         ? `<li><span class="sw r q" style="--c:#c2410c"></span>${esc(nm())}</li><li>Totals only, so no dots here.</li>`
         : wide() && finer() && !['city', 'cd', 'boro'].includes(kind)
-          ? `<li>No shades with these filters: they are counted for community districts and boroughs only.</li><li>Tap ${an(KN[kind])}.</li>`
-          : `<li id="ramp">Fewer ${RAMP.map((x) => `<i style="background:${x}"></i>`).join('')} More requests</li><li id="toofar" hidden>Zoom out to compare areas by shade.</li><li>Tap ${kind === 'city' ? 'a district' : an(KN[kind])}.</li>`;
+          ? '<li id="noshade">No shades with these filters: they are counted for community districts and boroughs only.</li><li id="tap"></li>'
+          : `<li id="ramp">Fewer ${RAMP.map((x) => `<i style="background:${x}"></i>`).join('')} More requests</li><li id="toofar" hidden>Zoom out to compare areas by shade.</li><li id="tap"></li>`;
   $('#key').insertAdjacentHTML('beforeend', `<li class="note">${CAVEAT}</li>`);
   columns();
   if (ui.tab() !== 'map') page(ui.tab());
