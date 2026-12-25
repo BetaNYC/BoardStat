@@ -333,3 +333,46 @@ def test_a_failed_borough_check_stops_the_night_before_publish_and_tags_noel(ros
     assert _tags(cmd) == ["noel"]
     text = cmd[cmd.index("--text") + 1]
     assert msg in text and "The site still shows the last good data" in text
+
+
+# --- #ops-alerts (betanyc-ai-workspace #2087) ---
+def _ops(monkeypatch, tmp_path, rc):
+    """The workspace's ops_alert.sh is installed and exits rc. Returns its argument lists and Rosie's."""
+    (tmp_path / "ops_alert.sh").write_text("")
+    ops, posts = [], []
+
+    def run(cmd, **kw):
+        if cmd[0] == "bash":
+            ops.append(cmd[2:])
+            return subprocess.CompletedProcess(cmd, rc, "", "")
+        posts.append(cmd)
+        return subprocess.CompletedProcess(cmd, 0, "", "")
+    monkeypatch.setattr(nightly.subprocess, "run", run)
+    return ops, posts
+
+
+NIGHT = ["--publish", "--notify", "ops-website"]
+
+
+@pytest.mark.parametrize("rc,rosie_posts", [(0, 0), (3, 1), (4, 1)])
+def test_a_failure_goes_to_ops_alerts_or_else_to_the_channel(rosie, monkeypatch, tmp_path, rc, rosie_posts):
+    rosie()
+    ops, posts = _ops(monkeypatch, tmp_path, rc)
+
+    def boom(args):
+        raise RuntimeError("portal down")
+    monkeypatch.setattr(nightly, "run", boom)
+    assert nightly.main([*NIGHT, "--cache", str(tmp_path / "cache")]) == 2
+    assert ops[0][:5] == ["data-refreshes", "boardstat-nightly", "fail", "major", "nightly-failed"]
+    assert "portal down" in ops[0][5]
+    assert len(posts) == rosie_posts
+
+
+def test_a_good_night_reports_ok_and_a_hand_run_reports_nothing(rosie, monkeypatch, tmp_path):
+    rosie()
+    ops, posts = _ops(monkeypatch, tmp_path, 0)
+    monkeypatch.setattr(nightly, "run", lambda args: 0)
+    assert nightly.main(["--cache", str(tmp_path / "cache")]) == 0
+    assert ops == []
+    assert nightly.main([*NIGHT, "--cache", str(tmp_path / "cache")]) == 0
+    assert ops == [["data-refreshes", "boardstat-nightly", "ok"]] and posts == []
