@@ -393,6 +393,7 @@ def test_changes_has_shares_and_descriptions(page, base_url):
             assert sum(parts) + (as_int(rest[1]) if rest else 0) == total
         first, count = said.locator("li button").first.inner_text(), parts[0]
         said.locator("li button").first.click()
+        page.wait_for_function("(k) => boardstatMap.n === k", arg=count, timeout=10_000)  # a borough reads the split counts first
         still(page)
         assert n(page) == count and words(page)["desc"] in (first, "(none)")
 
