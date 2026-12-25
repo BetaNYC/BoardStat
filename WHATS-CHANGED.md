@@ -5,7 +5,7 @@ This page lists the changes to BoardStat that a reader would notice: new pages, 
 - **History begins:** 2017-05-18, the day BoardStat's GitHub repository opened. Entries before November 2026 cover the original BoardStat, one per release, from its README and issues. Corrections made before November 2026 may be missing.
 - **Data refresh:** nightly from NYC Open Data, at 5:30 AM, with a second try at 8:30 AM if the first fails
 
-BetaNYC uploads BoardStat to www.beta.nyc/boardstat/ by hand, so a change reaches the site at the next upload. Entries since November 2026 are dated by the day the change was merged on GitHub. BetaNYC's [nyc-311-mcp](https://github.com/BetaNYC/nyc-311-mcp) server reads BoardStat's data files, so a change to BoardStat's data can change its answers too. To report a bug or ask for a new feature, email [boardstat@beta.nyc](mailto:boardstat@beta.nyc) or [open an issue on GitHub](https://github.com/BetaNYC/BoardStat/issues).
+BetaNYC uploads BoardStat 2.0 to www.beta.nyc/boardstat/ by hand, so a change reaches the site at the next upload. Entries since November 2026 are dated by the day the change was merged on GitHub. BetaNYC's [nyc-311-mcp](https://github.com/BetaNYC/nyc-311-mcp) server reads BoardStat's data files, so a change to BoardStat's data can change its answers too. To report a bug or ask for a new feature, email [boardstat@beta.nyc](mailto:boardstat@beta.nyc) or [open an issue on GitHub](https://github.com/BetaNYC/BoardStat/issues).
 
 ## 2026-12-25: BoardStat's front page opens the map
 
