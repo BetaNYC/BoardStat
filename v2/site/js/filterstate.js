@@ -143,6 +143,19 @@ export function filtersToParams(geo, id, s, defaults) {
   return p;
 }
 
+/** The first day of the shared 311 files the explore map reads (js/data311.js). */
+export const EXPLORE_SINCE = '2022-01-01';
+
+/**
+ * The link to the full-page map for a place and its filters (#206): explore.html, except for the two things
+ * only map.html has, every request in a whole borough and 311 from before 2022. The dates are always
+ * written out, because the two pages open with different ones.
+ */
+export function fullMapLink(geo, id, s) {
+  const page = geo === 'boro' || s.start < EXPLORE_SINCE ? 'map.html' : 'explore.html';
+  return `${page}?${filtersToParams(geo, id, s, {})}`;
+}
+
 /**
  * The filters with a status the district's data does not have dropped, so a link with
  * status=anything-else shows every status on both pages. `known` lists the statuses in

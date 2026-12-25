@@ -2,7 +2,7 @@
 // Run: node --test v2/tests-js/   (also run by `uv run pytest` in v2/pipeline)
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { copyFilters, changedFields, patchBoth, sectionCount, filtersFromParams, filtersToParams, describeFilters, listOrderFromParams, setListOrder } from '../site/js/filterstate.js';
+import { fullMapLink, copyFilters, changedFields, patchBoth, sectionCount, filtersFromParams, filtersToParams, describeFilters, listOrderFromParams, setListOrder } from '../site/js/filterstate.js';
 import { whereSql } from '../site/js/filtersql.js';
 
 const base = { start: '2025-11-01', end: '2026-11-04', types: [], descs: [], descEx: false, agencies: [], status: '', addr: '' };
@@ -95,4 +95,12 @@ test('the link carries Sort suggestions only when it is Most requests (#199)', (
   assert.equal(filtersToParams('cd', 309, s, d).toString(), 'geo=cd&id=309&sort=count');
   setListOrder('az');
   assert.equal(filtersToParams('cd', 309, s, d).toString(), 'geo=cd&id=309');
+});
+
+test('the full-page map is the explore map, except for boroughs and dates before 2022 (#206)', () => {
+  const s = { start: '2025-01-01', end: '2025-12-31', types: ['Noise'], descs: [], agencies: [], status: '' };
+  assert.equal(fullMapLink('cd', 301, s), 'explore.html?geo=cd&id=301&start=2025-01-01&end=2025-12-31&type=Noise');
+  assert.ok(fullMapLink('cc', 33, { ...s, start: '2022-01-01' }).startsWith('explore.html?'));
+  assert.ok(fullMapLink('cc', 33, { ...s, start: '2021-12-31' }).startsWith('map.html?'));
+  assert.ok(fullMapLink('boro', 'brooklyn', s).startsWith('map.html?'));
 });
