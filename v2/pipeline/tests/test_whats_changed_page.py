@@ -77,17 +77,19 @@ def test_every_page_links_to_whats_changed_in_its_footer():
         if page.name == "explore.html":  # the map has no room for a footer: its About tab leads there
             assert '<a href="about.html">About</a>' in html
             continue
+        if page.name == "index.html":  # nobody reads this one: it opens the map
+            continue
         footer = html[html.index("<footer"):html.index("</footer>")]
         assert 'href="whats-changed.html"' in footer, f"{page.name}: no What's changed link in the footer"
 
 
 def test_site_menu_has_four_links_and_no_whats_changed():
-    """The site menu is Districts, About, Glossary, Help & feedback: on top of the district pages, and at the
+    """The site menu is Map, About, Glossary, Help & feedback: on top of the district pages, and at the
     bottom of the pages that have the map's tabs. What's changed is its own page, reached from the About page,
     the Help page and every footer. The map has an About tab instead."""
     import re
     for page in sorted(SITE.glob("*.html")):
-        if page.name == "explore.html":
+        if page.name in ("explore.html", "index.html"):  # the map, and the page that only opens it
             continue
         html = page.read_text(encoding="utf-8")
         navs = re.findall(r'<nav class="site-nav"[^>]*>(.*?)</nav>', html, re.S)

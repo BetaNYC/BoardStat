@@ -58,7 +58,7 @@ def test_counts_once_on_beta_nyc_with_no_address(browser):
         assert len(counts) == 1, counts
         q = parse_qs(urlsplit(counts[0]).query)
         assert q["p"] == ["www.beta.nyc/boardstat/address.html?geo=cd&id=480"]
-        assert q["t"] == ["Address · BoardStat 2.0 (prototype)"]
+        assert q["t"] == ["Address · BoardStat"]
         assert "LA GUARDIA" not in counts[0].upper().replace("%20", " ").replace("+", " ")
         assert "2025" not in counts[0]
     finally:

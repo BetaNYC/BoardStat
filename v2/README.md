@@ -1,10 +1,12 @@
-# BoardStat 2.0 (prototype)
+# BoardStat
 
-**This is a working prototype, not a production service.** It lives on the `v2`
-branch next to the original BoardStat (the files at the repository root, which
-still serve boardstat.beta.nyc from `gh-pages` and are untouched here).
+Live at https://www.beta.nyc/boardstat/. The front page (`site/index.html`) opens the
+map, `explore.html`; the page that was there, a list to pick from, is `choose.html`
+(December 2026). The original BoardStat's files are at the repository root, and
+boardstat.beta.nyc, served from `gh-pages`, sends visitors here. In this file,
+"BoardStat 2.0" is this rebuild.
 
-BoardStat 2.0 shows NYC 311 service requests for any community district or
+BoardStat shows NYC 311 service requests for any community district or
 council district: the most common request types, how long they take to close, where
 they happen, and how the district compares with its borough and the city. It is
 built almost entirely from open-source tools and runs as static files: there is
@@ -34,7 +36,7 @@ internal reports, in Noel's private vault).
    agg/month_type.parquet · addresses.parquet · borough/<slug>.parquet (#151) · build-log.md
                 │  plain HTTP, any static host
                 ▼
- v2/site/  index.html + district.html + map.html (ES modules, no build step)
+ v2/site/  index.html (opens explore.html) + choose.html + the rest (ES modules, no build step)
    DuckDB-WASM ── queries ONE district's Parquet file in the browser, loading only
                   the dates the view needs (see "Loading only what the view needs")
    MapLibre GL ── self-hosted Protomaps street map, district boundaries, clustered points
@@ -280,7 +282,7 @@ python3 v2/serve.py
 #   Use this, not `python3 -m http.server`: the street map needs HTTP range requests.
 ```
 
-Publishing to the demo at https://www.beta.nyc/boardstat/ (DreamPress; access in
+Publishing to the live site at https://www.beta.nyc/boardstat/ (DreamPress; access in
 the workspace's `team/engineering/hosting/README.md`):
 
 ```sh
@@ -625,7 +627,7 @@ PR, not started).
 `district.html?geo=boro&id=<slug>` (and `map.html` with the same parameters)
 shows a whole borough with the same panels, map, list and filters as a district.
 Slugs: `manhattan`, `bronx`, `brooklyn`, `queens`, `staten-island`
-(`js/place.js`). The index page has a "A whole borough" choice; every community
+(`js/place.js`). The list page (`choose.html`) has a "A whole borough" choice; every community
 district page links to its borough with the current filters.
 
 **What it counts.** A borough is every community district file whose number

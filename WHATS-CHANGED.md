@@ -7,6 +7,13 @@ This page lists the changes to BoardStat that a reader would notice: new pages, 
 
 BetaNYC uploads BoardStat 2.0 to www.beta.nyc/boardstat/ by hand, so a change reaches the site at the next upload. Entries since November 2026 are dated by the day the change was merged on GitHub. BetaNYC's [nyc-311-mcp](https://github.com/BetaNYC/nyc-311-mcp) server reads BoardStat's data files, so a change to BoardStat's data can change its answers too. To report a bug or ask for a new feature, email [boardstat@beta.nyc](mailto:boardstat@beta.nyc) or [open an issue on GitHub](https://github.com/BetaNYC/BoardStat/issues).
 
+## 2026-12-25: BoardStat's front page opens the map
+
+- **Tags:** Site
+- **What changed:** www.beta.nyc/boardstat/ now opens the map. The page that was there, where you pick a district, a borough or an address from a list, has its own address, choose.html, and works as before. About links to it. BoardStat's pages no longer say "2.0" or "prototype".
+- **Who it affects:** Everyone. Links and bookmarks to the front page still work: they open the map, and a link to the address box opens the list page.
+- **More detail:** [Pick from a list](https://www.beta.nyc/boardstat/choose.html), [the plan](https://github.com/BetaNYC/BoardStat/issues/206)
+
 ## 2026-12-25: A new BoardStat: one map for every kind of area
 
 - **Tags:** Site, Data

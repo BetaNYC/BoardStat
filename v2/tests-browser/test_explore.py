@@ -101,6 +101,34 @@ def test_saved_links_and_the_district_page_open_this_map(page, base_url):
     assert "/map.html" in page.url
 
 
+def test_the_front_page_opens_the_map(page, base_url):
+    for tail, where in (("", "explore.html"), ("?geo=cd&id=480&agency=DOT#v=13.00/40.774/-73.873", "explore.html"), ("?utm_source=x", "explore.html"), ("#main", "explore.html")):
+        page.goto("about:blank")
+        page.goto(base_url + tail)
+        page.wait_for_url(re.compile(where))
+        page.wait_for_selector("body[data-ready]", state="attached", timeout=30_000)
+        if "480" in tail:
+            assert {k: words(page)[k] for k in ("geo", "id", "agency")} == {"geo": "cd", "id": "480", "agency": "DOT"} and words(page)["v"].startswith("13")
+    page.goto(base_url + "about.html")
+    page.get_by_role("link", name="Pick from a list").first.click()
+    page.locator("#district-select option[value='480']").wait_for(state="attached")
+    assert "Loading" not in page.locator("#as-of").inner_text()
+    page.locator("#district-select").select_option("480")
+    page.locator("#show-btn").click()
+    page.wait_for_url(re.compile(r"explore\.html\?geo=cd&id=480"))
+    page.goto("about:blank")
+    page.goto(base_url + "#addr")  # where the address page's old links go
+    page.wait_for_url(re.compile("choose.html#addr"))
+    assert page.locator("#addr").is_visible()
+
+
+def test_no_page_says_prototype(page, base_url):
+    for f in sorted((Path(__file__).parents[1] / "site").glob("*.html")):
+        if f.name not in ("about.html", "whats-changed.html"):  # these two tell the history
+            assert "rototype" not in f.read_text(), f.name
+        assert "2.0" not in re.search("<title>(.*?)</title>", f.read_text())[1], f.name
+
+
 def test_several_problems_descriptions_and_a_status(page, base_url):
     go(page, base_url, AREA + "&start=2025-01-01&end=2025-12-31")
     every = n(page)

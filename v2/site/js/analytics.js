@@ -43,7 +43,7 @@
     months: /^\d{1,3}$/,
     start_year: /^\d{4}$/,
   };
-  var ADDRESS_TITLE = 'Address · BoardStat 2.0 (prototype)';
+  var ADDRESS_TITLE = 'Address · BoardStat';
 
   /** The page URL with every parameter outside SAFE_PARAMS, and the fragment, removed. */
   function sanitizeUrl(href) {

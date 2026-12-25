@@ -144,7 +144,7 @@ $('#part').textContent = PART ? `${mon(ms.at(-1))} is not finished: the data sto
 $('#boxes').innerHTML = GROUP_LABELS.map(
   (l, i) => `<label class="k"><input type="checkbox" data-g="${i}" checked><span class="sw" style="--c:${GCOL[i]}"></span><span data-l="${i}">${l}</span><span class="n" data-n="${i}"></span></label>`,
 ).join('');
-$('#foot').innerHTML = `<p><b>Source:</b> <a href="https://data.cityofnewyork.us/d/${SET}">311 Service Requests</a> (NYC 311, NYC Open Data), through ${day(THROUGH)}. BetaNYC modified this data. A BetaNYC prototype, not an official City product. <a href="about.html#map-h">About the map</a>.</p>`;
+$('#foot').innerHTML = `<p><b>Source:</b> <a href="https://data.cityofnewyork.us/d/${SET}">311 Service Requests</a> (NYC 311, NYC Open Data), through ${day(THROUGH)}. BetaNYC modified this data. A BetaNYC project, not an official City product. <a href="about.html#map-h">About the map</a>.</p>`;
 // About, Glossary, Help and What's changed come back to the map as it was left (tabs.js).
 addEventListener('pagehide', () => {
   try {
