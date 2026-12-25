@@ -282,13 +282,14 @@ python3 v2/serve.py
 #   Use this, not `python3 -m http.server`: the street map needs HTTP range requests.
 ```
 
-Publishing to the live site at https://www.beta.nyc/boardstat/ (DreamPress; access in
-the workspace's `team/engineering/hosting/README.md`):
+### Get the pages ready
+
+These steps change files on your computer only. They send nothing.
 
 ```sh
 python3 v2/whats_changed.py check WHATS-CHANGED.md --release
 #   fails while WHATS-CHANGED.md has an "## Unreleased:" entry. Before uploading, change that
-#   heading to today's date (same title), rebuild the page with the render command below,
+#   heading to today's date (same title), rebuild the page with the next command,
 #   and merge that change, so the page never says "Not released yet" about something live.
 python3 v2/whats_changed.py render WHATS-CHANGED.md --format fragment \
   --into v2/site/whats-changed.html --site-prefix v2/site/ --repo-url https://github.com/BetaNYC/BoardStat
@@ -297,9 +298,34 @@ python3 v2/whats_changed.py render WHATS-CHANGED.md --format fragment \
 python3 v2/stamp_assets.py
 #   adds ?v=<hash> to CSS/JS links and writes an import map. beta.nyc tells browsers
 #   to keep .js/.css for 120 days, so without this visitors keep old code.
-rsync -a --chmod=D755,F644 --exclude .gitkeep --exclude /data/ -e "ssh -i ~/.ssh/id_ed25519_betanyc_dreampress" \
-  v2/site/ wp_iz4gh3@dp-6803fc88d2.dreamhostps.com:beta.nyc/boardstat/
 ```
+
+### Upload to the live site
+
+> ⚠️ **This changes https://www.beta.nyc/boardstat/ right away, for everyone.** Merging does
+> not publish; this does. Get a yes first. It is not part of building or testing a page, so do
+> not paste it in, or script it, with the steps above.
+
+The site is on DreamPress. The key is on the office Mac only (access notes: the workspace's
+`team/engineering/hosting/README.md`), so run this there, from a clean checkout of merged
+`master`. Not from `~/Code/BoardStat`: the nightly job runs from that one.
+
+1. **Save the live pages** (not `data/`), so they can be put back. The saved copies, and how to
+   put one back, are in `~/Backups/BetaNYC/boardstat-site/` on that Mac (`PUT-IT-BACK.md`).
+2. **Look first.** This sends nothing. It lists what would change:
+
+   ```sh
+   rsync -acn --itemize-changes --chmod=D755,F644 --exclude .gitkeep --exclude /data/ \
+     -e "ssh -i ~/.ssh/id_ed25519_betanyc_dreampress" \
+     v2/site/ wp_iz4gh3@dp-6803fc88d2.dreamhostps.com:beta.nyc/boardstat/
+   ```
+
+   Read the list. It should hold only pages, `css/` and `js/`, and nothing from `data/`.
+3. **Send it.** Run the same command with `-a` in place of `-acn --itemize-changes`. Send it
+   once with `--exclude '*.html'` added, then again without, so no page asks for a file that is
+   not there yet. Never add `--delete`.
+4. **Check the live site** in a real browser: the front page, a district, a borough, 3D, About,
+   an old `district.html?geo=cd&id=306` link, and a phone size.
 
 > ⚠️ Keep `--exclude /data/`. The nightly job publishes the live `data/` folder; without
 > the exclude, this upload replaces it with whatever stale files sit in `v2/site/data`.
