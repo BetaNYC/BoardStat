@@ -303,35 +303,40 @@ python3 v2/stamp_assets.py
 #   120 days, so without this visitors keep old code. A test fails if it was not run.
 ```
 
-### Upload to the live site
+### Put it on the live site
 
-> ⚠️ **This changes https://www.beta.nyc/boardstat/ right away, for everyone.** Merging does
-> not publish; this does. Get a yes first. It is not part of building or testing a page, so do
-> not paste it in, or script it, with the steps above.
+> ⚠️ **`send` and `undo` change https://www.beta.nyc/boardstat/ right away, for everyone.** Merging does
+> not publish; this does. Get a yes first. They are not part of building or testing a page.
 
-The site is on DreamPress. The key is on the office Mac only (access notes: the workspace's
-`team/engineering/hosting/README.md`), so run this there, from a clean checkout of merged
-`master`. Not from `~/Code/BoardStat`: the nightly job runs from that one.
+One script does all of it, on the office Mac, because the key is only there (access notes: the workspace's
+`team/engineering/hosting/README.md`). Use a clean checkout of merged `master`, not the one the nightly job runs from.
 
-1. **Save the live pages** (not `data/`), so they can be put back. The saved copies, and how to
-   put one back, are in `~/Backups/BetaNYC/boardstat-site/` on that Mac (`PUT-IT-BACK.md`).
-2. **Look first.** This sends nothing. It lists what would change:
+```sh
+python3 v2/release.py look           # what would change. Sends nothing. Run it as often as you like
+python3 v2/release.py send           # saves the live pages, shows what changes, asks, sends, checks the live site
+python3 v2/release.py undo           # puts the last saved version back. Also asks first
+python3 v2/release.py saved          # lists the saved versions
+python3 v2/release.py undo NAME      # puts that one back: a saved version, a folder, a .tar.gz, a tag or a commit
+python3 v2/release.py check          # is the live site exactly this checkout's pages?
+```
 
-   ```sh
-   rsync -acn --itemize-changes --chmod=D755,F644 --exclude .gitkeep --exclude /data/ \
-     -e "ssh -i ~/.ssh/id_ed25519_betanyc_dreampress" \
-     v2/site/ wp_iz4gh3@dp-6803fc88d2.dreamhostps.com:beta.nyc/boardstat/
-   ```
+- **How long:** less than a minute, plus your own look. A change of one word goes live as fast as a big one, and no
+  City server is asked for anything.
+- **What stops it:** changes that are not committed, a checkout that is not merged `master`, an "Unreleased" entry in
+  `WHATS-CHANGED.md`, a What's changed page or version stamps that are out of date, a failing JavaScript test, or a live
+  site it cannot save. Then nothing is sent.
+- **What it sends:** only committed files, scripts and styles first and pages last, so no page asks for a file that is not
+  there yet. Never `data/`: the nightly job owns it, and can run at the same time. It deletes nothing.
+- **What it checks after:** every file on the live site against what was sent, that the nightly data is there and not older,
+  and the street map. If something is wrong it says so, with the one command that undoes it. It ends with a list of pages to
+  open yourself.
+- **Saved versions** are in `~/Backups/BetaNYC/boardstat-site/` on that Mac, one folder for each `send` and `undo`. Undoing twice
+  goes forward again. Versions 1.0 and 1.1 are saved as `site.tar.gz` files; `undo path/to/site.tar.gz` puts one back.
+  The nightly data works with every version since 1.0, so an undo keeps today's data.
+- **Without the script:** the pages are plain files. The same three steps by hand are: copy the live folder without `data/`
+  somewhere safe, `rsync` `v2/site/` without `data/` and `*.html`, then `rsync` the `*.html` files.
 
-   Read the list. It should hold only pages, `css/` and `js/`, and nothing from `data/`.
-3. **Send it.** Run the same command with `-a` in place of `-acn --itemize-changes`. Send it
-   once with `--exclude '*.html'` added, then again without, so no page asks for a file that is
-   not there yet. Never add `--delete`.
-4. **Check the live site** in a real browser: the front page, a district, a borough, 3D, About,
-   an old `district.html?geo=cd&id=306` link, and a phone size.
-
-> ⚠️ Keep `--exclude /data/`. The nightly job publishes the live `data/` folder; without
-> the exclude, this upload replaces it with whatever stale files sit in `v2/site/data`.
+`pipeline/tests/test_release.py` runs all of this on folders on one computer. No test reaches the live server.
 
 Data files keep the same names on every rebuild and beta.nyc sends no cache rule
 for them, so the site adds the build time to every data link (`?v=generated_at`,
@@ -487,7 +492,7 @@ uv run v2/pipeline/boardstat_nightly.py --check-counts yes
 python3 -c "import json; print(json.load(open('v2/data-nightly/changes.json'))['city'])"
 
 # 5. Upload the new site code (it also works with the old 3-year data).
-python3 v2/stamp_assets.py   # then the rsync under "Publishing", above
+python3 v2/release.py send   # see "Put it on the live site", above
 
 # 6. Turn the job back on. The next 5:30 run publishes 2020 onward.
 bash v2/pipeline/launchd/install.sh ops-website
@@ -882,10 +887,18 @@ DuckDB-WASM and UI SDK: 15 MB and 82 seconds to the first number on a slow phone
   nightly build. And with Status set to "Not yet closed" and an early From date, the old page left closed requests out of
   "Compare with its districts" and of the filter lists; now they are in, as the page's own words say.
 
-**What stays in the browser** (`part` and `tidy` in `js/data311.js`; the map too). Each part of a data file a page read is kept
-in the browser's Cache Storage until the files are made again the next night, so a second visit downloads almost nothing. The browser's
+**What stays in the browser** (`js/data/parts.js`; the map too). Each part of a data file a page read is kept in the browser's
+Cache Storage until the files are made again the next night, so a second visit downloads almost nothing. The browser's
 own cache does not do that: Chrome keeps one part of a file at a time, and Safari and Firefox keep none. The name of what is
 kept says which file and which bytes, never an address.
+
+**The street map** (`keptStreets` in `js/map.js`) is kept the same way, with its letters, under the day it was built
+(`built` in `basemap.json`). The server sends `nyc.pmtiles` and the letters with no rule for how long to keep them, and this needs
+no server setting. `basemap.json` is asked for on every visit, so after `basemap_build.sh` and an upload of `data/basemap/`
+everybody gets the new streets at their next visit. After someone taps "Near me", that page keeps no more streets.
+A rule on the server would help the first look at each file too, but only a little. It would take one of these, by someone with the
+server: a `Cache-Control` for `data/basemap/` in the host's settings, or the street map under a new name for each build
+(`nyc-20261103.pmtiles`), put there by hand once for each build, with its name in `basemap.json`.
 
 ## Explore map (#206)
 

@@ -2,6 +2,7 @@
 // how the map moves around them. explore.html has the page itself; explore.js has the data.
 import { autocompleteUrl, searchUrl, toSuggestions, shouldQuery, nextActive, countMessage, FETCH_OPTS, DEBOUNCE_MS } from './addresssearch.js';
 import { areaAt, circle, distanceM, FT_TO_M } from './shapes.js';
+import { streets } from './data/parts.js';
 import { loadMapLibre, prepareBasemap, basemapStyle, isBasemapError, showBasemapError } from './map.js';
 
 export const $ = (s, el = document) => el.querySelector(s);
@@ -339,6 +340,7 @@ export function shell({ tabs, hint, months, onDates, onTab, onAll, onFind, onNea
   async function near() {
     const n = ++ask;
     nearSay('Finding you…');
+    streets.stop(); // the streets around someone would say about where they are, and we say their location is not saved
     if (!navigator.geolocation) return sayNo(NO[2]);
     navigator.geolocation.getCurrentPosition(
       async ({ coords: c }) => {

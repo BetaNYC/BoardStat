@@ -6,6 +6,7 @@ import { parquetMetadataAsync, parquetRead } from 'https://cdn.jsdelivr.net/npm/
 // Every file here is packed one way (ZSTD), so the page loads only that unpacker: 4 KB. hyparquet-compressors, with
 // six of them, is 70 KB, and it takes its ZSTD from this same package.
 import { decompress } from 'https://cdn.jsdelivr.net/npm/fzstd@0.1.1/+esm';
+import { part as readPart, requests } from './data/parts.js';
 const compressors = { ZSTD: (b) => decompress(b) };
 
 // Same key as typechanges.js and type_key in pipeline/boardstat_build.py; kept inline so
@@ -26,7 +27,7 @@ export async function loadList() {
   const early = await globalThis.boardstatList?.catch(() => null);
   LIST = early?.ok ? await early.json() : await get(LIST_URL, { cache: 'no-cache', signal: AbortSignal.timeout(20000) });
   if (!LIST.years?.length) throw new Error('the 311 file list is empty');
-  tidy();
+  requests.tidy(`?v=${encodeURIComponent(LIST.generated_at)}&`);
   return LIST;
 }
 
@@ -55,39 +56,8 @@ export const getLines = (k) => get(fileUrl(LIST.areas[k].lines));
 const INDEX = 49152, // most indexes fit in this many bytes
   NEAR = 16384, // parts closer than this come in one request
   TIMES = { parsers: { timestampFromMilliseconds: Number, timestampFromMicroseconds: (t) => Number(t / 1000n) } }; // a time is a number: milliseconds since 1970
-// Parts that were read stay in this browser until the files are made again, so a second visit reads almost nothing.
-// The browser's own cache does not do that: Chrome keeps one part of a file at a time and drops the ones that come
-// in beside it, and Safari and Firefox keep none. A part's name is its file, version and bytes, nothing about a person.
-const STORE = 'boardstat-311',
-  MOST = 2000; // ponytail: about 20 areas. Over that it starts again; drop the oldest first if people notice
-const store = (globalThis.caches?.open(STORE) ?? Promise.resolve()).catch(() => null); // none in a private window, or without https
-/** Forget the parts of files that were made again since. */
-async function tidy() {
-  try {
-    const c = await store,
-      now = `?v=${encodeURIComponent(LIST.generated_at)}&`,
-      all = (await c?.keys()) ?? [];
-    for (const k of all) if (all.length > MOST || !k.url.includes(now)) c.delete(k);
-  } catch {
-    /* fine: it only saves time */
-  }
-}
-async function part(u, a, b, again = true) {
-  const name = `${u}&bytes=${a}-${b - 1}`,
-    c = u.startsWith(LIST_URL.replace('files.json', '')) ? await store : null, // the shared files only
-    had = await c?.match(name).catch(() => null);
-  if (had) return had.arrayBuffer();
-  try {
-    const r = await fetch(u, { headers: { Range: `bytes=${a}-${b - 1}` } });
-    if (!r.ok) throw new Error(`${r.status} for ${u}`);
-    const d = r.status === 206 ? await r.arrayBuffer() : (await r.arrayBuffer()).slice(a, b); // 200: the server sent the whole file
-    if (d.byteLength === b - a) c?.put(name, new Response(d)).catch(() => {}); // no room: fine
-    return d;
-  } catch (e) {
-    if (again) return part(u, a, b, false); // phones lose the connection for a moment
-    throw e;
-  }
-}
+const SHARED = LIST_URL.replace('files.json', ''),
+  part = (u, a, b) => readPart(u, a, b, { keep: u.startsWith(SHARED) ? requests : null });
 /** The groups of rows in the file at address u, which has `size` bytes: { n: how many rows, stats(column): [lowest, highest], cols: the columns read so far }.
  *  index: how many bytes to ask for first, from the end; the index of rows should fit in them. */
 export async function groupsAt(u, size, index = INDEX) {
