@@ -6,10 +6,10 @@ import { areaCard } from './cards.js';
 import { bar, copyLink } from '../state/link.js';
 import { canDot, nm, picked, shape } from '../state/pick.js';
 import { combo } from './combo.js';
-import { map } from '../layers/map.js';
+import { map, mapThere } from '../layers/map.js';
 import { blank, failed } from './total.js';
 import { fc, fit, typed } from '../layers/tools.js';
-import { refresh } from '../load.js';
+import { early, refresh } from '../load.js';
 import { startPen, stopPen } from './draw.js';
 import { toText, touches } from '../shapes.js';
 import { ui } from './page.js';
@@ -22,6 +22,17 @@ export const toArea = (o) =>
     { ...(view.drawn && { maxZoom: 17 }), ...o },
   );
 export async function setArea(k, i = null, zoom = true, showAreaCard = zoom) {
+  if (!map) {
+    view.kind = k;
+    view.id = i;
+    chooser();
+    ui.where(nm(), picked() && 'All of NYC');
+    early();
+    await mapThere;
+    if (view.kind !== k || view.id !== i) return; // someone has picked another place since
+    view.kind = 'city'; // nothing is on the map yet
+    view.id = null;
+  }
   const n = ++view.turn;
   stopPen();
   ui.closeCard();

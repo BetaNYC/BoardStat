@@ -1,6 +1,7 @@
 // The address page's tables, links and list. Each function fills one section from numbers count.js worked out.
 import { el, table, setStatus, fmtInt, fmtDays, fmtDate, fmtDateTime } from '../lib.js';
 import { addressParams } from '../filterstate.js';
+import { DataChangedError, loadFailedText } from '../loadplan.js';
 import { cell } from './rows.js';
 
 const $ = (id) => document.getElementById(id);
@@ -161,7 +162,9 @@ export function drawSameLot({ here, otherLots }, lot, { geo, id, s, defaults }) 
 }
 
 /** The status line, or any section, says what did not load and offers to try again. */
-export function drawFailed(id, text, again) {
-  const button = el('button', { type: 'button', class: 'secondary', onclick: again }, 'Try again');
+export function drawFailed(id, text, again, err) {
+  const old = err instanceof DataChangedError; // then this page can read nothing more: trying again would never work
+  if (old) text = loadFailedText(err);
+  const button = el('button', { type: 'button', class: 'secondary', onclick: old ? () => location.reload() : again }, old ? 'Reload the page' : 'Try again');
   if (id === 'status') { setStatus($('status'), `${text} `); $('status').append(button); } else $(id).replaceChildren(el('p', { class: 'section-error' }, `${text} `, button));
 }

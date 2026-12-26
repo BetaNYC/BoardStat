@@ -10,7 +10,7 @@ import { startLoading, totalsIn } from './data/first.js';
 import * as areas from './layers/areas.js';
 import * as circles from './layers/circles.js';
 import * as columns3d from './layers/columns.js';
-import { initView, map, openMap } from './layers/map.js';
+import { initView, map, mapIsIn, openMap } from './layers/map.js';
 import { ring } from './layers/pick.js';
 import * as shapes from './layers/shape.js';
 import { busiest, refresh } from './load.js';
@@ -31,7 +31,9 @@ fromLink(q0);
 await startLoading(); // back when the lines are in; the rest keeps coming
 openPage();
 if (I !== null || K !== 'city') ui.greetOff();
-totalsIn.then(() => !view.shown && K !== 'draw' && plainCounts() && firstTotal(K, I)); // else refresh() is already there, or has to say it
+const first = setArea(K, I, false, true), // it waits for the map, and so does anything someone picks before that
+  turn = view.turn;
+totalsIn.then(() => turn === view.turn && K !== 'draw' && plainCounts() && firstTotal(K, I)); // else someone picked something, or refresh() is already there
 
 await openMap().catch(noData);
 // In this order, bottom to top.
@@ -45,7 +47,8 @@ map.on('moveend', bar);
 // ---- open the page where its address says
 columns3d.columns();
 if (!ui.taps()) ui.setTab('map');
-await setArea(K, I, false, true);
+mapIsIn();
+await first;
 if (K === 'draw' && r0 && view.kind === K && !view.pen) {
   drawing.startPen();
   view.pen = r0;

@@ -26,7 +26,15 @@ export function need() {
 }
 export const covers = (d, w, lo = w.lo) => d.x <= w.x && d.y >= w.y && d.lo <= lo && (d.d || !w.closed);
 export const compared = () => canCompare() && (!view.rows || view.rows.lo <= view.m0 - 12); // the year before can come a little after the map
+/** The map's code is still on its way (seconds, on a slow phone). Show what was picked. setArea is waiting for the map, and reads it all then. */
+export function early() {
+  ++view.turn;
+  ui.dates(view.m0, view.m1);
+  ui.value('dates', when());
+  $('#total').textContent = $('#now').textContent = 'Loading…';
+}
 export async function refresh() {
+  if (!map) return early();
   const n = ++view.turn,
     w = need(),
     keys = keysFor(view.kind, view.id),

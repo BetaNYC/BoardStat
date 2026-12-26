@@ -238,6 +238,87 @@ def test_a_tab_picked_before_the_map_is_there(page, base_url, network):
     assert "Every request" in page.locator("#page").inner_text() and page.errors == []
 
 
+EARLY = {
+    "year": "() => { const s = document.querySelector('#dates [data-e=\"0\"][data-u=y]'); s.value = '2024'; s.dispatchEvent(new Event('change', { bubbles: true })); }",
+    "borough": "() => document.querySelector('[data-kind=boro]').click()",
+    "agency": "() => document.querySelector('[data-g=\"0\"]').click()",
+    "shape": "() => document.querySelector('[data-kind=draw]').click()",
+}
+
+
+@pytest.mark.parametrize("what", EARLY)
+def test_what_is_picked_before_the_map_is_there_counts(page, base_url, network, what):
+    """The map's code is slow. What someone picks meanwhile is what they get, the same as when they pick it later."""
+    def settled():
+        page.wait_for_selector("body[data-ready]", state="attached")
+        page.wait_for_function("() => boardstatMap.ready && !/Loading/.test(document.querySelector('#total').innerText)")
+        page.wait_for_timeout(500)
+        return page.evaluate("""() => [boardstatMap.kind, boardstatMap.id, boardstatMap.from, boardstatMap.to, document.querySelector('#total').innerText, document.querySelector('#where').innerText,
+            document.querySelector('#bound-v').innerText, document.body.classList.contains('drawing'), [...document.querySelectorAll('#dates select')].map((s) => s.value).join()]""")
+    page.goto(base_url + AREA)
+    before = settled()
+    page.evaluate(EARLY[what])
+    page.wait_for_timeout(300)
+    want = settled()
+    assert want != before
+
+    late, there = [], []
+    page.route("**/maplibre-gl.mjs", lambda r: network.handle(r) if there else late.append(r))
+    page.goto("about:blank")
+    page.goto(base_url + AREA)
+    page.wait_for_function("document.querySelector('#total')?.textContent.includes('requests')")
+    page.evaluate(EARLY[what])
+    page.wait_for_timeout(300)
+    assert late and "requests" not in page.locator("#total").inner_text()  # the last choice's number is gone
+    there.append(True)
+    for r in late:
+        network.handle(r)
+    assert settled() == want and page.errors == []
+
+
+def test_an_address_typed_before_the_map_is_there(page, base_url, network):
+    late, there = [], []
+    at = {"features": [{"geometry": {"coordinates": [-73.8740, 40.7769]}, "properties": {"label": "LaGuardia Airport, Queens, NY, USA"}}]}
+    page.route("https://geosearch.planninglabs.nyc/**", lambda r: r.fulfill(json=at, headers={"access-control-allow-origin": "*"}))
+    page.route("**/maplibre-gl.mjs", lambda r: network.handle(r) if there else late.append(r))
+    page.goto(base_url + "explore.html")
+    page.wait_for_function("document.querySelector('#total')?.textContent.includes('requests')")
+    page.locator("#q").fill("LaGuardia Airport")
+    page.locator("#hits li", has_text="LaGuardia Airport").first.click()
+    page.wait_for_timeout(300)
+    there.append(True)
+    for r in late:
+        network.handle(r)
+    page.locator("#card", has_text="LaGuardia Airport").wait_for()
+    assert page.evaluate("[boardstatMap.kind, boardstatMap.id]") == ["cd", "480"] and page.locator(".maplibregl-marker").count() == 1 and page.errors == []
+
+
+def test_an_address_page_left_open_over_new_data_offers_a_reload(page, base_url, server):
+    """The nightly upload, under an open page: nothing more can be read, so trying again would never work."""
+    page.goto(base_url + ADDRESS_PATH + "&start=2026-06-01")
+    page.allow_console.append("DataChangedError")
+    wait_for_data(page)
+    page.locator("#acmp svg").first.wait_for()
+    page.wait_for_function("!document.querySelector('#download').disabled")
+    for path in [p for p in server.files if "/requests/" in p]:
+        server.files[path] = big((SHARED / path).read_bytes(), 61_000)
+    server.years(lambda d: d.update(generated_at="2026-12-25T05:48:07Z") or [y["files"][0].update(bytes=len(server.files[y["files"][0]["path"]])) for y in d["years"]])
+    status = page.locator("#status")
+    page.click("#download")
+    status.locator("button", has_text="Reload the page").wait_for()
+    assert "updated its data after this page opened" in status.inner_text() and "Try again" not in status.inner_text()
+    page.fill("#f-start", "2024-01-01")
+    page.click("#apply")
+    page.wait_for_function("document.querySelector('#kpis').classList.contains('old')")
+    status.locator("button", has_text="Reload the page").wait_for()
+    with page.expect_navigation():
+        status.locator("button").click()
+    wait_for_data(page)
+    page.wait_for_function("!document.querySelector('#download').disabled")
+    with page.expect_download():
+        page.click("#download")
+
+
 def test_changes_does_not_wait_for_the_year_before(page, base_url, server):
     """The monthly counts have those numbers already. The requests, when they are in, say the same."""
     go(page, base_url, JUNE + "&tab=changes")

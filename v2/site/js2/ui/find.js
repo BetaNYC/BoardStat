@@ -51,7 +51,7 @@ export async function onlyHere(key) {
 /** Show this area, and wait for its requests. False: someone has picked something else since. */
 async function showArea(k, want) {
   const n = ++view.search;
-  if (k !== view.kind || want !== view.id) await setArea(k, want, false);
+  if (!map || k !== view.kind || want !== view.id) await setArea(k, want, false);
   else if (full() && !(view.rows && covers(view.rows, need(), view.m0))) await refresh();
   return n === view.search && k === view.kind && want === view.id;
 }

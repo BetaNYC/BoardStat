@@ -23,7 +23,7 @@ import { view } from './state/state.js';
 
 /** Printing the Map tab: a still picture of the map, with the total and the key under it. */
 const paper = () => {
-  if (ui.tab() !== 'map') return;
+  if (ui.tab() !== 'map' || !map) return;
   map.redraw(); // now, in this turn: a WebGL picture is gone right after it is shown
   const from = map.getCanvas(),
     to = $('#paper canvas');

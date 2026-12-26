@@ -1000,6 +1000,8 @@ still opens the district page.
     `data/list.js`). It is New York's clock, as the City writes its dates.
   - *While it loads, and when it fails.* The last choice's numbers, bars and circles go away at once (`blank` in `ui/total.js`;
     `old` in `address/page.js`). A slow answer for an older pick is dropped (`view.turn`).
+  - *Before the map's code is in.* A pick made then is shown at once and carried out when the map is there (`early` in `load.js`, `mapThere`
+    in `layers/map.js`; `setArea` and `refresh` ask).
   - *What is missing is said.* A year or month the files leave out, or an area with fewer requests than its monthly counts say,
     gets a line on the page (`gaps` in `load.js`, `hole` in `data/list.js`, `yearWithout` in `data/counts.js`: a year that is not over can
     have no file for a district in its first days, so there the monthly counts of that district decide). On 2026-12-25 the counts and the

@@ -7,6 +7,8 @@ import { bbox, makeMap, ml, pad } from './tools.js';
 
 export let map, // set by openMap, before any layer is added
   initView; // where the link says to look
+export let mapIsIn; // explore.js calls it once the layers are on the map
+export const mapThere = new Promise((r) => (mapIsIn = r));
 export async function openMap() {
   const initGeo =
     K === 'draw' && r0

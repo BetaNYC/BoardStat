@@ -148,7 +148,7 @@ async function refresh() {
     if (n !== turn) return;
     console.error(err);
     failedOnce = true;
-    return panel.drawFailed('status', loadFailedText(err), refresh);
+    return panel.drawFailed('status', loadFailedText(err), refresh, err);
   }
   failedOnce = false;
   // A link can carry dates in the wrong order: say so instead of just "0 requests match."
@@ -163,10 +163,10 @@ async function theRest(n) {
     if (n !== turn) return;
     try { await work(); } catch (err) {
       console.error(err);
-      if (n === turn) { failedOnce = true; failed(); }
+      if (n === turn) { failedOnce = true; failed(err); }
     }
   };
-  const again = (where, text) => () => { fresh(where); panel.drawFailed(where, text, refresh); };
+  const again = (where, text) => (err) => { fresh(where); panel.drawFailed(where, text, refresh, err); };
   await step(async () => {
     const first = !charts;
     await chart.loadPlot();
@@ -195,9 +195,9 @@ async function theRest(n) {
     await drawMonthly();
     if (n !== turn) return;
     $('monthly-live').textContent = 'Requests per month now shows the same months a year earlier.';
-  }, () => {
+  }, (err) => {
     const text = 'The same months a year earlier could not be loaded, so that line is left out. Everything else on this page is complete. Reload the page, or change a filter and press Apply filters, to try again.';
-    again('backlog', 'Older requests did not load.')();
+    again('backlog', 'Older requests did not load.')(err);
     drawMonthly(text);
     $('monthly-live').textContent = text;
   });
@@ -209,7 +209,7 @@ async function theRest(n) {
     all = rows;
     fresh('same-lot');
     panel.drawSameLot(count.sameLot(all, s, lot), lot, { geo, id, s, defaults: defaults() });
-  }, () => { $('same-lot').hidden = false; again('same-lot', 'The other addresses on this tax lot did not load.')(); });
+  }, (err) => { $('same-lot').hidden = false; again('same-lot', 'The other addresses on this tax lot did not load.')(err); });
   await step(compare, again('acmp', 'The shares for the two districts did not load.'));
   await step(drawMap, again('map-note', 'The map could not load. Every number on this page is also in the tables.'));
   await step(async () => {
@@ -332,7 +332,7 @@ async function downloadCsv() {
     rows = count.oldestFirst(picked, (r) => cell(r, 'unique_key')).map(csvRow);
   } catch (err) {
     console.error(err);
-    return n === turn ? panel.drawFailed('status', 'The CSV did not load.', downloadCsv) : undefined;
+    return n === turn ? panel.drawFailed('status', 'The CSV did not load.', downloadCsv, err) : undefined;
   }
   const quote = (v) => { const t = csvSafe(v == null ? '' : String(v)); return /[",\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
   const a = el('a', { href: URL.createObjectURL(new Blob([[CSV_COLUMNS, ...rows].map((r) => `${r.map(quote).join(',')}\r\n`).join('')], { type: 'text/csv;charset=utf-8' })), download: name });
