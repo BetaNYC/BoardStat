@@ -2,8 +2,8 @@
 // tests-browser/test_explore.py.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { areaAt, circle, distanceM, fromText, inside, MAX_POINTS, toText, touches } from '../site/js/shapes.js';
-import { nextActive, shouldQuery, toSuggestions } from '../site/js/addresssearch.js';
+import { areaAt, circle, distanceM, fromText, inside, MAX_POINTS, toText, touches } from '../site/js2/shapes.js';
+import { nextActive, shouldQuery, toSuggestions } from '../site/js2/addresssearch.js';
 
 const square = [[-74, 40.7], [-73.9, 40.7], [-73.9, 40.8], [-74, 40.8], [-74, 40.7]];
 const hole = [[-73.96, 40.74], [-73.94, 40.74], [-73.94, 40.76], [-73.96, 40.76], [-73.96, 40.74]];

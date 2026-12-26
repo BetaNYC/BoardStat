@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 SITE = Path(__file__).resolve().parents[2] / "site"
-JS = SITE / "js"
+JS = SITE / "js2"
 
 
 def test_row_level_panels_wait_behind_a_button():

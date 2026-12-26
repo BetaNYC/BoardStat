@@ -13,7 +13,7 @@ import duckdb
 import pytest
 
 SITE = Path(__file__).resolve().parents[2] / "site"
-JS = SITE / "js"
+JS = SITE / "js2"
 FIXTURE = Path(__file__).resolve().parents[2] / "tests-browser" / "fixture-data" / "detail" / "cd" / "480.parquet"
 
 
@@ -30,7 +30,7 @@ def test_map_page_has_the_shared_layout_back_link_and_caveats():
     assert "Back to the district page" in html
     # BoardStat's caveats are always on screen, in the stats bar (#194).
     assert "311 counts are reports, not problems. Closed doesn't mean fixed.</strong> Not an official City report." in html
-    assert 'src="js/fullmap.js?v=' in html and 'href="css/fullmap.css?v=' in html  # stamped by stamp_assets.py
+    assert 'src="js2/fullmap.js?v=' in html and 'href="css/fullmap.css?v=' in html  # stamped by stamp_assets.py
     assert "<!-- importmap:start -->" in html
     # The layout's styles are the map page's own; no other page loads them.
     for page in SITE.glob("*.html"):

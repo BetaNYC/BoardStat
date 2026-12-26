@@ -1,0 +1,207 @@
+/* BoardStat's folding sections: dates as four menus, then the boundary buttons (order from Crash Mapper's panel, colors BoardStat's own) */
+#panel .acc {
+  border-bottom: 1px solid var(--pl);
+}
+#panel .acc > summary {
+  list-style: none;
+  min-height: 48px;
+  gap: 8px;
+}
+#panel .acc > summary::-webkit-details-marker {
+  display: none;
+}
+#panel .acc h2 {
+  font-size: 15px;
+  flex: none;
+}
+#panel .acc .val {
+  margin-left: auto;
+  font-weight: 400;
+  font-size: 13px;
+  text-align: right;
+  line-height: 1.25;
+  min-width: 0;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+#panel .acc > summary::after {
+  content: "+";
+  flex: none;
+  width: 20px;
+  text-align: center;
+  font-size: 22px;
+  line-height: 1;
+  color: var(--blue);
+}
+#panel .acc[open] > summary::after {
+  content: "−";
+}
+#panel .acc[open] .val {
+  display: none;
+}
+#panel .acc[open] > summary::after {
+  margin-left: auto;
+}
+.acc .in {
+  padding: 0 0 14px;
+}
+#panel .acc .in > p:first-child {
+  margin: 0 0 10px;
+}
+#dates.wait .in > :not(.hold) {
+  display: none;
+}
+.acc .hold {
+  display: none;
+}
+#dates.wait .hold {
+  display: block;
+}
+.four {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 12px;
+  margin-bottom: 10px;
+}
+.four label {
+  font-size: 13px;
+  font-weight: 600;
+  min-width: 0;
+}
+.four select,
+.four input {
+  display: block;
+  margin-top: 3px;
+}
+.four input {
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 400;
+  padding: 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: #fff;
+}
+#paper {
+  display: none;
+}
+#prmap {
+  margin: 14px 0 0;
+}
+/* what people described, under each problem */
+.said {
+  border-bottom: 1px solid #dfe3e8;
+}
+.said summary {
+  padding: 10px 0;
+  cursor: pointer;
+  font-weight: 600;
+}
+.said ul {
+  list-style: none;
+  margin: 0 0 10px;
+  padding: 0 0 0 16px;
+}
+.said li {
+  padding: 2px 0;
+}
+.types {
+  display: grid;
+  gap: 6px;
+}
+.types button {
+  min-height: max(36px, var(--h));
+  padding: 4px 12px;
+  border: 1px solid var(--blue);
+  border-radius: 4px;
+  background: #fff;
+  color: var(--blue);
+  font-weight: 600;
+  font-size: 14px;
+  line-height: 1.2;
+  text-align: left;
+}
+.types button:hover {
+  background: var(--soft);
+}
+.types button[aria-pressed="true"] {
+  background: var(--blue);
+  color: #fff;
+}
+#choose:not(:empty) {
+  margin-top: 12px;
+}
+#choose > * + * {
+  margin-top: 10px !important;
+}
+#choose .flag {
+  margin: 0;
+}
+.pair {
+  display: flex;
+  gap: 8px;
+}
+#panel .pair .go {
+  margin: 0;
+  padding: 4px 8px;
+  font-size: 14px;
+}
+.combo input {
+  display: block;
+  width: 100%;
+  height: 44px;
+  margin-top: 3px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 0 10px;
+  font-size: 16px;
+  background: #fff;
+  color: var(--ink);
+}
+.combo ul {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  max-height: min(230px, 36dvh);
+  overflow-y: auto;
+}
+.combo li {
+  min-height: 44px;
+  padding: 6px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 1.25;
+  cursor: pointer;
+  border-top: 1px solid #e3e6ea;
+}
+.combo li:first-child {
+  border: 0;
+}
+.combo li:hover {
+  background: var(--soft);
+}
+.combo li[aria-selected="true"] {
+  background: var(--soft);
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
+}
+.combo li[aria-disabled] {
+  cursor: default;
+  background: none;
+}
+.combo small {
+  flex: none;
+  font-size: 12px;
+  color: #1a4380;
+  font-weight: 600;
+}

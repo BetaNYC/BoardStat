@@ -1,0 +1,66 @@
+/* picks in a box that takes several */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.chips:empty {
+  display: none;
+}
+.chips button {
+  min-height: max(32px, var(--h));
+  padding: 3px 10px;
+  border: 1px solid var(--blue);
+  border-radius: 16px;
+  background: var(--soft);
+  color: #1a4380;
+  font-size: 13px;
+  text-align: left;
+}
+#fine > *,
+#prob + * {
+  margin-top: 12px;
+}
+#fine .lab select {
+  display: block;
+  margin-top: 3px;
+}
+
+.brand svg {
+  display: block;
+  height: 22px;
+  width: auto;
+}
+.foot {
+  margin-top: 12px;
+  font-size: 13px;
+}
+.site-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 14px;
+}
+.site-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--h);
+}
+.map-error {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  bottom: 8px;
+  margin: 0;
+  padding: 4px 10px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  font-size: 13px;
+  transform: translateX(-50%);
+}
+
+#key .note {
+  flex-basis: 100%;
+  color: #595959;
+}

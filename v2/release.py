@@ -149,7 +149,7 @@ def files(site: Path) -> list[str]:
 def whole(site: Path) -> None:
     """A folder with no front page, or hardly any files, is not a BoardStat."""
     have = files(site)
-    if len(have) < 20 or not {"index.html", "explore.html", "js/explore.js"} <= set(have):
+    if len(have) < 20 or not {"index.html", "explore.html"} <= set(have) or not {"js/explore.js", "js2/explore.js"} & set(have):  # 1.x has js/
         raise Stop(f"{site} does not look like a whole BoardStat ({len(have)} files). Nothing was sent.")
 
 

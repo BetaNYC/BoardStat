@@ -123,7 +123,7 @@ class Network:
     def handle(self, route):
         url = route.request.url
         host = urlsplit(url).hostname or ""
-        self.asked.append(url + (route.request.post_data or ""))
+        self.asked.append(("HEAD " if route.request.method == "HEAD" else "") + url + (route.request.post_data or ""))
         if any(part in url for part in self.refuse):
             self.refused.append(url)
             return route.abort("connectionrefused")
@@ -156,7 +156,7 @@ def network():
     return Network()
 
 
-# Every page a test opens is a first visit: the parts of the 311 files a page keeps in the browser (js/data/parts.js) are off,
+# Every page a test opens is a first visit: the parts of the 311 files a page keeps in the browser (js2/data/parts.js) are off,
 # so a test can count on the page asking for them. test_store.py turns them on.
 FIRST_VISIT = "Object.defineProperty(window, 'caches', { value: undefined })"
 

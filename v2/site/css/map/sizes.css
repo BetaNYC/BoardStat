@@ -1,0 +1,166 @@
+/* room for a floating title: tablets and computers */
+@media (min-width: 768px) {
+  .mapview #head {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    border-radius: 6px;
+    max-width: calc(100% - 20px);
+  }
+  #head .row {
+    padding: 6px 14px 0;
+  }
+  #tabs {
+    padding: 0 6px;
+  }
+  #head .brand {
+    height: 26px;
+  }
+  #tools {
+    top: 104px;
+    left: 10px;
+    right: auto;
+  }
+  #hello {
+    top: 104px;
+    left: 66px;
+    right: auto;
+    width: 340px;
+  }
+  #card {
+    bottom: 34px;
+    right: auto;
+    width: 360px;
+  }
+  #page {
+    padding: 20px 28px 90px;
+  }
+}
+@media (min-width: 768px) and (max-height: 599px) {
+  #tools {
+    grid-auto-flow: column;
+  }
+  #hello {
+    top: 158px;
+    left: 10px;
+  }
+  #card {
+    left: auto;
+    right: 10px;
+    bottom: 64px;
+    max-height: calc(100% - 176px);
+  }
+}
+/* short phones: the find button goes beside the +, so an open card cannot cover it */
+@media (max-width: 767px) and (max-height: 599px) {
+  #tools button {
+    grid-column: 2;
+  }
+  #tools #refind {
+    grid-area: 1/1;
+  }
+  #tools #renear {
+    grid-area: 2/1;
+  }
+  #find {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    column-gap: 6px;
+  }
+  #find > * {
+    grid-column: 1/-1;
+  }
+  #find #q {
+    grid-area: 2/1;
+  }
+  #find #near {
+    grid-area: 2/2;
+    width: auto;
+    min-height: 44px;
+    margin: 0;
+    padding: 0 10px;
+    gap: 6px;
+    font-size: 16px;
+  }
+  #find #hits {
+    grid-row: 3;
+  }
+}
+/* phones: the panel comes up from the bottom, half the screen at most */
+@media (max-width: 767px) {
+  #head .brand {
+    display: none;
+  }
+  #tabs button,
+  #tabs a {
+    padding: 0 8px;
+  }
+  #card {
+    max-height: max(100px, min(46%, 100% - 226px));
+  }
+  #panel {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: auto;
+    height: auto;
+    max-height: 50dvh;
+    border-left: 0;
+    border-top: 3px solid var(--blue);
+    box-shadow: 0 -3px 14px #0006;
+    border-radius: 12px 12px 0 0;
+    padding-bottom: max(20px, env(safe-area-inset-bottom));
+  }
+  #strip {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 5px;
+    padding: 6px 12px max(8px, env(safe-area-inset-bottom));
+  }
+  #total {
+    max-width: none;
+  }
+  #key {
+    flex: none;
+    font-size: 12px;
+    gap: 2px 10px;
+  }
+  #strip {
+    padding-right: 12px !important;
+  }
+  #total {
+    margin-right: 74px;
+    min-height: 44px;
+  }
+  .shut #total {
+    min-height: 0;
+  }
+  #total .small {
+    display: inline;
+  }
+  #page {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+  .tw table {
+    font-size: 13px;
+  }
+  .tw th {
+    font-size: 12px;
+  }
+  .tw th,
+  .tw td {
+    padding-right: 6px;
+  }
+  .tw td.n {
+    white-space: normal;
+  }
+  .tw td .small {
+    font-size: 12px;
+  }
+  .tw th button::after {
+    display: block;
+    margin: 0;
+  }
+}

@@ -3,6 +3,7 @@
 import csv
 import datetime as dt
 import gzip
+import itertools
 import json
 import subprocess
 
@@ -376,3 +377,128 @@ def test_a_good_night_reports_ok_and_a_hand_run_reports_nothing(rosie, monkeypat
     assert ops == []
     assert nightly.main([*NIGHT, "--cache", str(tmp_path / "cache")]) == 0
     assert ops == [["data-refreshes", "boardstat-nightly", "ok"]] and posts == []
+
+
+# --------------------------------------------------------------------------- thin data (#228)
+
+
+@pytest.fixture()
+def nights(tmp_path, monkeypatch):
+    """night(rows by month, rows by district) runs one whole night whose build has those; returns main()'s exit code. night.sent: what went out."""
+    monkeypatch.setattr(nightly.bb, "Soda", lambda token=None: object())
+    monkeypatch.setattr(nightly, "initial_watermark", lambda cache: "2026-11-12T00:00:00")
+    monkeypatch.setattr(nightly, "fetch_changes", lambda soda, since, start, end, out: out.write_text("") or 0)
+    monkeypatch.setattr(nightly, "write_changes", lambda *a: {"city": {"new": 0, "updated": 0, "closed": 0}})
+    monkeypatch.setattr(nightly, "notify", lambda *a, **k: None)
+
+    def patch_cache(con, *a):
+        con.execute("CREATE OR REPLACE TABLE chg (updated_at VARCHAR)")
+        con.execute("CREATE OR REPLACE TABLE diff (unique_key VARCHAR, created_date VARCHAR, kind VARCHAR, old_status VARCHAR, new_status VARCHAR)")
+    monkeypatch.setattr(nightly, "patch_cache", patch_cache)
+    out, builds = tmp_path / "out", itertools.count()
+
+    def go_live(o):
+        night.live = json.loads((o / "manifest.json").read_text())["generated_at"]
+
+    def night(months, districts, *flags):
+        def build(argv):
+            (out / "agg").mkdir(parents=True, exist_ok=True)
+            values = ", ".join(f"('city', 'nyc', '{m}', 'Noise', {n})" for m, n in months.items())
+            duckdb.sql(f"COPY (SELECT * FROM (VALUES {values}) t(geo_kind, geo_id, year_month, complaint_type, n)) TO '{out / 'agg' / 'month_type.parquet'}' (FORMAT parquet)")
+            (out / "manifest.json").write_text(json.dumps({"generated_at": f"build {next(builds)}", "districts": {"cd": [{"id": k, "rows": n} for k, n in districts.items()]}}))
+            return 0
+        monkeypatch.setattr(nightly.bb, "main", build)
+        monkeypatch.setattr(nightly, "publish", night.publish or (lambda o: night.go_live(o) or night.sent.append((dict(months), dict(districts)))))
+        monkeypatch.setattr(nightly, "verify_live", lambda g: None)
+        monkeypatch.setattr(nightly, "live_build", lambda: night.live)
+        return nightly.main(["--publish", "--check-counts", "no", "--today", "2026-11-13", "--cache", str(tmp_path / "cache"), "--out", str(out), *flags])
+    night.sent, night.publish, night.live, night.go_live = [], None, None, go_live
+    return night
+
+
+FULL = ({f"2026-{m:02d}": 300_000 for m in range(1, 12)}, {"101": 1_500_000, "306": 1_790_000, "595": 400})
+
+
+def test_thin_data_never_goes_out_not_even_on_the_second_try(nights):
+    assert nights(*FULL) == 0
+    thin = {k: n // 2 for k, n in FULL[1].items()}
+    assert nights(FULL[0], thin) == 2  # 5:30
+    assert nights(FULL[0], thin) == 2  # 8:30: compared with the last good build, not with the one that was refused
+    assert nights(*FULL) == 0
+    assert nights.sent == [FULL, FULL]
+
+
+def test_only_what_went_live_is_what_the_next_night_is_compared_with(nights, monkeypatch):
+    """A build that is made and never gets to the site, of whatever size, changes nothing."""
+    def times(x):
+        return {k: int(n * x) for k, n in FULL[0].items()}, {k: int(n * x) for k, n in FULL[1].items()}
+
+    def cut(out):
+        raise nightly.bb.PipelineError("the connection was cut")
+    assert nights(*FULL) == 0
+    for x in (0.995, 0.85, 1.5):  # a little less, then a little less than that; and far too much
+        nights.publish = cut
+        assert nights(*times(x)) == 2
+        nights.publish = None
+        assert nights(*times(x * 0.7 if x < 1 else 0.5)) == 2, x
+        assert nights(*FULL) == 0, x
+
+
+def test_a_stop_after_the_swap_still_counts_as_live(nights, monkeypatch):
+    """The new build is on the site, and the computer stops before that is written down. The next night asks the site."""
+    def stop(out):
+        nights.go_live(out)
+        raise nightly.bb.PipelineError("the power went out")
+    small = {k: n // 2 for k, n in FULL[1].items()}
+    assert nights(FULL[0], small) == 0
+    nights.publish = stop
+    assert nights(*FULL) == 2  # and yet it is live
+    nights.publish = None
+    assert nights(FULL[0], small) == 2  # thin, next to what is live
+    nights.publish = stop
+    assert nights(FULL[0], small, "--accept-smaller") == 2  # someone said yes to this one, and it is live
+    nights.publish = None
+    assert nights(FULL[0], small) == 0  # not refused again and again
+
+
+def test_it_never_guesses_which_build_is_live(monkeypatch):
+    """No answer from the site stops the night. The next try asks again."""
+    import requests
+    ask = nightly.live_build
+    monkeypatch.setattr(nightly.time, "sleep", lambda s: None)
+    monkeypatch.setattr(requests, "get", lambda *a, **k: (_ for _ in ()).throw(requests.ConnectionError("no answer")))
+    with pytest.raises(nightly.bb.PipelineError, match="which build is live"):
+        ask()
+    monkeypatch.setattr(requests, "get", lambda *a, **k: type("R", (), {"ok": True, "json": lambda self: {"generated_at": "now"}})())
+    assert ask() == "now"
+
+
+@pytest.mark.parametrize("state", [{}, {"good": None}])
+def test_the_first_night_with_an_old_state_file_still_checks_the_total(nights, tmp_path, state):
+    """Before 2.0 only the manifest was compared, and the month file may not be there: the total still is."""
+    (tmp_path / "out").mkdir()
+    (tmp_path / "cache" / "nightly").mkdir(parents=True)
+    (tmp_path / "cache" / "nightly" / "state.json").write_text(json.dumps({"watermark": "2026-11-12T00:00:00", **state}))
+    (tmp_path / "out" / "manifest.json").write_text(json.dumps({"districts": {"cd": [{"id": k, "rows": n} for k, n in FULL[1].items()]}}))
+    half = {k: n // 2 for k, n in FULL[1].items()}
+    assert nights(FULL[0], half) == 2
+    assert nights(FULL[0], half) == 2
+    assert nights(*FULL) == 0
+
+
+def test_one_missing_month_or_district_stops_the_night(nights):
+    assert nights(*FULL) == 0
+    months, districts = FULL
+    assert nights({k: n for k, n in months.items() if k != "2026-03"}, districts) == 2
+    assert nights({**months, "2026-03": 100_000}, districts) == 2
+    assert nights(months, {k: n for k, n in districts.items() if k != "101"} | {"306": 3_290_000}) == 2  # the total is the same
+    assert nights(months, {k: n for k, n in districts.items() if k != "595"}) == 0  # a tiny place may be empty
+    assert len(nights.sent) == 2
+    assert nights({**months, "2026-03": 100_000}, districts, "--accept-smaller") == 0
+    assert nights({**months, "2026-03": 100_000}, districts) == 0  # that is the last good one now
+
+
+def test_the_first_days_of_january(nights):
+    """A new year begins with a few rows, and the month before is whole."""
+    assert nights(*FULL) == 0
+    assert nights({**FULL[0], "2026-12": 280_000, "2027-01": 90}, {k: n + 1 for k, n in FULL[1].items()}) == 0

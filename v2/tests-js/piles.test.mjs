@@ -1,9 +1,9 @@
-// Tests for the full-page map's piles (#193) and stats bar (#194): js/piles.js and js/monthchart.js.
+// Tests for the full-page map's piles (#193) and stats bar (#194): js2/piles.js and js2/monthchart.js.
 // Run: node --test v2/tests-js/   (also run by `uv run pytest` in v2/pipeline)
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as P from '../site/js/piles.js';
-import { monthsBetween, monthDates, inDates, monthBars, monthlySql } from '../site/js/monthchart.js';
+import * as P from '../site/js2/piles.js';
+import { monthsBetween, monthDates, inDates, monthBars, monthlySql } from '../site/js2/monthchart.js';
 
 const row = (k, n, groups, extra = {}) => ({ k, label: k, addr: k, x: -73.95, y: 40.67, n, o: 0, ...Object.fromEntries(groups.map((v, i) => [`g${i}`, v])), ...extra });
 

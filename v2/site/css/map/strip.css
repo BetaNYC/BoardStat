@@ -1,0 +1,162 @@
+/* bottom strip: total and key. Its height is whatever they need, so nothing can print on top of the key. */
+#strip {
+  position: relative;
+  padding-right: 86px !important;
+  background: #fff;
+  border-top: 3px solid var(--blue);
+  display: flex;
+  align-items: center;
+  gap: 8px 24px;
+  padding: 8px 14px;
+  z-index: 5;
+}
+#total {
+  flex: none;
+  max-width: 330px;
+}
+#total b {
+  font-size: 20px;
+  color: var(--blue);
+  font-family: var(--head);
+}
+#total .small {
+  display: block;
+}
+#key {
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 12px;
+  font-size: 12.5px;
+  line-height: 1.3;
+}
+#key li {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.sw {
+  flex: none;
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow:
+    0 0 0 1.5px #fff,
+    0 0 0 2.5px #767676;
+}
+.sw.o {
+  background: #fff;
+  border: 3px solid var(--c);
+}
+.sw.q {
+  border-radius: 2px;
+}
+.sw.r {
+  background: #fff;
+  border: 2px solid var(--c);
+}
+.sw.d {
+  border-style: dashed;
+}
+#fold {
+  position: absolute;
+  top: 4px;
+  right: calc(8px + var(--r));
+  min-width: 68px;
+  height: 44px;
+  border: 0;
+  background: none;
+  color: var(--blue);
+  font-weight: 600;
+  font-size: 14px;
+  padding: 0 4px;
+  white-space: nowrap;
+}
+#fold span {
+  font-size: 20px;
+  line-height: 1;
+  vertical-align: -1px;
+}
+#strip.shut {
+  min-height: 52px;
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+.shut #key,
+.shut #bars {
+  display: none;
+}
+.shut #total {
+  max-width: none;
+}
+.shut #total .small {
+  display: inline;
+}
+.shut #total .small ~ .small {
+  display: none;
+}
+#ramp {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#ramp i {
+  display: inline-block;
+  width: 24px;
+  height: 12px;
+}
+#bars {
+  touch-action: none;
+  cursor: pointer;
+  user-select: none;
+}
+#strip #bars {
+  flex: 1.2 1 0;
+  min-width: 0;
+  --bar: var(--blue);
+  --bar-off: #b9c4d6;
+}
+#bars .b {
+  display: flex;
+  align-items: flex-end;
+  height: 56px;
+  gap: 1px;
+}
+#bars .b i {
+  flex: 1;
+  background: var(--bar-off);
+  min-height: 1px;
+}
+#bars .b i.on {
+  background: var(--bar);
+}
+#bars .l {
+  font-size: 12px;
+}
+#bars .y {
+  position: relative;
+  height: 17px;
+  font-size: 12px;
+  overflow: hidden;
+}
+#bars .y span {
+  position: absolute;
+  top: 0;
+  padding-left: 3px;
+  border-left: 1px solid currentColor;
+  line-height: 17px;
+}
+#bars .b i.part {
+  -webkit-mask: repeating-linear-gradient(135deg, #000 0 2px, #0004 2px 4px);
+  mask: repeating-linear-gradient(135deg, #000 0 2px, #0004 2px 4px);
+}
+/* the last choice's bars, while the next one loads */
+#bars.old {
+  visibility: hidden;
+}

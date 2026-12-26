@@ -1,0 +1,78 @@
+/* drawing a shape */
+#pen {
+  position: absolute;
+  z-index: 7;
+  left: 10px;
+  right: calc(10px + var(--r));
+  bottom: 10px;
+  max-width: 520px;
+  margin: 0 auto;
+  background: #fff;
+  border-radius: 6px;
+  border-top: 4px solid var(--blue);
+  box-shadow: 0 2px 10px #0006;
+  padding: 8px 10px 10px;
+}
+#pen p {
+  margin: 0 0 8px;
+  font-weight: 600;
+  font-size: 14px;
+}
+#pen div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#pen .go {
+  margin: 0;
+  padding: 4px 12px;
+  flex: 1 1 auto;
+  text-align: center;
+}
+#pen .go:disabled {
+  color: #5f6672;
+  border-color: #c9ced6;
+  background: #f3f4f6;
+  cursor: default;
+}
+#aim {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  top: 50%;
+  width: 24px;
+  height: 24px;
+  margin: -12px;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--blue), var(--blue)) center/2px 100% no-repeat,
+    linear-gradient(var(--blue), var(--blue)) center/100% 2px no-repeat;
+  filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff);
+}
+.drawing #open,
+.drawing #tower,
+.drawing #hello,
+.drawing #refind,
+.drawing #renear,
+.drawing #card {
+  display: none !important;
+}
+@media (max-width: 767px) {
+  .types {
+    grid-template-columns: 1fr 1fr;
+  }
+  #pen .go {
+    padding: 4px 8px;
+    font-size: 14px;
+  }
+}
+#panel #choose .go + .go {
+  margin-left: 0;
+  margin-top: 8px !important;
+}
+#panel .pair .go + .go {
+  margin-top: 0 !important;
+}
+.shut .more {
+  display: none;
+}

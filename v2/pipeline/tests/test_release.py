@@ -30,9 +30,9 @@ def live(tmp_path, monkeypatch):
     release.stage("HEAD", tmp_path / "old")
     shutil.move(tmp_path / "old" / "v2" / "site", site)
     (site / release.VERSION).unlink()  # version 1.x had none
-    for name in ("index.html", "explore.html", "js/explore.js", "css/style.css"):
+    for name in ("index.html", "explore.html", "js2/explore.js", "css/style.css"):
         (site / name).write_text(f"version 1.1 of {name}")
-    (site / "js" / "only-in-1.1.js").write_text("still asked for by a page someone has open")
+    (site / "js2" / "only-in-1.1.js").write_text("still asked for by a page someone has open")
     (site / "data" / "basemap").mkdir(parents=True)
     (site / "data" / "manifest.json").write_text(json.dumps({"generated_at": "2026-12-25T10:38:09Z"}))
     (site / "data" / "basemap" / "basemap.json").write_text("{}")
@@ -62,7 +62,7 @@ def test_look_sends_nothing(live, capsys):
     assert before == tree(live.site) | tree(live.site, data=True) and not live.saved.exists()
     assert "Nothing was sent." in said
     listed = [x.strip() for x in said.splitlines() if x.startswith("  ")]
-    assert set(listed) == {"index.html", "explore.html", "js/explore.js", "css/style.css", "version.txt"}
+    assert set(listed) == {"index.html", "explore.html", "js2/explore.js", "css/style.css", "version.txt"}
     assert [x.endswith(".html") for x in listed] == sorted(x.endswith(".html") for x in listed)  # pages last
 
 
@@ -70,7 +70,7 @@ def test_send_saves_sends_and_checks(live, new, capsys):
     old, data = tree(live.site), tree(live.site, data=True)
     assert live.run("send") == 0
     said = capsys.readouterr().out
-    assert tree(live.site) == new | {"js/only-in-1.1.js": old["js/only-in-1.1.js"]}  # nothing is deleted
+    assert tree(live.site) == new | {"js2/only-in-1.1.js": old["js2/only-in-1.1.js"]}  # nothing is deleted
     assert tree(live.site, data=True) == data
     (saved,) = release.saved(live.saved)
     assert tree(saved) == old
@@ -137,13 +137,13 @@ def test_a_bad_send_is_noticed(live, monkeypatch, capsys):
 
     def cut_off(site, pages):
         real(site, pages)
-        (live.site / "js" / "explore.js").write_text("half")
+        (live.site / "js2" / "explore.js").write_text("half")
         (live.site / "data" / "manifest.json").unlink()
 
     monkeypatch.setattr(release, "put", cut_off)
     assert live.run("send") == 1
     said = capsys.readouterr().out
-    assert "js/explore.js: the site has something else" in said and "nightly data may be gone" in said and "To undo: python3 v2/release.py undo" in said
+    assert "js2/explore.js: the site has something else" in said and "nightly data may be gone" in said and "To undo: python3 v2/release.py undo" in said
 
 
 def test_it_stops_before_touching_the_site(live, monkeypatch, capsys):
@@ -156,7 +156,7 @@ def test_it_stops_before_touching_the_site(live, monkeypatch, capsys):
     assert live.run("send") == 1 and "Another release is running" in capsys.readouterr().out and tree(live.site) == before
     (live.saved / ".release.lock").unlink()
     assert live.run("undo", "no-such-version") == 1 and "There is no saved version" in capsys.readouterr().out and tree(live.site) == before
-    shutil.rmtree(live.site / "js")  # what is there now is not a whole site: it cannot be saved, so nothing is sent
+    shutil.rmtree(live.site / "js2")  # what is there now is not a whole site: it cannot be saved, so nothing is sent
     broken = tree(live.site)
     assert live.run("send") == 1 and "does not look like a whole BoardStat" in capsys.readouterr().out and tree(live.site) == broken
 

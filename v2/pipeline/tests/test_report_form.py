@@ -1,4 +1,4 @@
-"""The Help page's "Report a data problem" form (js/report.js; betanyc-ai-workspace epic #1594).
+"""The Help page's "Report a data problem" form (js2/report.js; betanyc-ai-workspace epic #1594).
 
 Checks the markup the script and screen readers depend on: labels tied to their boxes, the
 live status line, the honeypot hidden from people and assistive tech, the block hidden until
@@ -103,8 +103,8 @@ def test_no_contact_fields():
 
 def test_script_is_loaded_as_a_stamped_module():
     html, _ = page()
-    assert re.search(r'<script type="module" src="js/report\.js(\?v=\w+)?"></script>', html)
-    assert '"./js/report.js"' in html, "run python3 v2/stamp_assets.py"
+    assert re.search(r'<script type="module" src="js2/report\.js(\?v=\w+)?"></script>', html)
+    assert '"./js2/report.js"' in html, "run python3 v2/stamp_assets.py"
 
 
 def test_copy_promises_nothing_the_form_cannot_keep():
@@ -127,7 +127,7 @@ def test_no_page_still_says_nothing_typed_is_ever_sent():
 
 # ---------------------------------------------------------------- the data pages' link
 
-JS = SITE / "js"
+JS = SITE / "js2"
 REPORT_LINK = (
     '<p class="muted report-link no-print">Does a number look wrong? '
     '<a id="report-link" href="help.html#report-h">Report a data problem</a></p>'

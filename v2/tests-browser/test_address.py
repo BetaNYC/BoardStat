@@ -1,4 +1,4 @@
-"""The address page (address.html, js/address/) and the address box of choose.html, on the shared 311 files (2.0, #228)."""
+"""The address page (address.html, js2/address/) and the address box of choose.html, on the shared 311 files (2.0, #228)."""
 import csv
 import re
 from pathlib import Path
@@ -287,10 +287,24 @@ def test_nothing_runs_off_the_side_and_axe_finds_nothing(sized, base_url):
     page.keyboard.press("Escape")
     if page.viewport_size["width"] in (390, 1440):
         page.add_script_tag(url="https://cdn.jsdelivr.net/npm/axe-core@4.10.2/axe.min.js")
-        # Not the insides of a chart: Plot names its lines in a way axe does not like, on the older pages too. Each chart has a table.
-        found = page.evaluate("""async () => (await axe.run(document, { exclude: [['.maplibregl-map']] })).violations.filter((v) => ['serious', 'critical'].includes(v.impact))
-            .flatMap((v) => v.nodes.filter((n) => !document.querySelector(n.target[0])?.closest('figure')).map((n) => `${v.impact} ${v.id} ${n.target}`))""")
+        found = page.evaluate("""async () => (await axe.run(document, { exclude: [['.maplibregl-map']], rules: { 'label-content-name-mismatch': { enabled: true } } })).violations
+            .filter((v) => ['serious', 'critical'].includes(v.impact)).flatMap((v) => v.nodes.map((n) => `${v.impact} ${v.id} ${n.target}`))""")
         assert found == []
+
+
+def test_the_links_to_the_map_go_back_to_it_as_it_was_left(page, base_url):
+    link = page.locator("nav.site-nav a", has_text="Map")
+    page.goto(base_url + ADDRESS_PATH)
+    assert link.get_attribute("href") == "./"
+    page.goto(base_url + "explore.html?geo=cd&id=480&start=2025-01-01&end=2025-12-31&tab=response")
+    page.wait_for_selector("body[data-ready]", state="attached")
+    page.goto(base_url + ADDRESS_PATH)
+    page.locator("#addr-links a").first.wait_for()
+    for href in (link.get_attribute("href"), page.locator("a.brand").get_attribute("href")):
+        assert href == "explore.html?geo=cd&id=480&start=2025-01-01&end=2025-12-31"  # the map, and not this page's address
+    link.click()
+    page.wait_for_selector("body[data-ready]", state="attached")
+    assert "Queens Joint Interest Area 480" in page.locator("#where").inner_text() and "Jan 2025 to Dec 2025" in page.locator("#total").inner_text()
 
 
 # ------------------------------------------------------------------ choose.html: the address box

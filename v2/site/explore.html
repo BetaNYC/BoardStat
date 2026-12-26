@@ -6,16 +6,28 @@
   <title>Map · BoardStat</title>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="preconnect" href="https://data.beta.nyc" crossorigin>
-  <!-- The list of data files, asked for before any code is in (loadList in js/data/list.js). -->
+  <!-- The list of data files, asked for before any code is in (loadList in js2/data/list.js). -->
   <script>window.boardstatList = fetch('https://data.beta.nyc/311/files.json', { cache: 'no-cache', signal: AbortSignal.timeout?.(20000) }); boardstatList.catch(() => {});</script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@6.16.0/dist/maplibre-gl.css">
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="css/explore.css?v=b95986efb9">
+  <!-- The order counts: a later file wins over an earlier one. -->
+  <link rel="stylesheet" href="css/map/frame.css?v=a781d2c121">
+  <link rel="stylesheet" href="css/map/cards.css?v=4d0ffb915c">
+  <link rel="stylesheet" href="css/map/strip.css?v=3f44ac1fed">
+  <link rel="stylesheet" href="css/map/panel.css?v=fb6d4dd8d0">
+  <link rel="stylesheet" href="css/map/tabs.css?v=dde883eece">
+  <link rel="stylesheet" href="css/map/sizes.css?v=3bfd9c600b">
+  <link rel="stylesheet" href="css/map/report.css?v=f8823d89c3">
+  <link rel="stylesheet" href="css/map/filters.css?v=cb2df30150">
+  <link rel="stylesheet" href="css/map/draw.css?v=f9dfbc6e30">
+  <link rel="stylesheet" href="css/map/notes.css?v=83b4e34871">
+  <link rel="stylesheet" href="css/map/picks.css?v=d72e3e12e4">
+  <link rel="stylesheet" href="css/map/bar.css?v=69de35e936">
   <!-- This page's address can name a spot someone tapped, so Google's tag never runs here.
        GoatCounter still counts the visit, without anything after the page's name but the place. -->
   <script>window.boardstatNoGoogle = true;</script>
-  <script src="js/analytics.js?v=a4473b97ce"></script>
-  <script src="js/betanyc-count.js?v=0d0873f802"></script>
+  <script src="js2/analytics.js?v=a4473b97ce"></script>
+  <script src="js2/betanyc-count.js?v=0d0873f802"></script>
   <!-- Right after an upload or an undo, this page and its scripts can be from two versions, and then nothing would start. Say so, and get them all again:
        a browser keeps a script for months under its address, also a wrong one. -->
   <script>
@@ -36,68 +48,68 @@
     }, true);
   </script>
   <!-- importmap:start -->
-  <script type="importmap">{"imports":{"./js/addresssearch.js":"./js/addresssearch.js?v=5c7bcc66a0","./js/core/columns.js":"./js/core/columns.js?v=ab45f90283","./js/core/near.js":"./js/core/near.js?v=0ec5c65d4d","./js/core/piles.js":"./js/core/piles.js?v=8c62a13fbe","./js/core/shapes.js":"./js/core/shapes.js?v=e1ad6e9235","./js/data/busy.js":"./js/data/busy.js?v=6249229b32","./js/data/columns.js":"./js/data/columns.js?v=460d5e3c6b","./js/data/counts.js":"./js/data/counts.js?v=b9ef057985","./js/data/first.js":"./js/data/first.js?v=37d89e778d","./js/data/list.js":"./js/data/list.js?v=113d49d620","./js/data/parquet.js":"./js/data/parquet.js?v=64beb3d307","./js/data/parts.js":"./js/data/parts.js?v=7c0c9c6b63","./js/data/requests.js":"./js/data/requests.js?v=6721b92b2e","./js/data/split.js":"./js/data/split.js?v=a428c00f31","./js/data311.js":"./js/data311.js?v=361b085a3b","./js/explore.js":"./js/explore.js?v=588e39fd12","./js/filtersql.js":"./js/filtersql.js?v=df64406479","./js/filterstate.js":"./js/filterstate.js?v=26c6e243c1","./js/layers/areas.js":"./js/layers/areas.js?v=41cfc9f6d7","./js/layers/circles.js":"./js/layers/circles.js?v=93128d6985","./js/layers/columns.js":"./js/layers/columns.js?v=1841b41772","./js/layers/map.js":"./js/layers/map.js?v=c8f2f4b30e","./js/layers/pick.js":"./js/layers/pick.js?v=f00af02f10","./js/layers/shape.js":"./js/layers/shape.js?v=0420d70c14","./js/layers/tools.js":"./js/layers/tools.js?v=124f68445a","./js/layers/you.js":"./js/layers/you.js?v=ff28ae4744","./js/lib.js":"./js/lib.js?v=28e14914ab","./js/load.js":"./js/load.js?v=ebed10ffe5","./js/map.js":"./js/map.js?v=938a5bac73","./js/piles.js":"./js/piles.js?v=15ff70ddf1","./js/place.js":"./js/place.js?v=b56294c924","./js/render.js":"./js/render.js?v=c4fbf052fc","./js/shapes.js":"./js/shapes.js?v=ee46c3fa70","./js/state/count.js":"./js/state/count.js?v=11df8081ac","./js/state/link.js":"./js/state/link.js?v=9e4edb79a8","./js/state/list.js":"./js/state/list.js?v=37ca3d2665","./js/state/names.js":"./js/state/names.js?v=d6269daa63","./js/state/opened.js":"./js/state/opened.js?v=f2410ffb9e","./js/state/pick.js":"./js/state/pick.js?v=daa5e10624","./js/state/state.js":"./js/state/state.js?v=1c18cfb62d","./js/state/url.js":"./js/state/url.js?v=b3a794099c","./js/tabs/briefing.js":"./js/tabs/briefing.js?v=7c7660b60e","./js/tabs/changes.js":"./js/tabs/changes.js?v=303c24bd07","./js/tabs/clicks.js":"./js/tabs/clicks.js?v=8267d03823","./js/tabs/csv.js":"./js/tabs/csv.js?v=1aac038ddd","./js/tabs/page.js":"./js/tabs/page.js?v=d468397134","./js/tabs/report.js":"./js/tabs/report.js?v=baa7f6a651","./js/tabs/requests.js":"./js/tabs/requests.js?v=f7bf62c09e","./js/tabs/response.js":"./js/tabs/response.js?v=e214227ba0","./js/typechanges-data.js":"./js/typechanges-data.js?v=a0f361172d","./js/typechanges.js":"./js/typechanges.js?v=ada2434c50","./js/ui/area.js":"./js/ui/area.js?v=a18590edfa","./js/ui/bars.js":"./js/ui/bars.js?v=dee01fe990","./js/ui/cards.js":"./js/ui/cards.js?v=72b8ac5907","./js/ui/combo.js":"./js/ui/combo.js?v=5e2137a8a5","./js/ui/dom.js":"./js/ui/dom.js?v=dea238ef6d","./js/ui/draw.js":"./js/ui/draw.js?v=dfb126cef5","./js/ui/filters.js":"./js/ui/filters.js?v=a828cb330d","./js/ui/find.js":"./js/ui/find.js?v=77ca16d622","./js/ui/near.js":"./js/ui/near.js?v=f4ab7b2f05","./js/ui/page.js":"./js/ui/page.js?v=14b8d6dba8","./js/ui/shell.js":"./js/ui/shell.js?v=c518c65988","./js/ui/taps.js":"./js/ui/taps.js?v=0e3d9e4554","./js/ui/total.js":"./js/ui/total.js?v=5ad72bbd26"}}</script>
-  <link rel="modulepreload" href="js/data/first.js?v=37d89e778d">
-  <link rel="modulepreload" href="js/layers/areas.js?v=41cfc9f6d7">
-  <link rel="modulepreload" href="js/layers/circles.js?v=93128d6985">
-  <link rel="modulepreload" href="js/layers/columns.js?v=1841b41772">
-  <link rel="modulepreload" href="js/layers/map.js?v=c8f2f4b30e">
-  <link rel="modulepreload" href="js/layers/pick.js?v=f00af02f10">
-  <link rel="modulepreload" href="js/layers/shape.js?v=0420d70c14">
-  <link rel="modulepreload" href="js/load.js?v=ebed10ffe5">
-  <link rel="modulepreload" href="js/state/link.js?v=9e4edb79a8">
-  <link rel="modulepreload" href="js/state/opened.js?v=f2410ffb9e">
-  <link rel="modulepreload" href="js/state/pick.js?v=daa5e10624">
-  <link rel="modulepreload" href="js/state/state.js?v=1c18cfb62d">
-  <link rel="modulepreload" href="js/tabs/clicks.js?v=8267d03823">
-  <link rel="modulepreload" href="js/ui/area.js?v=a18590edfa">
-  <link rel="modulepreload" href="js/ui/draw.js?v=dfb126cef5">
-  <link rel="modulepreload" href="js/ui/find.js?v=77ca16d622">
-  <link rel="modulepreload" href="js/ui/page.js?v=14b8d6dba8">
-  <link rel="modulepreload" href="js/ui/taps.js?v=0e3d9e4554">
-  <link rel="modulepreload" href="js/ui/total.js?v=5ad72bbd26">
-  <link rel="modulepreload" href="js/data311.js?v=361b085a3b">
-  <link rel="modulepreload" href="js/state/list.js?v=37ca3d2665">
-  <link rel="modulepreload" href="js/state/names.js?v=d6269daa63">
-  <link rel="modulepreload" href="js/ui/dom.js?v=dea238ef6d">
-  <link rel="modulepreload" href="js/ui/filters.js?v=a828cb330d">
-  <link rel="modulepreload" href="js/piles.js?v=15ff70ddf1">
-  <link rel="modulepreload" href="js/layers/tools.js?v=124f68445a">
-  <link rel="modulepreload" href="js/state/count.js?v=11df8081ac">
-  <link rel="modulepreload" href="js/state/url.js?v=b3a794099c">
-  <link rel="modulepreload" href="js/core/columns.js?v=ab45f90283">
-  <link rel="modulepreload" href="js/ui/cards.js?v=72b8ac5907">
-  <link rel="modulepreload" href="js/tabs/page.js?v=d468397134">
-  <link rel="modulepreload" href="js/render.js?v=c4fbf052fc">
-  <link rel="modulepreload" href="js/place.js?v=b56294c924">
-  <link rel="modulepreload" href="js/filterstate.js?v=26c6e243c1">
-  <link rel="modulepreload" href="js/shapes.js?v=ee46c3fa70">
-  <link rel="modulepreload" href="js/tabs/report.js?v=baa7f6a651">
-  <link rel="modulepreload" href="js/tabs/requests.js?v=f7bf62c09e">
-  <link rel="modulepreload" href="js/tabs/csv.js?v=1aac038ddd">
-  <link rel="modulepreload" href="js/ui/combo.js?v=5e2137a8a5">
-  <link rel="modulepreload" href="js/core/near.js?v=0ec5c65d4d">
-  <link rel="modulepreload" href="js/ui/near.js?v=f4ab7b2f05">
-  <link rel="modulepreload" href="js/layers/you.js?v=ff28ae4744">
-  <link rel="modulepreload" href="js/lib.js?v=28e14914ab">
-  <link rel="modulepreload" href="js/ui/shell.js?v=c518c65988">
-  <link rel="modulepreload" href="js/data/list.js?v=113d49d620">
-  <link rel="modulepreload" href="js/data/parquet.js?v=64beb3d307">
-  <link rel="modulepreload" href="js/data/counts.js?v=b9ef057985">
-  <link rel="modulepreload" href="js/data/split.js?v=a428c00f31">
-  <link rel="modulepreload" href="js/data/busy.js?v=6249229b32">
-  <link rel="modulepreload" href="js/data/requests.js?v=6721b92b2e">
-  <link rel="modulepreload" href="js/data/columns.js?v=460d5e3c6b">
-  <link rel="modulepreload" href="js/core/piles.js?v=8c62a13fbe">
-  <link rel="modulepreload" href="js/filtersql.js?v=df64406479">
-  <link rel="modulepreload" href="js/map.js?v=938a5bac73">
-  <link rel="modulepreload" href="js/tabs/changes.js?v=303c24bd07">
-  <link rel="modulepreload" href="js/tabs/response.js?v=e214227ba0">
-  <link rel="modulepreload" href="js/ui/bars.js?v=dee01fe990">
-  <link rel="modulepreload" href="js/core/shapes.js?v=e1ad6e9235">
-  <link rel="modulepreload" href="js/tabs/briefing.js?v=7c7660b60e">
-  <link rel="modulepreload" href="js/addresssearch.js?v=5c7bcc66a0">
-  <link rel="modulepreload" href="js/data/parts.js?v=7c0c9c6b63">
+  <script type="importmap">{"imports":{"./js2/addresssearch.js":"./js2/addresssearch.js?v=5c7bcc66a0","./js2/core/columns.js":"./js2/core/columns.js?v=f8c7d10001","./js2/core/near.js":"./js2/core/near.js?v=0ec5c65d4d","./js2/core/piles.js":"./js2/core/piles.js?v=8c62a13fbe","./js2/core/shapes.js":"./js2/core/shapes.js?v=e1ad6e9235","./js2/data/busy.js":"./js2/data/busy.js?v=5618f366e9","./js2/data/columns.js":"./js2/data/columns.js?v=ee734a6cf2","./js2/data/counts.js":"./js2/data/counts.js?v=a0b48f17a9","./js2/data/first.js":"./js2/data/first.js?v=37d89e778d","./js2/data/list.js":"./js2/data/list.js?v=33ba13d04b","./js2/data/parquet.js":"./js2/data/parquet.js?v=7cfe8a3a33","./js2/data/parts.js":"./js2/data/parts.js?v=3b5892957e","./js2/data/requests.js":"./js2/data/requests.js?v=e5f48ea2de","./js2/data/split.js":"./js2/data/split.js?v=f39a87c082","./js2/data311.js":"./js2/data311.js?v=361b085a3b","./js2/explore.js":"./js2/explore.js?v=e51f04aa1e","./js2/filtersql.js":"./js2/filtersql.js?v=df64406479","./js2/filterstate.js":"./js2/filterstate.js?v=26c6e243c1","./js2/layers/areas.js":"./js2/layers/areas.js?v=41cfc9f6d7","./js2/layers/circles.js":"./js2/layers/circles.js?v=93128d6985","./js2/layers/columns.js":"./js2/layers/columns.js?v=1841b41772","./js2/layers/map.js":"./js2/layers/map.js?v=1160cda8c1","./js2/layers/pick.js":"./js2/layers/pick.js?v=f00af02f10","./js2/layers/shape.js":"./js2/layers/shape.js?v=0420d70c14","./js2/layers/tools.js":"./js2/layers/tools.js?v=124f68445a","./js2/layers/you.js":"./js2/layers/you.js?v=ff28ae4744","./js2/lib.js":"./js2/lib.js?v=72f111212a","./js2/load.js":"./js2/load.js?v=d8346b79a3","./js2/map.js":"./js2/map.js?v=938a5bac73","./js2/piles.js":"./js2/piles.js?v=15ff70ddf1","./js2/place.js":"./js2/place.js?v=b56294c924","./js2/render.js":"./js2/render.js?v=e1fe37635b","./js2/shapes.js":"./js2/shapes.js?v=ee46c3fa70","./js2/state/count.js":"./js2/state/count.js?v=11df8081ac","./js2/state/link.js":"./js2/state/link.js?v=9e4edb79a8","./js2/state/list.js":"./js2/state/list.js?v=37ca3d2665","./js2/state/names.js":"./js2/state/names.js?v=d6269daa63","./js2/state/opened.js":"./js2/state/opened.js?v=f2410ffb9e","./js2/state/pick.js":"./js2/state/pick.js?v=daa5e10624","./js2/state/state.js":"./js2/state/state.js?v=1c18cfb62d","./js2/state/url.js":"./js2/state/url.js?v=b3a794099c","./js2/tabs/briefing.js":"./js2/tabs/briefing.js?v=7c7660b60e","./js2/tabs/changes.js":"./js2/tabs/changes.js?v=205b616ead","./js2/tabs/clicks.js":"./js2/tabs/clicks.js?v=8267d03823","./js2/tabs/csv.js":"./js2/tabs/csv.js?v=037bc565c9","./js2/tabs/page.js":"./js2/tabs/page.js?v=cf929d7a9d","./js2/tabs/report.js":"./js2/tabs/report.js?v=baa7f6a651","./js2/tabs/requests.js":"./js2/tabs/requests.js?v=f7bf62c09e","./js2/tabs/response.js":"./js2/tabs/response.js?v=e214227ba0","./js2/typechanges-data.js":"./js2/typechanges-data.js?v=1f86f40f9a","./js2/typechanges.js":"./js2/typechanges.js?v=ada2434c50","./js2/ui/area.js":"./js2/ui/area.js?v=d36702d970","./js2/ui/bars.js":"./js2/ui/bars.js?v=6a41db81c8","./js2/ui/cards.js":"./js2/ui/cards.js?v=72b8ac5907","./js2/ui/combo.js":"./js2/ui/combo.js?v=5e2137a8a5","./js2/ui/dom.js":"./js2/ui/dom.js?v=c222da1718","./js2/ui/draw.js":"./js2/ui/draw.js?v=dfb126cef5","./js2/ui/filters.js":"./js2/ui/filters.js?v=a828cb330d","./js2/ui/find.js":"./js2/ui/find.js?v=7e2a76a7da","./js2/ui/near.js":"./js2/ui/near.js?v=f4ab7b2f05","./js2/ui/page.js":"./js2/ui/page.js?v=b2a0886a14","./js2/ui/shell.js":"./js2/ui/shell.js?v=c518c65988","./js2/ui/taps.js":"./js2/ui/taps.js?v=0e3d9e4554","./js2/ui/total.js":"./js2/ui/total.js?v=d7f856699f"}}</script>
+  <link rel="modulepreload" href="js2/data/first.js?v=37d89e778d">
+  <link rel="modulepreload" href="js2/layers/areas.js?v=41cfc9f6d7">
+  <link rel="modulepreload" href="js2/layers/circles.js?v=93128d6985">
+  <link rel="modulepreload" href="js2/layers/columns.js?v=1841b41772">
+  <link rel="modulepreload" href="js2/layers/map.js?v=1160cda8c1">
+  <link rel="modulepreload" href="js2/layers/pick.js?v=f00af02f10">
+  <link rel="modulepreload" href="js2/layers/shape.js?v=0420d70c14">
+  <link rel="modulepreload" href="js2/load.js?v=d8346b79a3">
+  <link rel="modulepreload" href="js2/state/link.js?v=9e4edb79a8">
+  <link rel="modulepreload" href="js2/state/opened.js?v=f2410ffb9e">
+  <link rel="modulepreload" href="js2/state/pick.js?v=daa5e10624">
+  <link rel="modulepreload" href="js2/state/state.js?v=1c18cfb62d">
+  <link rel="modulepreload" href="js2/tabs/clicks.js?v=8267d03823">
+  <link rel="modulepreload" href="js2/ui/area.js?v=d36702d970">
+  <link rel="modulepreload" href="js2/ui/draw.js?v=dfb126cef5">
+  <link rel="modulepreload" href="js2/ui/find.js?v=7e2a76a7da">
+  <link rel="modulepreload" href="js2/ui/page.js?v=b2a0886a14">
+  <link rel="modulepreload" href="js2/ui/taps.js?v=0e3d9e4554">
+  <link rel="modulepreload" href="js2/ui/dom.js?v=c222da1718">
+  <link rel="modulepreload" href="js2/ui/total.js?v=d7f856699f">
+  <link rel="modulepreload" href="js2/data311.js?v=361b085a3b">
+  <link rel="modulepreload" href="js2/state/list.js?v=37ca3d2665">
+  <link rel="modulepreload" href="js2/state/names.js?v=d6269daa63">
+  <link rel="modulepreload" href="js2/ui/filters.js?v=a828cb330d">
+  <link rel="modulepreload" href="js2/piles.js?v=15ff70ddf1">
+  <link rel="modulepreload" href="js2/layers/tools.js?v=124f68445a">
+  <link rel="modulepreload" href="js2/state/count.js?v=11df8081ac">
+  <link rel="modulepreload" href="js2/state/url.js?v=b3a794099c">
+  <link rel="modulepreload" href="js2/core/columns.js?v=f8c7d10001">
+  <link rel="modulepreload" href="js2/ui/cards.js?v=72b8ac5907">
+  <link rel="modulepreload" href="js2/tabs/page.js?v=cf929d7a9d">
+  <link rel="modulepreload" href="js2/render.js?v=e1fe37635b">
+  <link rel="modulepreload" href="js2/place.js?v=b56294c924">
+  <link rel="modulepreload" href="js2/filterstate.js?v=26c6e243c1">
+  <link rel="modulepreload" href="js2/shapes.js?v=ee46c3fa70">
+  <link rel="modulepreload" href="js2/tabs/report.js?v=baa7f6a651">
+  <link rel="modulepreload" href="js2/tabs/requests.js?v=f7bf62c09e">
+  <link rel="modulepreload" href="js2/tabs/csv.js?v=037bc565c9">
+  <link rel="modulepreload" href="js2/ui/combo.js?v=5e2137a8a5">
+  <link rel="modulepreload" href="js2/core/near.js?v=0ec5c65d4d">
+  <link rel="modulepreload" href="js2/ui/near.js?v=f4ab7b2f05">
+  <link rel="modulepreload" href="js2/layers/you.js?v=ff28ae4744">
+  <link rel="modulepreload" href="js2/data/list.js?v=33ba13d04b">
+  <link rel="modulepreload" href="js2/lib.js?v=72f111212a">
+  <link rel="modulepreload" href="js2/ui/shell.js?v=c518c65988">
+  <link rel="modulepreload" href="js2/data/parquet.js?v=7cfe8a3a33">
+  <link rel="modulepreload" href="js2/data/counts.js?v=a0b48f17a9">
+  <link rel="modulepreload" href="js2/data/split.js?v=f39a87c082">
+  <link rel="modulepreload" href="js2/data/busy.js?v=5618f366e9">
+  <link rel="modulepreload" href="js2/data/requests.js?v=e5f48ea2de">
+  <link rel="modulepreload" href="js2/data/columns.js?v=ee734a6cf2">
+  <link rel="modulepreload" href="js2/core/piles.js?v=8c62a13fbe">
+  <link rel="modulepreload" href="js2/filtersql.js?v=df64406479">
+  <link rel="modulepreload" href="js2/map.js?v=938a5bac73">
+  <link rel="modulepreload" href="js2/tabs/changes.js?v=205b616ead">
+  <link rel="modulepreload" href="js2/tabs/response.js?v=e214227ba0">
+  <link rel="modulepreload" href="js2/ui/bars.js?v=6a41db81c8">
+  <link rel="modulepreload" href="js2/core/shapes.js?v=e1ad6e9235">
+  <link rel="modulepreload" href="js2/tabs/briefing.js?v=7c7660b60e">
+  <link rel="modulepreload" href="js2/addresssearch.js?v=5c7bcc66a0">
+  <link rel="modulepreload" href="js2/data/parts.js?v=3b5892957e">
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/fzstd@0.1.1/+esm">
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/hyparquet@1.34.3/+esm">
   <!-- importmap:end -->
@@ -107,7 +119,7 @@
 
   <!-- The explore map (#206), in the shape BetaNYC's maps share: title and tabs top left, zoom and 3D
        under them, the panel on the right, a strip along the bottom. On phones the panel starts closed.
-       js/ui/shell.js runs the shape; js/explore.js starts the data, the map and the tabs. -->
+       js2/ui/shell.js runs the shape; js2/explore.js starts the data, the map and the tabs. -->
   <main id="main">
     <header id="head">
       <div class="row">
@@ -250,6 +262,6 @@
   <!-- What a screen reader hears when the area, the dates, a filter or the tab changes: once, when it is done. -->
   <p id="say" class="sr" role="status"></p>
   <p id="boot" role="status" data-boot>Loading BoardStat…</p>
-  <script type="module" src="js/explore.js?v=588e39fd12"></script>
+  <script type="module" src="js2/explore.js?v=2303056af2"></script>
 </body>
 </html>

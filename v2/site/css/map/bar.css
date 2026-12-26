@@ -1,0 +1,113 @@
+/* an open card and the tower button share the bottom left corner */
+@media (max-width: 767px) {
+  #stage:has(#card:not([hidden])) #tower {
+    display: none;
+  }
+}
+@media (min-width: 768px) and (min-height: 600px) {
+  #stage:has(#card:not([hidden])) #tower {
+    left: 382px;
+  }
+}
+/* phones: an open card needs the caveat's two lines, and has a note of its own */
+@media (max-width: 767px) {
+  #main:has(#card:not([hidden])) #key .note {
+    display: none;
+  }
+}
+
+/* six tabs fit on a small phone, and beside Safari's own buttons on a closed iPhone Duo */
+@media (max-width: 480px) {
+  #tabs button,
+  #tabs a {
+    padding: 0 5px;
+  }
+}
+
+/* One blue bar on top of every page, like SLAM's (#206). One row on a computer, over the panel too; two on a phone. */
+#head,
+.mapview #head {
+  background: var(--blue);
+  color: #fff;
+}
+#head h1,
+#head #all,
+#head #tabs button,
+#head #tabs a {
+  color: #fff;
+}
+#head .brand svg path {
+  fill: #fff;
+}
+#head #tabs button[aria-current] {
+  border-color: transparent transparent #fff;
+}
+#head :focus-visible {
+  outline-color: #fff;
+}
+@media screen and (min-width: 768px) {
+  body {
+    padding-top: 52px;
+  }
+  #head,
+  .mapview #head {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 9;
+    max-width: none;
+    height: 52px;
+    border-radius: 0;
+    display: flex;
+    align-items: center;
+  }
+  #head .row {
+    flex: 1;
+    min-width: 0;
+    padding-top: 0;
+  }
+  #head h1 {
+    padding-left: 12px;
+    border-left: 1px solid #b8d6ff;
+    font-size: 20px;
+  }
+  #head #all {
+    margin: 0;
+  }
+  #head #tabs {
+    flex: none;
+  }
+  #head #tabs button,
+  #head #tabs a {
+    min-height: 52px;
+    border-top: 3px solid transparent;
+    font-size: 15px;
+  }
+  #tools,
+  #hello {
+    top: 10px;
+  }
+}
+@media screen and (min-width: 768px) and (max-width: 899px) {
+  #head .brand {
+    display: none;
+  }
+  #head h1 {
+    padding: 0;
+    border: 0;
+  }
+}
+@media (min-width: 768px) and (max-height: 599px) {
+  #hello {
+    top: 64px;
+  }
+}
+
+/* a tablet held upright, with the panel open: the key goes under the total, or it is squeezed into a thin, tall column */
+@media (min-width: 768px) and (max-width: 1023px) and (min-height: 600px) {
+  #strip {
+    flex-wrap: wrap;
+  }
+  #key {
+    flex-basis: 100%;
+  }
+}

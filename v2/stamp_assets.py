@@ -6,19 +6,22 @@ beta.nyc's server tells browsers to keep .js and .css files for 120 days
 the URL, visitors would keep running old code after an upload.
 
 What it does, for every site/*.html:
-- css/x.css and js/x.js links get ?v=<hash of that file>, in folders under js/ too.
+- css/x.css and js2/x.js links get ?v=<hash of that file>, in folders under js2/ too.
 - An import map is written between the importmap markers, mapping each
-  ./js/<module>.js to ./js/<module>.js?v=<hash>. Modules import each other as
+  ./js2/<module>.js to ./js2/<module>.js?v=<hash>. Modules import each other as
   './lib.js'; the browser resolves that to the same URL as the map key and then
   uses the stamped URL (https://html.spec.whatwg.org/multipage/webappapis.html#import-maps).
   A page's map lists only the modules that page can load, found by following the imports.
-- The pinned third-party entries in site/js/vendor-importmap.json (UI SDK, #187) are
-  merged into the same map on the pages that load js/uisdk.js: a page has one import map.
+- The pinned third-party entries in site/js2/vendor-importmap.json (UI SDK, #187) are
+  merged into the same map on the pages that load js2/uisdk.js: a page has one import map.
 - After it, a <link rel="modulepreload"> for every module the page needs to start, so a phone asks for
   all of them at once. Without it, it learns about each one only from the one that imports it.
 
 - index.html, the front page, is made again from explore.html: the map itself, at the site's own address, so a
   visitor does not wait for one page to send them to another. Only its <head> has more (FRONT, below).
+
+The scripts of 2.0 are in js2/, not in js/ as 1.1's are: nothing is deleted on the server, so a page of 1.1 that is still open, or an upload
+that stopped half way, keeps all of its own scripts (tests-browser/test_old_pages.py). Never put a file in js/ again.
 
 Safe to run again: it replaces old stamps. Run it before every upload.
 Usage: python3 v2/stamp_assets.py            stamp every page
@@ -31,7 +34,7 @@ import sys
 from pathlib import Path
 
 SITE = Path(__file__).resolve().parent / "site"
-VENDOR_MAP = SITE / "js" / "vendor-importmap.json"
+VENDOR_MAP = SITE / "js2" / "vendor-importmap.json"
 # What the front page says about itself to search engines and link previews, and where its old address-box links go.
 FRONT = '''<title>BoardStat</title>
   <!-- Made from explore.html by v2/stamp_assets.py. Change that page, not this one. -->
@@ -57,7 +60,7 @@ LATER = re.compile(r"""\bimport\(\s*['"](\.{1,2}/[^'"]+\.js)['"]""")
 def modules_of(html: str) -> tuple[list[str], list[str]]:
     """The modules a page can load, as paths under site/, from its module scripts and what they import. Second, the ones
     it needs to start, libraries from other sites included, in the order they are found."""
-    start = re.findall(r'<script type="module" src="(js/[^"?]+)', html)
+    start = re.findall(r'<script type="module" src="(js2/[^"?]+)', html)
     seen: dict[str, bool] = {}  # name: does the page need it to start?
     todo = [(name, True) for name in start]
     while todo:
@@ -85,7 +88,7 @@ def stamped() -> dict[Path, str]:
     out = {}
     texts = {page: page.read_text() for page in sorted(SITE.glob("*.html"))}
     texts[SITE / "index.html"] = front_page(texts[SITE / "explore.html"])
-    versions = {p.relative_to(SITE).as_posix(): short_hash(p) for kind in ("js", "css") for p in sorted((SITE / kind).rglob(f"*.{kind}"))}
+    versions = {p.relative_to(SITE).as_posix(): short_hash(p) for folder, kind in (("js2", "js"), ("css", "css")) for p in sorted((SITE / folder).rglob(f"*.{kind}"))}
     vendor = json.loads(VENDOR_MAP.read_text()) if VENDOR_MAP.exists() else {}
 
     def stamp(m: re.Match) -> str:
@@ -95,7 +98,7 @@ def stamped() -> dict[Path, str]:
         html = re.sub(r'(href|src)="((?:css|js)/[\w./-]+\.(?:css|js))(?:\?v=\w+)?"', stamp, html)
         modules, first = modules_of(html)
         importmap: dict = {"imports": {f"./{name}": f"./{name}?v={versions[name]}" for name in modules}}
-        if "js/uisdk.js" in modules:
+        if "js2/uisdk.js" in modules:
             importmap["imports"].update(vendor.get("imports", {}))
             importmap["scopes"] = vendor["scopes"]
             first = []  # the older pages stay as they are (#223)

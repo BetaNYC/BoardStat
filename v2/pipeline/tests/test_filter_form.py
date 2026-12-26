@@ -1,6 +1,6 @@
 """The filter form on the district, address and full-page map pages (#142, #149): groups
 that open and close, one Apply button, full-width charts, and no form control that reloads
-the page by itself. The form runs in one shared module, site/js/filterform.js."""
+the page by itself. The form runs in one shared module, site/js2/filterform.js."""
 
 import json
 import re
@@ -12,7 +12,7 @@ SITE = Path(__file__).resolve().parents[2] / "site"
 PAGES = ["district.html", "address.html"]
 FORM_PAGES = [*PAGES, "map.html"]
 OLD_PAGES = ["district.html", "map.html"]  # the older pages (#223) get the form's parts from UI SDK; address.html has its own (2.0, #228)
-JS = SITE / "js"
+JS = SITE / "js2"
 
 
 def form_html(page: str) -> str:
@@ -96,14 +96,14 @@ def test_form_controls_do_not_refresh_on_change():
 
 
 def test_every_chart_is_drawn_at_its_box_width():
-    js = (SITE / "js" / "district.js").read_text()
+    js = (SITE / "js2" / "district.js").read_text()
     for m in re.finditer(r"Plot\.plot\(\{(.*?)\n\s*marks", js, re.DOTALL):
         assert re.search(r"\bwidth\b", m.group(1)), m.group(1)[:120]
 
 
 def test_description_shortcut_keeps_the_forms_exclude_setting():
     """QA on #142: a description shortcut must not overwrite a pending Exclude toggle."""
-    js = (SITE / "js" / "district.js").read_text()
+    js = (SITE / "js2" / "district.js").read_text()
     assert "descEx: state.descEx" not in js
 
 
@@ -263,11 +263,11 @@ def test_ui_sdk_is_pinned_to_one_exact_version():
 
 
 def test_the_address_page_has_its_own_parts():
-    """2.0 (#228): the same form, with BoardStat's own small parts under the same names (js/ui/pickers.js): nothing from
+    """2.0 (#228): the same form, with BoardStat's own small parts under the same names (js2/ui/pickers.js): nothing from
     UI SDK, no DuckDB, and one import map."""
     html = (SITE / "address.html").read_text()
     assert "ui-sdk" not in html and "uisdk" not in html and "duckdb" not in html.lower()
-    assert '"./js/ui/pickers.js"' in html and '"./js/district.js"' not in html
+    assert '"./js2/ui/pickers.js"' in html and '"./js2/district.js"' not in html
     assert html.count('<script type="importmap">') == 1
     order = [html.index(f'href="css/{name}.css') for name in ("style", "ui-theme", "pickers")]
     assert order == sorted(order)
@@ -281,8 +281,8 @@ def test_the_address_page_has_its_own_parts():
 
 @pytest.mark.parametrize("page", OLD_PAGES)
 def test_form_pages_load_ui_sdk_through_the_import_map(page):
-    """stamp_assets.py merges js/vendor-importmap.json into the page's one import map;
-    js/uisdk.js registers the parts; ui-theme.css comes after style.css, so its mapping wins."""
+    """stamp_assets.py merges js2/vendor-importmap.json into the page's one import map;
+    js2/uisdk.js registers the parts; ui-theme.css comes after style.css, so its mapping wins."""
     html = (SITE / page).read_text()
     m = re.search(r'<script type="importmap">(.*?)</script>', html)
     importmap = json.loads(m.group(1))
@@ -291,10 +291,10 @@ def test_form_pages_load_ui_sdk_through_the_import_map(page):
         assert importmap["imports"].get(spec) == url, (page, spec)
     assert importmap["scopes"] == vendor["scopes"]
     assert html.count('<script type="importmap">') == 1
-    assert re.search(r'<script type="module" src="js/uisdk.js(\?v=\w+)?"></script>', html)
+    assert re.search(r'<script type="module" src="js2/uisdk.js(\?v=\w+)?"></script>', html)
     order = [html.index("@ui-sdk/core@"), html.index('href="css/style.css'), html.index('href="css/ui-theme.css')]
     assert order == sorted(order)
-    assert html.index("</script>", m.start()) < html.index('src="js/uisdk.js')
+    assert html.index("</script>", m.start()) < html.index('src="js2/uisdk.js')
 
 
 def test_pages_wait_for_the_ui_sdk_parts_before_the_form():

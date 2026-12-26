@@ -217,9 +217,9 @@ def test_description_list_keeps_matching_the_text_after_click_away(district):
 
 
 def test_parts_that_fail_to_load_leave_a_warning_that_stays(page, base_url, network):
-    """QA round 1: if UI SDK does not load (here: js/uisdk.js refused), the form says so in
+    """QA round 1: if UI SDK does not load (here: js2/uisdk.js refused), the form says so in
     its own warning line, and the count that follows does not replace it."""
-    network.refuse.append("/js/uisdk.js")
+    network.refuse.append("/js2/uisdk.js")
     page.allow_console.append("uisdk.js")  # the refused file is a console error, on purpose
     page.goto(base_url + DISTRICT_PATH)
     wait_for_data(page, timeout=60_000)  # formPartsReady waits 20 s first

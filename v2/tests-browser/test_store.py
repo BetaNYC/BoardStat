@@ -1,4 +1,4 @@
-"""The parts of the 311 files a page reads stay in the browser (js/data/parts.js), so a second visit asks for almost nothing (2.0, #228)."""
+"""The parts of the 311 files a page reads stay in the browser (js2/data/parts.js), so a second visit asks for almost nothing (2.0, #228)."""
 import base64
 import json
 import struct
@@ -6,7 +6,7 @@ from urllib.parse import unquote, urlsplit
 
 import pytest
 import serve
-from conftest import ADDRESS_PATH, SHARED, wait_for_data
+from conftest import ADDRESS_PATH, SHARED, big, fulfill_shared, wait_for_data
 
 KEPT = "async () => (await (await caches.open('boardstat-311')).keys()).map((r) => r.url)"
 AREA = "explore.html?geo=cd&id=480"
@@ -18,7 +18,8 @@ def ready(page):
 
 
 def parts(network):
-    return [u for u in network.asked if ".parquet" in u and "data.beta.nyc" in u]
+    """The parts of files the page read. On a second visit it also asks which version of each file is on the server (HEAD), which reads nothing."""
+    return [u for u in network.asked if ".parquet" in u and "data.beta.nyc" in u and not u.startswith("HEAD ")]
 
 
 def test_a_second_visit_reads_no_data_again(browser, base_url, network):
@@ -34,6 +35,8 @@ def test_a_second_visit_reads_no_data_again(browser, base_url, network):
     page.reload()
     ready(page)
     assert parts(network) == [] and page.locator("#total").inner_text() == total
+    asked = [u for u in network.asked if u.startswith("HEAD ")]
+    assert 0 < len(asked) == len(set(asked)) <= 6  # once for each file
     # The names of what is kept say which file and which bytes, and nothing else.
     kept = page.evaluate(KEPT)
     assert len(kept) >= first and all(u.startswith("https://data.beta.nyc/311/20") and "&bytes=" in u for u in kept)
@@ -48,18 +51,57 @@ def test_a_second_visit_reads_no_data_again(browser, base_url, network):
     ctx.close()
 
 
+def test_a_version_check_with_no_answer_does_not_hold_the_page(browser, base_url, network):
+    ctx = browser.new_context()
+    ctx.route("**/*", lambda r: None if r.request.method == "HEAD" else network.handle(r))
+    page = ctx.new_page()
+    for _ in range(2):  # the second time there is something kept, so it asks
+        page.goto(base_url + AREA)
+        page.wait_for_selector("body[data-ready]", state="attached", timeout=15_000)
+        page.wait_for_function("() => boardstatMap.ready", timeout=15_000)
+        page.wait_for_timeout(500)
+    assert page.evaluate("boardstatMap.n") > 1000
+    ctx.close()
+
+
+def test_another_builds_bytes_do_not_stay(browser, base_url, network):
+    """During an upload a file can be the next night's while the list is still the last one's, and have the same size. What was read then must not
+    be what the page shows once the right file is there (it cannot see that the first time: the list has no version for each file)."""
+    right, other = ((SHARED / f"{y}/nyc-311-{y}-monthly-counts.parquet").read_bytes() for y in (2026, 2025))
+    size = max(len(right), len(other)) + 40_000
+    right, other = (big(b, size - len(b)) for b in (right, other))
+    doc = json.loads((SHARED / "files.json").read_text())
+    doc["years"][-1]["counts_bytes"] = size
+    now = {"files.json": json.dumps(doc).encode(), "2026/nyc-311-2026-monthly-counts.parquet": other}
+    ctx = browser.new_context()
+    ctx.route("**/*", network.handle)
+    ctx.route("**/data.beta.nyc/311/**", lambda r: fulfill_shared(r, now.get(urlsplit(r.request.url).path.removeprefix("/311/"))))
+    page = ctx.new_page()
+    page.goto(base_url + "explore.html?start=2026-06-01&end=2026-06-30")
+    page.wait_for_function("async () => (await (await caches.open('boardstat-311')).keys()).some((r) => r.url.includes('2026-monthly-counts'))")
+    page.wait_for_timeout(500)
+    wrong = page.locator("#total").inner_text()
+    now["2026/nyc-311-2026-monthly-counts.parquet"] = right
+    page.reload()
+    ready(page)
+    page.wait_for_timeout(300)
+    n = page.evaluate("boardstatMap.n")
+    assert n > 1000 and f"{n:,}" in page.locator("#total").inner_text() and f"{n:,}" not in wrong
+    ctx.close()
+
+
 @pytest.mark.parametrize("path", [AREA, ADDRESS_PATH])
 def test_a_page_with_another_versions_scripts_says_so(browser, base_url, network, path):
     """Right after an undo: the page is the new one, and the script it asks for is the old one, which the browser then keeps under the new one's address."""
     ctx = browser.new_context()
     ctx.route("**/*", network.handle)
     page = ctx.new_page()
-    page.route("**/js/data311.js*", lambda r: r.fulfill(status=200, body="export const old = 1;", content_type="text/javascript", headers={"cache-control": "max-age=10368000"}))
+    page.route("**/js2/data311.js*", lambda r: r.fulfill(status=200, body="export const old = 1;", content_type="text/javascript", headers={"cache-control": "max-age=10368000"}))
     page.goto(base_url + path)
     again = page.get_by_role("button", name="Load it again")
     again.wait_for()
     assert "This page did not open." in page.locator("[data-boot]").inner_text()
-    page.unroute("**/js/data311.js*")
+    page.unroute("**/js2/data311.js*")
     with page.expect_navigation():
         again.click()
     ready(page) if path == AREA else wait_for_data(page)

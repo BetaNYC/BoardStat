@@ -77,7 +77,7 @@ map's and SLAM's map2 (BetaNYC/SLAM#134), from a prototype Noel approved on 2026
   form (`form.applyNow`), so the form and the link follow. The chart starts at the first day
   the table holds every request for (the From date, or earlier if it was loaded), since the
   loader loads Closed requests only from the From date. "Hide stats" / "Show stats".
-- **Requests piled by address** (`js/piles.js`, no DOM, tested under Node). DuckDB groups
+- **Requests piled by address** (`js2/piles.js`, no DOM, tested under Node). DuckDB groups
   the matching requests by `address_norm` (else by point, to 5 decimals, and the address or
   intersection 311 gave) and counts each agency group, so every matching request is
   counted: the old 60,000-most-recent cap is gone. Below zoom 15.5 an address is one
@@ -99,13 +99,13 @@ map's and SLAM's map2 (BetaNYC/SLAM#134), from a prototype Noel approved on 2026
   requests from the data files (`unique_key IN (...)`, with a created-date range so DuckDB
   skips row groups). The map page's own link still never carries an address.
 
-The district page keeps its clustered map (`js/requestmap.js`, with its 60,000 cap and map
-key); the two pages share `js/filterstate.js` (`filtersFromParams`, `filtersToParams`) and
-`js/filtersql.js` (`whereSql`), so they count the same requests.
+The district page keeps its clustered map (`js2/requestmap.js`, with its 60,000 cap and map
+key); the two pages share `js2/filterstate.js` (`filtersFromParams`, `filtersToParams`) and
+`js2/filtersql.js` (`whereSql`), so they count the same requests.
 
 **Same filters on the full-page map (#149).** `map.html` has the district page's
 filter form: the same `<form id="filters">` markup (a test keeps `district.html`,
-`address.html` and `map.html` identical) run by one module, `js/filterform.js`
+`address.html` and `map.html` identical) run by one module, `js2/filterform.js`
 (groups, problem and description chips, Apply, Reset, the "not applied yet" note,
 the date-order and problem-name checks, and #142's rule that an Apply with nothing
 changed reruns nothing). Each page gives it the lists to offer and what to redraw.
@@ -121,7 +121,7 @@ Description are [UI SDK](https://ui-sdk.dev/docs/web-components) comboboxes
 click, and each pick shows as a chip with a "Remove …" button (Backspace in the empty box
 removes the last one). Their items are the same DuckDB lists as before (`tableLists`), set
 as data (`items`). Description's list is virtualized (UI SDK's documented pattern,
-`virtualList` in `js/filterform.js`): the combobox knows every item, but only the rows near
+`virtualList` in `js2/filterform.js`): the combobox knows every item, but only the rows near
 the scroll position are in the page. "Exclude these descriptions" is a `ui-checkbox`;
 Apply and Reset are `ui-button`. Dates, Status and Print stay native.
 
@@ -130,7 +130,7 @@ radios styled as a pill) orders all three lists A to Z (the default; `localeComp
 case-insensitive, in `tableLists`) or with the most requests in the applied dates first
 (`listOrderSql`). It changes only the lists, at once, without Apply, and is not a filter. The
 link carries it: `filtersToParams` writes `sort=count` for Most requests and nothing for A to
-Z (`listOrderFromParams`, `setListOrder` in `js/filterstate.js`), so the full-page map and
+Z (`listOrderFromParams`, `setListOrder` in `js2/filterstate.js`), so the full-page map and
 its way back keep the choice.
 The form still only edits its draft until Apply: it follows `valuechange` (pickers),
 `checkedchange` (Exclude) and `action` (Reset). Typed text that was never picked stays in
@@ -157,10 +157,10 @@ link made before #192 (one `agency=`) opens the same view, and `filtersql.js` us
 ("pressed" when the page shows that agency alone; selecting it again clears it), and
 "Older requests still open" sets one agency the same way.
 
-- **One pinned version, one copy of the core.** `js/vendor-importmap.json` maps the
+- **One pinned version, one copy of the core.** `js2/vendor-importmap.json` maps the
   `@ui-sdk/web` and `@ui-sdk/core` entries to UI SDK **0.1.0-beta.14**'s plain ES module
   files on jsDelivr; `stamp_assets.py` merges it into each page's import map, and
-  `js/uisdk.js` imports the three parts. Not UI SDK's one-file browser build: that build has
+  `js2/uisdk.js` imports the three parts. Not UI SDK's one-file browser build: that build has
   no agent bridge, and the bridge (`@ui-sdk/web/agent`) finds components through a
   module-level registry in `@ui-sdk/core`, so it must share the page's copy. The default
   look is `@ui-sdk/core@0.1.0-beta.14/dist/web.css`. To upgrade, change the version in both
@@ -180,7 +180,7 @@ link made before #192 (one `agency=`) opens the same view, and `filtersql.js` us
   it first. `tests-browser/test_agent.py` pins both.
 
 **The filter panel opens and closes, on every page** (`setupPanel` in
-`js/filterform.js`; the full-page map hides its whole blue panel instead, #193). A "Hide filters" / "Change filters" button (`#filters-toggle`,
+`js2/filterform.js`; the full-page map hides its whole blue panel instead, #193). A "Hide filters" / "Change filters" button (`#filters-toggle`,
 `aria-expanded`) and a one-line summary of the applied filters (`#filters-summary`)
 sit just outside the form, so the form's markup stays the same on every page.
 Closed, the panel shows only its status line, under the summary.
@@ -196,7 +196,7 @@ whether the panel is open or closed, update the summary, and never open, close o
 move to the panel. On the map, as on the other pages, every group starts open on a wide
 screen (`openGroups`), and on a phone only groups with something set.
 
-The map page loads its rows like the district page (`js/loadplan.js`): a table of
+The map page loads its rows like the district page (`js2/loadplan.js`): a table of
 the columns the map and the filters use, in the compressed in-memory database,
 Closed requests from the From date on plus every request not yet closed, so a change
 of filters reads nothing again and a From date moved earlier appends only what is
@@ -205,7 +205,7 @@ add `unique_key` (for a popup's resolution text) and leave out `resolution_descr
 
 **What the lists offer, on both pages.** A problem, description, agency or status is
 listed if it has a request created in the applied dates, or a request not yet closed
-(`listScopeSql` in `js/filterform.js`); rows a page holds for other reasons, like the
+(`listScopeSql` in `js2/filterform.js`); rows a page holds for other reasons, like the
 year a borough page loads for its year-earlier line, never feed the lists. They are
 ordered by requests in the applied dates, then in that scope, then by name, and the
 form says so next to the Problem and Agency boxes. Both pages hold every row in that
@@ -222,7 +222,7 @@ it is never carried between the district page and the map, in either direction, 
 the map page cannot set one (it has no address list). Both pages say so. Nothing is
 kept in session storage.
 
-**Report a data problem (Help page, `js/report.js`).** The Help page's "Give feedback"
+**Report a data problem (Help page, `js2/report.js`).** The Help page's "Give feedback"
 section has a short form that files a report through BetaNYC's data-issue intake
 (betanyc-ai-workspace epic #1594): `POST https://www.beta.nyc/wp-json/betanyc-data/v1/report`,
 JSON, with exactly `schema` (`betanyc-data-issue/1`), `tool` (`boardstat`), `kind`
@@ -237,9 +237,9 @@ wrong? Report a data problem": under the "At a glance" caveat on the district an
 address pages, under the data date at the foot of the map). The link hands the page over
 explicitly: `help.html?from=<page>&<parameters>#report-h`, where the parameters are the
 page's applied place, dates and filters, made by the same `filtersToParams` as its other
-links and rewritten whenever they are (`reportLinkHref` in `js/report.js`; `writeUrl` in
-`js/district.js`, `reportLink` in `js/address/page.js`, and `writeLinks` in
-`js/fullmap.js`). **The link never carries an address**: `filtersToParams` never writes
+links and rewritten whenever they are (`reportLinkHref` in `js2/report.js`; `writeUrl` in
+`js2/district.js`, `reportLink` in `js2/address/page.js`, and `writeLinks` in
+`js2/fullmap.js`). **The link never carries an address**: `filtersToParams` never writes
 `addr`, and `reportLinkHref` keeps only the parameters listed below. Its plain
 `href="help.html#report-h"` still works without JavaScript. `page_url` is, in order: the
 hand-off, when `from` is exactly `district.html`, `map.html` or `address.html` (anything
@@ -333,9 +333,11 @@ python3 v2/release.py check          # is the live site exactly this checkout's 
 - **Saved versions** are in `~/Backups/BetaNYC/boardstat-site/` on that Mac, one folder for each `send` and `undo`. Undoing twice
   goes forward again. Versions 1.0 and 1.1 are saved as `site.tar.gz` files; `undo path/to/site.tar.gz` puts one back.
   The nightly data works with every version since 1.0, so an undo keeps today's data.
-- **Someone who is on the site during a `send` or `undo`** can get a page of one version and a script of the other. The server says a
-  page is good for 0 seconds and a script for 120 days, so the next load of the page is right, but the wrong script could stay. The
-  map and the address page then say "This page did not open", with a button that gets every script again.
+- **Someone who is on the site during a `send` or `undo`** is safe between 1.1 and 2.0: 2.0's scripts are in `js2/`, 1.1's stay in `js/`, and
+  nothing is deleted on the server, so each page gets its own (`tests-browser/test_old_pages.py`; never put a file in `js/` again).
+  Between two versions of 2.x a page can get a script of the other. The server says a page is good for 0 seconds and a script for 120
+  days, so the next load of the page is right, but the wrong script could stay. The map and the address page then say "This page did
+  not open", with a button that gets every script again.
 - **`version.txt`** says which version is live. Version 1.x had no such file, so `undo` writes one that says what was put back.
 - **Without the script:** the pages are plain files. The same three steps by hand are: copy the live folder without `data/`
   somewhere safe, `rsync` `v2/site/` without `data/` and `*.html`, then `rsync` the `*.html` files.
@@ -344,7 +346,7 @@ python3 v2/release.py check          # is the live site exactly this checkout's 
 
 Data files keep the same names on every rebuild and beta.nyc sends no cache rule
 for them, so the site adds the build time to every data link (`?v=generated_at`,
-see `dataUrl()` in `site/js/lib.js`). A new build is never mixed with old files.
+see `dataUrl()` in `site/js2/lib.js`). A new build is never mixed with old files.
 
 ## Nightly refresh (#107)
 
@@ -374,7 +376,13 @@ so the nightly job picks up **changed** rows as well as new ones.
    manifest: see "Borough file check" below.
 6. `--publish`: uploads to `data-next/` on beta.nyc, then swaps it with `data/`
    in one step (the street map folder moves across). It refuses to publish if
-   total requests fell by more than 5%, then checks the live manifest.
+   total requests fell by more than 5%, or one month or one community district with
+   1,000 or more requests fell by more than 20% (#228). It compares with the last
+   build that went live, kept in the state file. (It is written down before the swap too: after a night that stopped
+   half way, the next one asks the site which build is live.) A build that was refused, or was cut off on
+   its way, changes nothing there. The first night with a state file from before 2.0 compares
+   with the build on the disk; without its month file, only the total and the districts. The build also stops when a month that is over has no rows. If the City
+   really removed requests, run it once by hand with `--accept-smaller`. Last, it checks the live manifest.
 7. `--notify CHANNEL`: posts failures and warnings (nothing moved for 2 runs,
    a spike over 200,000 rows, count mismatches) to Discord through Rosie, the
    BetaNYC bot (`scripts/discord_rosie_post.py` in the BetaNYC AI workspace).
@@ -642,12 +650,12 @@ PR, not started).
   through 2026-11-14. The start and stop months come from counting. AI assistants helped
   with the analysis; staff have not reviewed every row.
 - **Making it:** `cd v2/pipeline && uv run python type_changes.py build <path to timeline.csv>`
-  re-makes the CSV and `site/js/typechanges-data.js` (the rows from 2020 on, the months
+  re-makes the CSV and `site/js2/typechanges-data.js` (the rows from 2020 on, the months
   BoardStat holds). After a hand edit to the CSV (for example deleting a row a reviewer
   found wrong), `uv run python type_changes.py js` re-makes the JS module;
   `tests/test_type_changes.py` fails while the two differ. Standard library only; it never
   calls NYC Open Data. `complaint_type_map.csv` is read, never written.
-- **On the page** (`site/js/typechanges.js`, no DOM, tested under Node): when the page is
+- **On the page** (`site/js2/typechanges.js`, no DOM, tested under Node): when the page is
   filtered to one or more Problems, Requests per month draws a dashed line at each month a
   matching name was first or last used ("Name change", or "Jul 2026: name change" on the
   one-line-per-year chart), and lists the changes under the chart with a "See what
@@ -665,7 +673,7 @@ PR, not started).
 `district.html?geo=boro&id=<slug>` (and `map.html` with the same parameters)
 shows a whole borough with the same panels, map, list and filters as a district.
 Slugs: `manhattan`, `bronx`, `brooklyn`, `queens`, `staten-island`
-(`js/place.js`). The list page (`choose.html`) has a "A whole borough" choice; every community
+(`js2/place.js`). The list page (`choose.html`) has a "A whole borough" choice; every community
 district page links to its borough with the current filters.
 
 **What it counts.** A borough is every community district file whose number
@@ -687,7 +695,7 @@ borough file was measured too (a scratch Brooklyn file built from the same
 rows, same sort and row groups) and downloaded the same bytes in the same
 time, so the pipeline writes nothing new.
 
-**Two-step load on borough pages (#144 follow-up, `js/loadplan.js`).** A
+**Two-step load on borough pages (#144 follow-up, `js2/loadplan.js`).** A
 borough page first loads the Closed requests from the From date on (plus every
 request not yet Closed, as before) and draws every panel; Requests per month
 shows "This period" with the note "Loading the same months a year earlier…"
@@ -778,7 +786,7 @@ Playwright WebKit with iPhone 13 emulation it peaked at about 1.6 GB. Since #151
 nightly build writes one small file per borough and the borough page draws from it.
 
 **The files.** `data/borough/<slug>.parquet`, one per borough (slugs as in
-`js/place.js`), written by `boardstat_build.py` (`BOROUGH_SLIM_COLUMNS`): every
+`js2/place.js`), written by `boardstat_build.py` (`BOROUGH_SLIM_COLUMNS`): every
 located request in the borough, the same rows as its district files (`cd // 100`,
 Joint Interest Areas included), with nine columns: `created_date, complaint_type,
 descriptor, agency, agency_name, status, days_to_close, year_month, is_closed`. Same
@@ -812,13 +820,13 @@ text fields). The page then runs exactly the SQL it ran before, on a table a few
 times smaller, and every number is the same.
 
 **What the page does.** If `manifest.borough_files` lists the borough with every
-column the page needs (`slimFileFor` in `js/place.js`), the page loads that file as
+column the page needs (`slimFileFor` in `js2/place.js`), the page loads that file as
 `req` (the same two steps as before: the From date on, then the year before in the
 background) and draws every chart and table from it. The map, the request list and
 the addresses with the most requests need columns the slim file does not have, so
 on a borough page they wait behind **Show the map**, **Show the addresses** and the
 list's own **Show the list of requests**. Opening one loads the district files as a
-second table, `rows`, through the same loader (`js/loadplan.js`, from the From date
+second table, `rows`, through the same loader (`js2/loadplan.js`, from the From date
 on), and every opened panel then follows the filters. An address filter needs
 `rows` for every panel; the page loads it and says so in a note under the filters.
 If the manifest has no `borough_files` (a build from before #151), the page loads
@@ -868,11 +876,11 @@ DuckDB-WASM and UI SDK: 15 MB and 82 seconds to the first number on a slow phone
 
 | File | What it does |
 |---|---|
-| `js/address/page.js` | Connects the parts: what loads when, the link, Apply, the CSV |
-| `js/address/rows.js` | Reads the address's requests |
-| `js/address/count.js` | Every number. No page and no network in it |
-| `js/address/panels.js`, `js/address/charts.js` | Draw the tables, links and list; the four charts |
-| `js/ui/pickers.js`, `css/pickers.css` | The form's own parts, under UI SDK's element names, so the form's markup, `filterform.js` and `ui-theme.css` are one copy for every page |
+| `js2/address/page.js` | Connects the parts: what loads when, the link, Apply, the CSV |
+| `js2/address/rows.js` | Reads the address's requests |
+| `js2/address/count.js` | Every number. No page and no network in it |
+| `js2/address/panels.js`, `js2/address/charts.js` | Draw the tables, links and list; the four charts |
+| `js2/ui/pickers.js`, `css/pickers.css` | The form's own parts, under UI SDK's element names, so the form's markup, `filterform.js` and `ui-theme.css` are one copy for every page |
 
 - **Finding an address.** The files have one group of rows for each neighborhood and half year. The page reads the
   address column of the groups with the chosen dates (0.05 MB each), finds the ones that have this address, and reads the
@@ -884,19 +892,19 @@ DuckDB-WASM and UI SDK: 15 MB and 82 seconds to the first number on a slow phone
   a "Try again" button.
 - **What still comes from the nightly build:** `changes.json` ("What changed since …"), and `manifest.json` for the
   second the newest request was made. The page works without both. `choose.html` still needs `manifest.json`, the
-  boundaries and `addresses.parquet`, its list of addresses, which it now reads a small part at a time (`js/addresslist.js`).
+  boundaries and `addresses.parquet`, its list of addresses, which it now reads a small part at a time (`js2/addresslist.js`).
 - **Same numbers.** `tests-same/address_same.py` compares the page's counting with the SQL it replaced, on real data. On
   2026-12-25: 2,400 random mixes of address, dates and filters, 30,323 sets of numbers, none different.
 - **Two differences, on purpose.** "Days open" is counted to when the shared files were made, about five hours before the
   nightly build. And with Status set to "Not yet closed" and an early From date, the old page left closed requests out of
   "Compare with its districts" and of the filter lists; now they are in, as the page's own words say.
 
-**What stays in the browser** (`js/data/parts.js`; the map too). Each part of a data file a page read is kept in the browser's
+**What stays in the browser** (`js2/data/parts.js`; the map too). Each part of a data file a page read is kept in the browser's
 Cache Storage until the files are made again the next night, so a second visit downloads almost nothing. The browser's
 own cache does not do that: Chrome keeps one part of a file at a time, and Safari and Firefox keep none. The name of what is
 kept says which file and which bytes, never an address.
 
-**The street map** (`keptStreets` in `js/map.js`) is kept the same way, with its letters, under the day it was built
+**The street map** (`keptStreets` in `js2/map.js`) is kept the same way, with its letters, under the day it was built
 (`built` in `basemap.json`). The server sends `nyc.pmtiles` and the letters with no rule for how long to keep them, and this needs
 no server setting. `basemap.json` is asked for on every visit, so after `basemap_build.sh` and an upload of `data/basemap/`
 everybody gets the new streets at their next visit. After someone taps "Near me", that page keeps no more streets.
@@ -909,35 +917,38 @@ server: a `Cache-Control` for `data/basemap/` in the host's settings, or the str
 `site/explore.html` is one map for every kind of area: Citywide, Borough, Community Board, City
 Council District, Neighborhood (NTA), NYPD Precinct, Assembly District, Senate District, and a shape
 someone draws. "Open full-page map" and saved `map.html`
-links open it (`fullMapLink` in `js/filterstate.js`). `map.html?…&old=1` still opens the earlier map.
+links open it (`fullMapLink` in `js2/filterstate.js`). `map.html?…&old=1` still opens the earlier map.
 Saved links to `district.html` open it too (a small script in that page), except with an address filter. `district.html?…&old=1`
 still opens the district page.
 
-- **Files.** `explore.html` has the page. `js/explore.js` only starts it. The code sits in small files, by job:
+- **Files.** `explore.html` has the page. `js2/explore.js` only starts it. The code sits in small files, by job:
 
   | Folder | What it does | Start here |
   |---|---|---|
-  | `js/state/` | What is picked: area, dates, filters, the link. | `state.js` holds `view`, the one thing every part shares. |
-  | `js/data/` | Reads the 311 files and keeps them in the browser. | `../data311.js` lists what the pages may use. |
-  | `js/layers/` | What is on the map: areas, circles, 3D columns, the spot you typed. | `map.js` makes the map. |
-  | `js/ui/` | What is around the map: panel, card, strip, filters, dates. | `shell.js` runs the shape of the page. |
-  | `js/tabs/` | Changes, Response, Requests, Report. | `page.js` opens a tab. |
-  | `js/address/` | The address page. | `page.js` |
-  | `js/core/` | Shared by BetaNYC's maps. **Not changed here** (see below). | `CORE.json` |
+  | `js2/state/` | What is picked: area, dates, filters, the link. | `state.js` holds `view`, the one thing every part shares. |
+  | `js2/data/` | Reads the 311 files and keeps them in the browser. | `../data311.js` lists what the pages may use. |
+  | `js2/layers/` | What is on the map: areas, circles, 3D columns, the spot you typed. | `map.js` makes the map. |
+  | `js2/ui/` | What is around the map: panel, card, strip, filters, dates. | `shell.js` runs the shape of the page. |
+  | `js2/tabs/` | Changes, Response, Requests, Report. | `page.js` opens a tab. |
+  | `js2/address/` | The address page. | `page.js` |
+  | `js2/core/` | Shared by BetaNYC's maps. **Not changed here** (see below). | `CORE.json` |
 
-  `js/load.js` says what to read for a view, and `js/render.js` draws it. The rest comes from the modules the other
+  The looks are in `css/map/`, one file for each part of the screen. **Their order in `explore.html` counts:** a later file
+  wins over an earlier one.
+
+  `js2/load.js` says what to read for a view, and `js2/render.js` draws it. The rest comes from the modules the other
   pages use: `map.js` (street map), `piles.js` (agency groups, circles), `shapes.js`, `addresssearch.js`,
   `filterstate.js`, `typechanges.js`, `place.js`, `report.js`.
-- **The shared core.** `js/core/` and `js/betanyc-count.js` are copies from
+- **The shared core.** `js2/core/` and `js2/betanyc-count.js` are copies from
   [BikeStat's `map-core/`](https://github.com/BetaNYC/bikestat/tree/main/map-core): 3D columns, tilt, "Near me",
   shapes, reports and the visit counter. To change one, change it there. Then copy it here, from a clone of that repo, and
   run `stamp_assets.py`:
 
   ```bash
-  node map-core/sync_core.mjs <commit> <this repo> --to v2/site/js/core --put betanyc-count.js=v2/site/js/betanyc-count.js
+  node map-core/sync_core.mjs <commit> <this repo> --to v2/site/js2/core --put betanyc-count.js=v2/site/js2/betanyc-count.js
   ```
 
-  `js/core/CORE.json` says which commit is here. `tests-js/core.test.mjs` fails if a copied file was changed by hand.
+  `js2/core/CORE.json` says which commit is here. `tests-js/core.test.mjs` fails if a copied file was changed by hand.
   Two parts are not used: `packed.js` and the core's own file loader. BoardStat reads small pieces of
   Parquet files, which they do not do. BoardStat also keeps its own rounding for circles and its own number tags on towers.
 - **Data.** Not the nightly build in `site/data/`, but BetaNYC's shared 311 files,
@@ -968,6 +979,33 @@ still opens the district page.
   how much is in, and the page asks before anything over 10 MB (`BIG`; today only the monthly report, for the
   biggest districts). Measured 2026-12-24 at 9 Mbps with the processor slowed 4 times: State Senate District 11
   went from 41 MB and 44 seconds to 11 MB and 15 seconds, and the longest freeze from 1.4 seconds to 0.2.
+- **Never a wrong number (2.0, #228).** The files are made again every night, while pages stay open.
+  - *One build only.* Every part of a file must come from a file as big as the list says, and with the same version tag as the
+    parts before it (`check` in `data/parts.js`). A page open for 5 minutes asks for the list again before it reads more
+    (`checkFiles` in `data/list.js`). If the files are new, nothing is mixed: the page says so, with a link to reload.
+  - *What is kept is checked too.* Parts kept in the browser carry the version tag of the file they are from. On the next visit the page
+    asks once for each file which version is on the server (a HEAD request: no data), and reads again what does not match
+    (`current` in `data/parts.js`). **One gap is left:** during an upload, a file that is new, has the same size as the old one, and is
+    the first the page reads, is taken for the old one until the page loads again. The page cannot see it, because `files.json` has no
+    version tag for each file. It ends if the data server puts the build in the files' names, or each file's ETag in `files.json`.
+  - *The last choice wins.* On the address page every answer asks if its choice is still the newest (`turn`), and nothing is drawn,
+    paged or saved until the numbers of that choice are in (`drawn`, `sorted`). A CSV is of what was on the page at the click. On
+    the map, a tab someone picked while the page was opening stays (`ui.taps`).
+  - *When it cannot open at all.* Without the map's code, the list of files or the districts' lines, the map page is one sentence and "Try
+    again", with nothing on it that would do nothing (`noData` in `ui/dom.js`).
+  - *Older years come quietly.* When an address page is done, it reads the older years, half a year at a time, newest first, so an earlier
+    From date is quick (`olderYears` in `address/page.js`). It starts nothing new once someone picks something else, and is off when the
+    browser is asked to save data. The Changes tab does not wait for the year before's requests: the monthly counts have the same numbers.
+  - *One rule for closing dates.* A closing date after the files were made cannot be right, and counts nowhere (`madeAt` in
+    `data/list.js`). It is New York's clock, as the City writes its dates.
+  - *While it loads, and when it fails.* The last choice's numbers, bars and circles go away at once (`blank` in `ui/total.js`;
+    `old` in `address/page.js`). A slow answer for an older pick is dropped (`view.turn`).
+  - *Before the map's code is in.* A pick made then is shown at once and carried out when the map is there (`early` in `load.js`, `mapThere`
+    in `layers/map.js`; `setArea` and `refresh` ask).
+  - *What is missing is said.* A year or month the files leave out, or an area with fewer requests than its monthly counts say,
+    gets a line on the page (`gaps` in `load.js`, `hole` in `data/list.js`, `yearWithout` in `data/counts.js`: a year that is not over can
+    have no file for a district in its first days, so there the monthly counts of that district decide). On 2026-12-25 the counts and the
+    request files agreed to the last request, for every kind of area.
 - **The link.** The words `district.html` uses mean the same here: `geo`, `id`, `start`, `end`, `type`,
   `desc`, `descx`, `agency`, `status`. `geo` also takes `nta`, `pp`, `ad`, `ss` and `draw`; `agency` also takes
   `Other` (every agency without a color) and `none`. `tab`, `report`, `month`, `3d` and `disks` are the
@@ -985,7 +1023,7 @@ still opens the district page.
   Districts are never shaded or raised in 3D: they get outlines only, black in 3D and flat, because white got lost
   in the white roads. Lines get thinner from far away, neighborhoods most, so they don't run together on a phone.
 - **One blue bar.** The place's name and the tabs sit in one bar, `#2359a8`, the same as SLAM's: one row on a computer,
-  two on a phone. It is only CSS (the end of `css/explore.css`; `.tabbed` in `css/style.css` for the reading pages).
+  two on a phone. It is only CSS (`css/map/bar.css`; `.tabbed` in `css/style.css` for the reading pages).
   The name is plain text, because it is a label, not a menu. Map options stays white.
 - **About.** `about.html` is its own page, with a table of contents that also leads to Help, the report form,
   Glossary and What's changed. Those four reading pages have the map's tabs. The tabs go back
@@ -996,13 +1034,13 @@ still opens the district page.
   changes several times on the way. When a button goes away or a page is drawn again, focus moves to a sensible place.
   Checked with the browser's accessibility tree and a keyboard, **not yet by a person using a screen reader**.
 - **iPhone Duo, closed.** When Safari shrinks its toolbar the page is 466x678 and Safari's own buttons sit on its
-  right 84 pixels. `--r` in `css/explore.css` keeps every button and line of text clear of them.
+  right 84 pixels. `--r` in `css/map/notes.css` keeps every button and line of text clear of them.
 
 Tests: `tests-browser/test_explore.py` (its data: `make_shared_fixture.py`) and `tests-js/explore.test.mjs`.
 
 ## Traffic measurement (Google Analytics)
 
-Every page loads `site/js/analytics.js`, which adds the beta.nyc Google tag
+Every page loads `site/js2/analytics.js`, which adds the beta.nyc Google tag
 (`GT-MQ7Q7VP`) **only on beta.nyc** (never on localhost). Rules, as promised on
 the About page:
 
@@ -1021,7 +1059,7 @@ the About page:
   the district page no longer keeps the address filter in its link. The address
   page's `bbl` (a tax lot, which identifies a property as an address does) is handled
   like `addr`: links the address page draws itself carry it (`addressParams` in
-  `js/filterstate.js`), but `filtersToParams` never writes it, analytics drops it (not
+  `js2/filterstate.js`), but `filtersToParams` never writes it, analytics drops it (not
   in `SAFE_PARAMS`) and a data-problem report never carries it. The Boundaries
   Map link is a button (`noopener,noreferrer`), so Google's outbound-click event
   never sees the address in it.
@@ -1031,7 +1069,7 @@ the About page:
 
 ### GoatCounter, next to Google Analytics (2026-12-04)
 
-Every page also loads `site/js/betanyc-count.js`, right after `analytics.js`. It is an
+Every page also loads `site/js2/betanyc-count.js`, right after `analytics.js`. It is an
 unchanged copy of BetaNYC's shared counter (canonical copy: BetaNYC/betanyc-ai-workspace,
 `team/engineering/goatcounter/betanyc-count.js`; change it there first). It posts to
 `https://betanyc.goatcounter.com/count` and never loads GoatCounter's own `count.js`, which
@@ -1123,7 +1161,13 @@ uv run pytest                             # every time after: offline
 - `test_address.py` (#228): every section of the address page; its numbers come before what needs more data; tax lots, the CSV, old
   links; the form's own parts by keyboard, in forced colors and at seven screen sizes; each data file refused in turn, with "Try
   again"; axe. Also the address box of `choose.html`.
-- `test_store.py` (#228): a second visit asks for no data again, new files replace the old parts, and no address is kept.
+- `test_contract.py` (#228): dragging the month bars, the strip that stays folded, drawing by hand, About's dates, the list page's map, name-change lines.
+- `test_data_faults.py` (#228): data that is late, broken, half there or newer than the page (`make_halves_fixture.py` cuts one file as the
+  real ones are cut); a page that cannot open; and the first two days of January 2027.
+- `test_old_pages.py` (#228): every page of 1.1 over 2.0's scripts, as after an upload that stopped half way. It needs the tag `release-1.1`.
+- `test_last_choice.py` (#228): someone picks something else while the last thing is still loading.
+- `test_store.py` (#228): a second visit asks for no data again, new files replace the old parts, another build's parts do not stay, and no
+  address is kept. And a page that got another version's scripts says so.
 - `test_explore.py` (#206): the explore map counts what `map.html` counts for the same link; links
   round-trip; a typed address, a drawn shape and a person's location stay out of the link, storage and
   requests; the visit counters never get a spot; one disk is one request; nothing overlaps at six screen
