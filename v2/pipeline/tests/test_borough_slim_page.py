@@ -20,14 +20,8 @@ def test_row_level_panels_wait_behind_a_button():
 
 def test_charts_read_the_chart_table_and_row_panels_read_rows():
     src = (JS / "district.js").read_text()
-    # Panels name no table directly: charts read T(), row-level panels ROWS(). Only the
-    # address page's own panels read req, and an address page is never a borough page.
-    address_only = [re.search(rf"async function {fn}\(\) \{{.*?\n\}}", src, re.DOTALL).group(0)
-                     for fn in ("renderTimeline", "renderAddressCompare", "renderAddressLinks")]
-    rest = src
-    for body in address_only:
-        rest = rest.replace(body, "")
-    assert not re.search(r"FROM req\b", rest), re.findall(r".*FROM req\b.*", rest)[:3]
+    # Panels name no table directly: charts read T(), row-level panels ROWS().
+    assert not re.search(r"FROM req\b", src), re.findall(r".*FROM req\b.*", src)[:3]
     for fn in ("renderAddresses", "renderDetail"):
         body = re.search(rf"async function {fn}\(\) \{{.*?\n\}}", src, re.DOTALL).group(0)
         assert "rowsOpen(" in body and "${ROWS()}" in body, fn

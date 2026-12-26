@@ -41,6 +41,8 @@ LOCAL_HOSTS = {"127.0.0.1", "localhost"}
 RECORD = os.environ.get("BOARDSTAT_RECORD_VENDOR") == "1"
 # Chromium's DNS: every name fails except localhost. Routing still answers CDN URLs from
 # the cache, because Playwright fulfills a routed request before any DNS lookup.
+# On a Mac, draw the maps with the graphics chip. Without it they are drawn by the processor, which every other test then waits for.
+GPU_ARGS = ["--use-angle=metal"] if sys.platform == "darwin" else []
 OFFLINE_ARGS = ["--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE localhost , EXCLUDE 127.0.0.1"]
 
 sys.path.insert(0, str(V2))
@@ -90,7 +92,7 @@ def base_url():
 @pytest.fixture(scope="session")
 def browser():
     with sync_playwright() as p:
-        b = p.chromium.launch(args=[] if RECORD else OFFLINE_ARGS)
+        b = p.chromium.launch(args=GPU_ARGS + ([] if RECORD else OFFLINE_ARGS))
         yield b
         b.close()
 
@@ -141,9 +143,15 @@ def network():
     return Network()
 
 
+# Every page a test opens is a first visit: the parts of the 311 files a page keeps in the browser (data311.js) are off,
+# so a test can count on the page asking for them. test_store.py turns them on.
+FIRST_VISIT = "Object.defineProperty(window, 'caches', { value: undefined })"
+
+
 @pytest.fixture()
 def context(browser, network):
     ctx = browser.new_context(viewport={"width": 1280, "height": 900})
+    ctx.add_init_script(FIRST_VISIT)
     ctx.route("**/*", network.handle)
     yield ctx
     ctx.close()

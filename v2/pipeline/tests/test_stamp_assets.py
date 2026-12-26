@@ -45,3 +45,10 @@ def test_the_address_page_starts_with_all_its_code():
         assert f'<link rel="modulepreload" href="{name}?v=' in html, name
     # What is read later is versioned too, but not asked for ahead.
     assert '"./js/typechanges.js"' in html and 'modulepreload" href="js/typechanges' not in html
+
+
+def test_the_front_page_is_the_map_page():
+    """index.html is explore.html with more in its <head>; stamp_assets.py makes it."""
+    assert (SITE / "index.html").read_text() == stamp_assets.front_page((SITE / "explore.html").read_text())
+    front = (SITE / "index.html").read_text()
+    assert "location.hash === '#addr'" in front and 'rel="canonical" href="https://www.beta.nyc/boardstat/"' in front

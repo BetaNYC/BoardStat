@@ -9,7 +9,10 @@ import { MAPLIBRE_URL, PMTILES_URL, BASEMAPS_URL } from './lib.js';
 
 let mlPromise = null;
 export function loadMapLibre() {
-  if (!mlPromise) mlPromise = import(MAPLIBRE_URL);
+  if (!mlPromise) {
+    mlPromise = import(MAPLIBRE_URL);
+    mlPromise.catch(() => { mlPromise = null; }); // so "Try again" asks again
+  }
   return mlPromise;
 }
 

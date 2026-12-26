@@ -131,14 +131,15 @@ export async function groupsAt(u, size, index = INDEX) {
 }
 const groupsOf = (path, size) => groupsAt(fileUrl(path), size);
 /** Read columns into their groups. jobs: [[group, [column, ...]], ...]. What is there already is not read again.
- *  A group with `keep` holds only those rows. note(done, all) hears how many bytes are in. */
-export async function read(jobs, note) {
+ *  A group with `keep` holds only those rows. note(done, all) hears how many bytes are in. share: wait for a column someone
+ *  else is reading now, instead of reading it twice. Not for a new try: the other one may be stuck. */
+export async function read(jobs, note, share = false) {
   const files = new Map(),
     coming = []; // columns someone else is reading right now
   for (const [g, cols] of jobs)
     for (const c of cols) {
       if (g.cols[c]) continue;
-      if (g.going?.[c]) {
+      if (share && g.going?.[c]) {
         coming.push(g.going[c]);
         continue;
       }
@@ -234,7 +235,7 @@ export async function loadCounts(ys, keys) {
     if (!need.length) continue;
     const p = (async () => {
       const gs = await countsIn(y, need.map((k) => k.split(':')));
-      await read(gs.map((g) => [g, COUNTS]));
+      await read(gs.map((g) => [g, COUNTS]), null, true);
       const all = new Set(need.filter((k) => !k.includes(':'))),
         some = new Set(need.filter((k) => k.includes(':')));
       for (const { n, cols: t } of gs)
@@ -262,7 +263,7 @@ export async function sharesOf(areas, a, b) {
   const years = LIST.years.map((y) => y.year).filter((y) => y >= +a.slice(0, 4) && y <= +b.slice(0, 4)),
     gs = (await Promise.all(years.map((y) => countsIn(y, areas.map(([k, id]) => [k, String(id)]))))).flat(),
     o = Object.fromEntries(areas.map(([k]) => [k, []]));
-  await read(gs.map((g) => [g, COUNTS]));
+  await read(gs.map((g) => [g, COUNTS]), null, true);
   for (const { n, cols: t } of gs)
     for (let i = 0; i < n; i++)
       for (const [k, id] of areas)
@@ -404,7 +405,13 @@ export async function groupsIn(spec, t0, t1) {
       .filter((y) => y.year >= y0 && y.year <= y1)
       .flatMap((y) => y.files.filter((f) => spec.cds.includes(f.cd) || (spec.inside && f.cd === 'no-district')));
   spec.files ??= new Map();
-  for (const f of files) if (!spec.files.has(f.path)) spec.files.set(f.path, groupsOf(f.path, f.bytes));
+  for (const f of files)
+    if (!spec.files.has(f.path)) {
+      const p = groupsOf(f.path, f.bytes),
+        held = spec.files;
+      held.set(f.path, p);
+      p.catch(() => held.delete(f.path)); // read it again next time
+    }
   const may = (g) => {
       const [c0, c1] = g.stats('created_date');
       if (c0 !== undefined && (c0 >= t1 || c1 < t0)) return false;

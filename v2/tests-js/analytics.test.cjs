@@ -161,10 +161,6 @@ test('every page loads the counter right after analytics.js, and never GoatCount
   assert.ok(pages.length >= 8, pages.join(','));
   for (const f of pages) {
     const html = fs.readFileSync(path.join(SITE, f), 'utf8');
-    if (f === 'index.html') { // it only opens the map: GoatCounter alone, before it goes
-      assert.match(html, /betanycCount\(\);\n\s*location\.replace/);
-      continue;
-    }
     assert.match(html, /<script src="js\/analytics\.js(\?v=\w+)?"><\/script>\n\s*<script src="js\/betanyc-count\.js(\?v=\w+)?"><\/script>/, f);
     assert.ok(!html.includes('gc.zgo.at') && !html.includes('goatcounter.com/count.js'), f);
   }

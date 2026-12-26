@@ -110,12 +110,12 @@ def test_errors_reach_the_page_only_as_plain_text():
 
 def test_a_failed_first_load_finishes_setup_on_the_retry():
     """#144 QA round 2: after a failed first load, the first refresh that loads runs what
-    main() skipped (address links, keepKnownStatus)."""
+    main() skipped (keepKnownStatus)."""
     src = (SITE_JS / "district.js").read_text()
     refresh = src[src.index("async function refresh()"):src.index("/** An instant as NYC local")]
     assert "if (!firstLoadDone) await afterFirstLoad();" in refresh
     after = src[src.index("async function afterFirstLoad()"):src.index("function setupFilters()")]
-    assert "keepKnownStatus" in after and "renderAddressLinks" in after
+    assert "keepKnownStatus" in after
 
 
 def test_engine_start_failure_is_caught():

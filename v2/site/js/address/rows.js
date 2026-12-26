@@ -9,9 +9,10 @@
 //   rest()     the year before (the gray line), and older requests that are still open
 //   period()   again, with the tax lot, for the line about other addresses on it
 //   choices()  what the filter's lists offer: the problems, descriptions, agencies and statuses of the district
-import { groupsIn, read, street, problemName, areaFilter, fresh } from '../data311.js';
+import { groupsIn, read as readParts, street, problemName, areaFilter, fresh } from '../data311.js';
 
 const DAY = 864e5;
+const read = (jobs, note) => readParts(jobs, note, true); // someone can change the filters while a later step still reads
 const MANY = 7; // with more groups than this, it is quicker to look at their streets first
 const COUNT = ['created_date', 'closed_date', 'complaint_type', 'descriptor', 'agency', 'status', 'agency_name'];
 const PLACE = ['incident_address', 'intersection_street_1', 'intersection_street_2', 'incident_zip', 'borough', 'latitude', 'longitude', 'bbl', 'unique_key',
@@ -34,7 +35,7 @@ const isOpen = (s) => s !== 'Closed';
  */
 export function addressRows({ geo, id, cds, addr, lot = '', first, now }) {
   const spec = { cds, where: areaFilter(geo, id) }; // data311.js keeps what it has read in here
-  const known = async () => (spec.files ? (await Promise.all([...spec.files.values()])).flat() : []);
+  const known = async () => (await Promise.allSettled([...(spec.files?.values() ?? [])])).flatMap((x) => x.value ?? []);
 
   /** Which rows of these groups are at the address, or on tax lot `on`. Gives back the groups that have any. */
   async function find(gs, note, on = lot) {
@@ -115,8 +116,11 @@ export function addressRows({ geo, id, cds, addr, lot = '', first, now }) {
       await read(all.map((g) => [g, ['status']]));
       return [...new Set(all.flatMap((g) => g.cols.status))].filter((x) => x != null);
     }),
-    /** When the district's newest request was made, from the files' own indexes. */
-    newest: async () => Math.max(...(await known()).map((g) => Number(g.stats('created_date')[1])).filter(Number.isFinite)),
+    /** When the district's newest request was made, from the index of its newest file. Null if that file has none. */
+    newest: () => fresh(spec, async () => {
+      const t = (await groupsIn(spec, now - 40 * DAY, now + DAY)).map((g) => Number(g.stats('created_date')[1])).filter(Number.isFinite);
+      return t.length ? Math.max(...t) : null;
+    }),
     /**
      * What the filter's lists choose from: one entry for each request of the whole district that was created
      * from t0 to t1, or is not closed. `inDates`: created in those days.

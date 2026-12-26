@@ -101,11 +101,14 @@ class Combobox extends HTMLElement {
     this.#at = -1;
     this.input.setAttribute('aria-expanded', String(on));
     if (on) {
-      const box = this.chips.getBoundingClientRect(), below = innerHeight - box.bottom - 12, above = box.top - 12, up = below < 220 && above > below;
+      const box = this.chips.getBoundingClientRect(), below = innerHeight - box.bottom - 16, above = box.top - 16;
       this.content.style.setProperty('--anchor-width', `${box.width}px`);
+      this.content.style.setProperty('--available-height', '22rem');
+      this.#draw();
+      // Under the box, unless the list does not fit there and there is more room over it.
+      const up = this.content.offsetHeight > below && above > below;
       this.content.style.setProperty('--available-height', `${Math.max(160, up ? above : below)}px`);
       this.content.toggleAttribute('data-up', up);
-      this.#draw();
     } else this.#mark();
     tell(this, 'openchange', { open: on });
   }
@@ -134,11 +137,16 @@ class Combobox extends HTMLElement {
         const row = this.sample.cloneNode(true);
         row.setAttribute('value', item.value);
         row.setAttribute('index', i);
-        row.querySelector('ui-combobox-item-text').textContent = item.label;
+        row.querySelector('ui-combobox-item-text').append(...this.#marked(item.label));
         return row;
       }));
     }
     this.#mark();
+  }
+  /** A label with the typed letters marked in it. */
+  #marked(label) {
+    const t = fold(this.query.trim()), i = t ? fold(label).indexOf(t) : -1;
+    return i < 0 || fold(label).length !== label.length ? [label] : [label.slice(0, i), make('mark', {}, label.slice(i, i + t.length)), label.slice(i + t.length)];
   }
   /** Say which rows are highlighted and picked. */
   #mark(scroll = false) {

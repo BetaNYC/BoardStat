@@ -17,6 +17,9 @@ What it does, for every site/*.html:
 - After it, a <link rel="modulepreload"> for every module the page needs to start, so a phone asks for
   all of them at once. Without it, it learns about each one only from the one that imports it.
 
+- index.html, the front page, is made again from explore.html: the map itself, at the site's own address, so a
+  visitor does not wait for one page to send them to another. Only its <head> has more (FRONT, below).
+
 Safe to run again: it replaces old stamps. Run it before every upload.
 Usage: python3 v2/stamp_assets.py
 """
@@ -27,6 +30,16 @@ from pathlib import Path
 
 SITE = Path(__file__).resolve().parent / "site"
 VENDOR_MAP = SITE / "js" / "vendor-importmap.json"
+# What the front page says about itself to search engines and link previews, and where its old address-box links go.
+FRONT = '''<title>BoardStat</title>
+  <!-- Made from explore.html by v2/stamp_assets.py. Change that page, not this one. -->
+  <script>if (location.hash === '#addr') location.replace('choose.html' + location.search + location.hash); // the address box moved there</script>
+  <meta name="description" content="What New Yorkers report to 311, on one map: community boards, council districts, neighborhoods, police precincts, boroughs and the whole city. From BetaNYC.">
+  <meta property="og:title" content="BoardStat">
+  <meta property="og:description" content="What New Yorkers report to 311, on one map. From BetaNYC.">
+  <meta property="og:url" content="https://www.beta.nyc/boardstat/">
+  <meta property="og:type" content="website">
+  <link rel="canonical" href="https://www.beta.nyc/boardstat/">'''
 START, END = "<!-- importmap:start -->", "<!-- importmap:end -->"
 
 
@@ -59,7 +72,14 @@ def modules_of(html: str) -> tuple[list[str], list[str]]:
     return sorted(n for n in seen if not n.startswith("https://")), [n for n, now in seen.items() if now and n not in start]
 
 
+def front_page(explore: str) -> str:
+    title = "<title>Map · BoardStat</title>"
+    assert explore.count(title) == 1, "explore.html has no title to replace"
+    return explore.replace(title, FRONT)
+
+
 def main() -> None:
+    (SITE / "index.html").write_text(front_page((SITE / "explore.html").read_text()))
     versions = {p.relative_to(SITE).as_posix(): short_hash(p) for kind in ("js", "css") for p in sorted((SITE / kind).rglob(f"*.{kind}"))}
     vendor = json.loads(VENDOR_MAP.read_text()) if VENDOR_MAP.exists() else {}
 

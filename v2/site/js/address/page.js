@@ -123,7 +123,10 @@ async function refresh() {
     await (boot ?? store.period(s.start, s.end, progress(n)));
     boot = null;
     if (n !== turn) return;
-    newest ??= new Date(await store.newest()).toISOString().slice(0, 19).replace('T', ' ');
+    if (!newest) {
+      const t = await store.newest();
+      if (t !== null) newest = new Date(t).toISOString().slice(0, 19).replace('T', ' ');
+    }
     all = await store.rows();
     drawNumbers();
     await drawCharts();
