@@ -143,7 +143,7 @@ def network():
     return Network()
 
 
-# Every page a test opens is a first visit: the parts of the 311 files a page keeps in the browser (data311.js) are off,
+# Every page a test opens is a first visit: the parts of the 311 files a page keeps in the browser (js/data/parts.js) are off,
 # so a test can count on the page asking for them. test_store.py turns them on.
 FIRST_VISIT = "Object.defineProperty(window, 'caches', { value: undefined })"
 
@@ -154,6 +154,7 @@ def context(browser, network):
     ctx.add_init_script(FIRST_VISIT)
     ctx.route("**/*", network.handle)
     yield ctx
+    ctx.unroute_all(behavior="ignoreErrors")  # a file still on its way when a test ends is not an error
     ctx.close()
     missing = [u for u in network.blocked if urlsplit(u).hostname in VENDOR_HOSTS]
     assert not missing, (

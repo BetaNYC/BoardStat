@@ -1,5 +1,5 @@
 // Reads part of a big file, or a small whole one, and keeps it in this browser under the file's name and version. So a
-// second visit reads almost nothing again. Used for the 311 files (data311.js) and the street map (map.js).
+// second visit reads almost nothing again. Used for the 311 files (data/parquet.js) and the street map (map.js).
 //
 // The browser's own cache does not do this: Chrome keeps one part of a file at a time and drops the ones that come in
 // beside it, and Safari and Firefox keep none. And our server sends the street map with no rule that says how long to
