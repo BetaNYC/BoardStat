@@ -405,6 +405,15 @@ def boundary_version(meta: dict[str, Any]) -> str | None:
     return found[-1] if found else None
 
 
+def one_release(**layers: dict[str, Any]) -> str:
+    """The NYC Planning release every district layer is on, e.g. '26c'. Stops the build if they differ, or one does not say (#201)."""
+    found = {name: boundary_version(meta) for name, meta in layers.items()}
+    if None in found.values() or len(set(found.values())) != 1:
+        said = ", ".join(f"{name} {v or 'does not say'}" for name, v in found.items())
+        raise PipelineError(f"District layers must all come from one NYC Planning release: {said}. Not building. If NYC Planning is partway through an update, try again later.")
+    return next(iter(found.values()))
+
+
 def epoch_to_iso(ts: Any) -> str | None:
     if ts is None:
         return None
@@ -1265,7 +1274,8 @@ def main(argv: list[str] | None = None) -> int:
     check_schema(meta_cd, FIELDS_CD, DATASET_CD, name_hint="Community Districts")
     meta_cc = soda.metadata(DATASET_CC)
     check_schema(meta_cc, FIELDS_CC, DATASET_CC, name_hint="Council Districts")
-    log("schema_ok", datasets=[DATASET_311, DATASET_CD, DATASET_CC])
+    release = one_release(community_districts=meta_cd, council_districts=meta_cc)
+    log("schema_ok", datasets=[DATASET_311, DATASET_CD, DATASET_CC], release=release)
 
     # 2. Boundaries.
     bdir = args.cache / "boundaries"
@@ -1290,8 +1300,8 @@ def main(argv: list[str] | None = None) -> int:
 
     sources = {
         "service_requests": src(meta_311, DATASET_311),
-        "community_districts": src(meta_cd, DATASET_CD, version=boundary_version(meta_cd), features=len(cd_gj["features"])),
-        "council_districts": src(meta_cc, DATASET_CC, version=boundary_version(meta_cc), features=len(cc_gj["features"])),
+        "community_districts": src(meta_cd, DATASET_CD, version=release, features=len(cd_gj["features"])),
+        "council_districts": src(meta_cc, DATASET_CC, version=release, features=len(cc_gj["features"])),
     }
     manifest = build(paths, cd_path, cc_path, args.type_map, args.out, args.start, args.end, sources,
                      temp_dir=args.cache / "duckdb-tmp")
