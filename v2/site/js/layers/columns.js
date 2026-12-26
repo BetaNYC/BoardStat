@@ -1,11 +1,79 @@
-// What goes around the 3D columns: number tags on the tallest, and the button that swaps whole towers for big disks.
-import { columnLayer } from './columns.js';
-import { $, fmt, calm, ml } from './mapshell.js';
+// The 3D columns: one disk for each request, one size on the screen whatever the zoom, with number tags on the tallest.
+import * as DB from '../data311.js';
+import { $, calm, fmt } from '../ui/dom.js';
+import { M } from '../state/pick.js';
+import { TILT } from '../state/url.js';
+import { an, KN } from '../state/list.js';
+import { bar } from '../state/link.js';
+import { chipGroups, chipView, GCOL } from '../piles.js';
+import { columnLayer } from '../columns.js';
+import { fade, NEAR } from './areas.js';
+import { map } from './map.js';
+import { ml } from './tools.js';
+import { openPile } from '../ui/cards.js';
+import { view } from '../state/state.js';
+
+export let TW; // set by add
+export function add() {
+  TW = towers(map, {
+    colors: GCOL,
+    name: (i) => `${fmt(view.piles[i].n)} requests at ${view.piles[i].at[0]}`,
+    open: (i) => M() && openPile(i),
+    pressed: () => {
+      columns();
+      bar();
+    },
+  });
+  map.addLayer(TW.layer);
+  map.on('zoom', () => {
+    const k = $('#ramp');
+    if (k && view.tall !== '3d' && k.hidden === map.getZoom() < NEAR - 0.2) columns();
+  });
+  map.on('pitch', columns);
+  $('#tilt').onclick = () => {
+    const up = map.getPitch() < 10;
+    map.easeTo({ pitch: up ? TILT[0] : 0, bearing: up ? TILT[1] : 0, duration: calm ? 0 : 900 });
+  };
+}
+export function columns() {
+  view.tall = chipView(map.getPitch(), view.tall);
+  const up = view.tall === '3d',
+    far = map.getZoom() < NEAR - 0.2;
+  $('#tilt').setAttribute('aria-pressed', up);
+  if (up !== view.wasUp) {
+    view.wasUp = up;
+    bar();
+  }
+  if (up && view.built !== view.piles) {
+    // A borough is seen from far away, where only the tops show: its main agency goes on top.
+    const top = (c) => ((g) => (view.kind === 'boro' ? [...c.filter((x) => x !== g), ...c.filter((x) => x === g)] : c));
+    TW.set(view.piles.map((p) => ({ x: p.x, y: p.y, n: p.n, c: top(chipGroups(p.c, Infinity))(p.c.indexOf(Math.max(...p.c))) })));
+    view.built = view.piles;
+  }
+  // Make room for the tallest column once for each area, not again when more months or a filter come in.
+  if (!up) view.fitted = null;
+  const fit = up && view.ready && view.piles.length > 0 && view.fitted !== view.kind + view.id;
+  if (fit) view.fitted = view.kind + view.id;
+  TW.show(up, fit);
+  for (const l of ['q', 'q-n']) map.setLayoutProperty(l, 'visibility', up ? 'none' : 'visible');
+  map.setPaintProperty('cd', 'fill-opacity', view.shaded && !up ? fade(0.72) : 0); // no shading in 3D, only outlines
+  const w = $('#what');
+  if (w) w.textContent = `${up ? TW.words('request') : 'One circle is one address. Bigger is more.'}${view.rows ? '' : ` Only addresses with ${DB.atLeast()} or more requests in a year.`}`;
+  const k = $('#ramp');
+  if (k) {
+    k.hidden = up || !far;
+    $('#toofar').hidden = up || far;
+  }
+  if ($('#noshade')) $('#noshade').hidden = up;
+  if ($('#tap')) $('#tap').textContent = `Tap ${view.kind === 'city' ? 'a district' : an(KN[view.kind])}${up && (view.kind !== 'boro' || DB.canBusy()) ? ' to see its columns' : ''}.`;
+}
+
+// ---- what goes around the columns: the tags, and the button that swaps whole towers for big disks
 const TAGS = 5;
 
 /** colors: one per kind of disk. name(i): what a tag says to a screen reader. open(i): a tag was tapped. pressed(): the button was.
  *  The columns go in with set([{ x, y, n, c }]), where c is one color number per disk, bottom first. Add .layer to the map. */
-export function towers(map, { colors, name, open, pressed }) {
+function towers(map, { colors, name, open, pressed }) {
   let list = [],
     big = 0,
     tops = [],
