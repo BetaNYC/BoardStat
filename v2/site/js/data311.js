@@ -3,7 +3,10 @@
 // one Parquet file for each community district and year, plus monthly counts for every kind of area.
 // What is in them: https://data.beta.nyc/dataset/311.
 import { parquetMetadataAsync, parquetRead } from 'https://cdn.jsdelivr.net/npm/hyparquet@1.34.3/+esm';
-import { compressors } from 'https://cdn.jsdelivr.net/npm/hyparquet-compressors@1.1.1/+esm';
+// Every file here is packed one way (ZSTD), so the page loads only that unpacker: 4 KB. hyparquet-compressors, with
+// six of them, is 70 KB, and it takes its ZSTD from this same package.
+import { decompress } from 'https://cdn.jsdelivr.net/npm/fzstd@0.1.1/+esm';
+const compressors = { ZSTD: (b) => decompress(b) };
 
 // Same key as typechanges.js and type_key in pipeline/boardstat_build.py; kept inline so
 // importing data311.js does not eagerly pull the 121 KB typechanges-data.js table.
@@ -23,6 +26,9 @@ export async function loadList() {
   if (!LIST.years?.length) throw new Error('the 311 file list is empty');
   return LIST;
 }
+
+/** Are the files still the ones this page began with? They are made again every night. */
+export const sameList = async () => (await get(LIST_URL, { cache: 'no-cache', signal: AbortSignal.timeout(20000) })).generated_at === LIST.generated_at;
 
 // The files keep the City's own problem names. This page joins the ones that differ only in capital letters
 // or spaces, as the rest of BoardStat does (type_key in pipeline/boardstat_build.py). These are the names
@@ -57,10 +63,9 @@ async function part(u, a, b, again = true) {
     throw e;
   }
 }
-/** The groups of rows in a file: { n: how many rows, stats(column): [lowest, highest], cols: the columns read so far } */
-async function groupsOf(path, size) {
-  const u = fileUrl(path),
-    go = async (size) => {
+/** The groups of rows in the file at address u, which has `size` bytes: { n: how many rows, stats(column): [lowest, highest], cols: the columns read so far } */
+export async function groupsAt(u, size) {
+  const go = async (size) => {
       const at = Math.max(0, size - INDEX),
         end = await part(u, at, size),
         file = { byteLength: size, slice: (a, b = size) => (a >= at ? end.slice(a - at, b - at) : part(u, a, b)) },
@@ -98,13 +103,19 @@ async function groupsOf(path, size) {
     return go(+(await fetch(u, { method: 'HEAD' })).headers.get('Content-Length'));
   }
 }
+const groupsOf = (path, size) => groupsAt(fileUrl(path), size);
 /** Read columns into their groups. jobs: [[group, [column, ...]], ...]. What is there already is not read again.
  *  A group with `keep` holds only those rows. note(done, all) hears how many bytes are in. */
-async function read(jobs, note) {
-  const files = new Map();
+export async function read(jobs, note) {
+  const files = new Map(),
+    coming = []; // columns someone else is reading right now
   for (const [g, cols] of jobs)
     for (const c of cols) {
       if (g.cols[c]) continue;
+      if (g.going?.[c]) {
+        coming.push(g.going[c]);
+        continue;
+      }
       const w = g.where(c);
       if (!w) g.cols[c] = Array(g.keep?.length ?? g.n); // this file does not have the column
       else files.set(g.u, [...(files.get(g.u) ?? []), { g, c, a: w[0], b: w[1] }]);
@@ -122,29 +133,35 @@ async function read(jobs, note) {
   const all = runs.reduce((s, r) => s + r.b - r.a, 0);
   let done = 0;
   if (all) await note?.(0, all); // it can wait here, to ask first
-  await Promise.all(
-    runs.map(async ({ a, b, has }) => {
-      const bytes = await has[0].g.bytes(a, b);
-      for (const { g, c } of has) {
-        const o = Array(g.n);
-        await parquetRead({
-          file: { byteLength: g.size, slice: (x, y) => bytes.slice(x - a, y - a) },
-          metadata: g.metadata,
-          columns: [c],
-          rowStart: g.first,
-          rowEnd: g.first + g.n,
-          compressors,
-          ...TIMES,
-          onChunk: ({ columnData, rowStart }) => {
-            for (let i = 0; i < columnData.length; i++) o[rowStart - g.first + i] = columnData[i];
-          },
-        });
-        g.cols[c] = g.keep && g.keep.length < g.n ? Array.from(g.keep, (i) => o[i]) : o;
-        await breathe();
-      }
-      note?.((done += b - a), all);
+  await Promise.all([
+    ...coming,
+    ...runs.map((run) => {
+      const work = readRun(run).then(() => note?.((done += run.b - run.a), all));
+      for (const { g, c } of run.has) (g.going ??= {})[c] = work;
+      return work.finally(() => run.has.forEach(({ g, c }) => delete g.going[c]));
     }),
-  );
+  ]);
+}
+/** Read one run of bytes, and take its columns out of it. */
+async function readRun({ a, b, has }) {
+  const bytes = await has[0].g.bytes(a, b);
+  for (const { g, c } of has) {
+    const o = Array(g.n);
+    await parquetRead({
+      file: { byteLength: g.size, slice: (x, y) => bytes.slice(x - a, y - a) },
+      metadata: g.metadata,
+      columns: [c],
+      rowStart: g.first,
+      rowEnd: g.first + g.n,
+      compressors,
+      ...TIMES,
+      onChunk: ({ columnData, rowStart }) => {
+        for (let i = 0; i < columnData.length; i++) o[rowStart - g.first + i] = columnData[i];
+      },
+    });
+    g.cols[c] = g.keep && g.keep.length < g.n ? Array.from(g.keep, (i) => o[i]) : o;
+    await breathe();
+  }
 }
 /** Let the page draw and answer taps, if it has been waiting. */
 let drew = 0;
@@ -184,6 +201,24 @@ export async function loadCounts(ys, kinds) {
     p.catch(() => ks.forEach((k) => got.delete(y + k)));
   }
   await Promise.all(ys.flatMap((y) => kinds.map((k) => got.get(y + k))));
+}
+/** How many requests each problem has in some areas, from month a to month b ('YYYY-MM'): { kind: [{ t: problem, n }] }.
+ *  areas: [[kind, id], ...]. It reads only the parts of the counts that have those areas. */
+export async function sharesOf(areas, a, b) {
+  const years = LIST.years.filter((y) => y.year >= +a.slice(0, 4) && y.year <= +b.slice(0, 4)),
+    all = (await Promise.all(years.map((y) => groupsOf(y.counts, y.counts_bytes)))).flat(),
+    gs = all.filter((g) => {
+      const [k, K] = g.stats('geo_kind'),
+        [i, I] = g.stats('geo_id');
+      return areas.some(([kind, id]) => k <= kind && kind <= K && i <= String(id) && String(id) <= I);
+    }),
+    o = Object.fromEntries(areas.map(([k]) => [k, []]));
+  await read(gs.map((g) => [g, ['geo_kind', 'geo_id', 'year_month', 'complaint_type', 'n']]));
+  for (const { n, cols: t } of gs)
+    for (let i = 0; i < n; i++)
+      for (const [k, id] of areas)
+        if (t.geo_kind[i] === k && t.geo_id[i] === String(id) && t.year_month[i] >= a && t.year_month[i] <= b) o[k].push({ t: problemName(t.complaint_type[i]), n: Number(t.n[i]) });
+  return o;
 }
 /** { area id: [one number for each month] }, for these problems, or for all when the list is empty. */
 export function monthsBy(k, probs, ms) {
@@ -311,7 +346,7 @@ const COUNT = ['created_date', 'complaint_type', 'descriptor', 'agency', 'agency
   CLOSED = 'closed_date';
 /** The groups with requests of this area from t0 up to t1. Each one's `keep` says which rows.
  *  spec: {cds, where} for an official area, or {cds, box, inside} for a shape. It holds what was read while the area stays picked. */
-async function groupsIn(spec, t0, t1) {
+export async function groupsIn(spec, t0, t1) {
   const w = spec.where,
     b = spec.box,
     y0 = new Date(t0).getUTCFullYear(),
@@ -367,7 +402,7 @@ async function lookAt(spec, look) {
   }
 }
 /** If a file was made again while the page was open, what we know about it is wrong: forget it and start over, once. */
-async function fresh(spec, f) {
+export async function fresh(spec, f) {
   try {
     return await f();
   } catch (e) {
@@ -392,7 +427,7 @@ const once = (f) => {
     return v;
   };
 };
-const street = once((a) => a?.trim().replace(/\s+/g, ' ').toUpperCase() || null),
+export const street = once((a) => a?.trim().replace(/\s+/g, ' ').toUpperCase() || null),
   four = once((x) => x.toFixed(4)),
   known = once(problemName);
 /** Numbers for these words: their places in `list`. Words it does not have go on the end, the most used first. */

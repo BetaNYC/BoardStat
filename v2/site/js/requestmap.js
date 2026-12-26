@@ -39,10 +39,10 @@ export const boundaryFile = (geo) => (geo === 'cc' ? 'cc' : 'cd');
 /**
  * Make the map in `container` for one district or borough: its lines, an empty request
  * layer, click to zoom into a circle, click a single request for its popup.
- * Returns { ml, map }.
+ * Returns { ml, map }. `lines`: the boundaries, if the page has them; else they are read from data/boundaries/.
  */
-export async function setupRequestMap(container, { geo, geoId }) {
-  const gj = await (await fetch(dataUrl(`data/boundaries/${boundaryFile(geo)}.geojson`))).json();
+export async function setupRequestMap(container, { geo, geoId, lines = null }) {
+  const gj = lines ?? await (await fetch(dataUrl(`data/boundaries/${boundaryFile(geo)}.geojson`))).json();
   const { selected, selectedId } = placeShapes(geo, geoId, gj.features);
   const ctx = await makeMap(container, selected.length ? { bounds: featureBounds(selected) } : {});
   const { map, ml } = ctx;
@@ -83,6 +83,19 @@ export async function setupRequestMap(container, { geo, geoId }) {
 }
 
 /**
+ * Put these requests on the map, newest first: the MAP_CAP most recent. rows: [{ x, y, t, d, s, created, addr }].
+ * Returns { count, first }: how many are shown, and the newest one's [lng, lat].
+ */
+export function showPoints(ctx, rows) {
+  rows = rows.slice(0, MAP_CAP);
+  ctx.map.getSource('req').setData({
+    type: 'FeatureCollection',
+    features: rows.map((r) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [r.x, r.y] }, properties: { t: r.t, d: r.d, s: r.s, created: r.created, addr: r.addr } })),
+  });
+  return { count: rows.length, first: rows.length ? [rows[0].x, rows[0].y] : null };
+}
+
+/**
  * Put the requests matching `where` (SQL, see filtersql.js) from `from` (a table or a
  * quoted file name) on the map: the MAP_CAP most recent with a location.
  * Returns { count, first }: how many are shown, and the newest one's [lng, lat].
@@ -93,11 +106,7 @@ export async function loadRequestPoints(ctx, from, where) {
            strftime(created_date, '%Y-%m-%d') AS created,
            coalesce(incident_address, intersection_street_1 || ' & ' || intersection_street_2) AS addr
     FROM ${from} WHERE ${where} AND latitude IS NOT NULL ORDER BY created_date DESC LIMIT ${MAP_CAP}`);
-  ctx.map.getSource('req').setData({
-    type: 'FeatureCollection',
-    features: rows.map((r) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [r.x, r.y] }, properties: { t: r.t, d: r.d, s: r.s, created: r.created, addr: r.addr } })),
-  });
-  return { count: rows.length, first: rows.length ? [rows[0].x, rows[0].y] : null };
+  return showPoints(ctx, rows);
 }
 
 /** The line under the map: how many requests it shows out of how many match, and how to use it. */

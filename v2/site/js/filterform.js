@@ -422,6 +422,7 @@ export function createFilterForm({ defaults, lists, onApply, lastFailed = () => 
     const { kind, key, items } = PICKERS[id];
     const text = $(id).query ?? '';
     if (!text.trim()) return true;
+    if (!listsReady) { setStatus('The choices are still loading. Press Apply filters again in a moment.'); return false; }
     const match = findItem(items(), text);
     if (match === undefined) return noMatch(id, kind, text);
     if (!draft[key].includes(match)) { draft[key] = [...draft[key], match]; changed(); }
