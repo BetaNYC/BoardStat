@@ -153,9 +153,12 @@ export function shell({ tabs, hint, months, onDates, onTab, onAll, onFind, onNea
     url({ tab: t === 'map' ? null : t });
     onTab(t);
   }
+  let taps = 0; // how often someone picked a tab: what was asked before the last one must not change it
   $('#tabs').onclick = (e) => {
     const b = e.target.closest('button');
-    if (b) setTab(b.dataset.t);
+    if (!b) return;
+    taps++;
+    setTab(b.dataset.t);
   };
   $('#all').onclick = onAll;
 
@@ -377,6 +380,7 @@ export function shell({ tabs, hint, months, onDates, onTab, onAll, onFind, onNea
     closeCard,
     open,
     tab: () => tab,
+    taps: () => taps,
     greetOff: () => {
       greet = false;
       place();
