@@ -45,7 +45,7 @@ map.on('moveend', bar);
 columns3d.columns();
 ui.setTab('map');
 await setArea(K, I, false, true);
-if (K === 'draw' && r0) {
+if (K === 'draw' && r0 && view.kind === K && !view.pen) {
   drawing.startPen();
   view.pen = r0;
   await drawing.endPen();
@@ -58,10 +58,11 @@ if (view.drawn || (view.kind === K && view.id === I)) {
   columns3d.columns();
   if (q0.get('card')) {
     if (canDot() && !dots()) await busiest(); // a borough's addresses come after its totals
-    reopen(q0.get('card'));
+    if (!ui.taps() && view.kind === K && view.id === I) reopen(q0.get('card'));
   }
 }
-if (['changes', 'response', 'requests', 'report'].includes(t0)) {
+if (!ui.taps() && ['changes', 'response', 'requests', 'report'].includes(t0)) {
+  // unless someone has already picked another tab
   ui.setTab(t0);
   await refresh();
 }

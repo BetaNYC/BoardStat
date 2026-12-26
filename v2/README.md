@@ -333,6 +333,10 @@ python3 v2/release.py check          # is the live site exactly this checkout's 
 - **Saved versions** are in `~/Backups/BetaNYC/boardstat-site/` on that Mac, one folder for each `send` and `undo`. Undoing twice
   goes forward again. Versions 1.0 and 1.1 are saved as `site.tar.gz` files; `undo path/to/site.tar.gz` puts one back.
   The nightly data works with every version since 1.0, so an undo keeps today's data.
+- **Someone who is on the site during a `send` or `undo`** can get a page of one version and a script of the other. The server says a
+  page is good for 0 seconds and a script for 120 days, so the next load of the page is right, but the wrong script could stay. The
+  map and the address page then say "This page did not open", with a button that gets every script again.
+- **`version.txt`** says which version is live. Version 1.x had no such file, so `undo` writes one that says what was put back.
 - **Without the script:** the pages are plain files. The same three steps by hand are: copy the live folder without `data/`
   somewhere safe, `rsync` `v2/site/` without `data/` and `*.html`, then `rsync` the `*.html` files.
 

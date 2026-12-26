@@ -89,6 +89,8 @@ def test_undo_is_one_step_and_can_be_undone(live, new, capsys):
     assert live.run("undo") == 0
     now = tree(live.site)
     assert {k: now[k] for k in old} == old
+    assert now["version.txt"].startswith(b"BoardStat from before version 2.0\nput back from 20")  # not the version that was undone
+    assert "version.txt" not in tree(release.saved(live.saved)[0])  # what is saved stays as it was
     assert b"2026-12-26" in tree(live.site, data=True)["data/manifest.json"] and data
     assert live.run("undo") == 0  # and forward again
     assert {k: tree(live.site)[k] for k in new} == new
@@ -104,6 +106,7 @@ def test_undo_to_a_saved_site_file_or_a_commit(live, new):
     live.run("send")
     assert live.run("undo", str(live.tmp / "site.tar.gz")) == 0
     assert {k: tree(live.site)[k] for k in old} == old
+    assert tree(live.site)["version.txt"] == b"BoardStat from before version 2.0\nput back from site.tar.gz\n"
     assert live.run("undo", "HEAD") == 0
     assert {k: tree(live.site)[k] for k in new} == new
 

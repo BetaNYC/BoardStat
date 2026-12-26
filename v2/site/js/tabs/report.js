@@ -179,7 +179,7 @@ export function setMonth(ev) {
   url({ month: view.reportMonth === LAST ? null : ms[view.reportMonth] });
   refresh().then(() => {
     $('#' + el)?.focus({ preventScroll: true });
-    if (say) {
+    if (say && $('#rsay')) { // else another tab was picked
       $('#rsay').hidden = false;
       $('#rsay').textContent = say;
       $('#rm').classList.add('moved');

@@ -21,6 +21,7 @@ import { view } from '../state/state.js';
 
 /** The Requests tab, for one address. From a borough's map it goes to that address's community district first. */
 export async function onlyHere(key) {
+  const taps = ui.taps();
   let more = '';
   if (!view.rows) {
     // The dot's place is rounded, so next to a line it can be on the wrong side: try each district it touches until the count is the same.
@@ -41,6 +42,7 @@ export async function onlyHere(key) {
     if (best !== view.id && (!(await showArea('cd', best)) || !view.rows)) return;
     if (most < p.n && !exact()) more = `Another ${fmt(p.n - most)} at this address ${p.n - most === 1 ? 'is' : 'are'} across the district line.`;
   }
+  if (taps !== ui.taps()) return; // someone has picked another tab since
   view.only = key;
   view.onlyMore = more;
   ui.setTab('requests');
