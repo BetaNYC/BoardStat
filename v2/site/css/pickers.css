@@ -1,0 +1,29 @@
+/* The address page's own form parts (js/ui/pickers.js). Their colors and sizes are in ui-theme.css, which the
+   older pages use too; this file has only what UI SDK's stylesheet (web.css) adds to that on those pages. */
+#filters ui-combobox { position: relative; }
+#filters ui-combobox-label { font-size: 0.9375rem; line-height: 1.5rem; }
+#filters ui-combobox-input input { height: 36px; }
+#filters ui-combobox-chip-remove { display: contents; }
+#filters ui-combobox-chip-remove button { display: block; }
+#filters ui-combobox-content {
+  position: absolute; z-index: 5; top: 100%; left: 0; margin: 8px 0 4px; min-width: 10rem; overscroll-behavior: contain;
+  box-shadow: 0 1px 2px 0 #0000000f, 0 8px 24px -8px #00000029;
+}
+#filters ui-combobox-content[data-up] { top: auto; bottom: calc(100% - 1.5rem); } /* over the label, not over the box */
+#filters ui-combobox-item { user-select: none; }
+#filters ui-combobox-item-indicator { display: flex; margin-inline-start: auto; }
+#filters ui-combobox-item:not([data-selected]) ui-combobox-item-indicator { display: none; }
+#filters ui-checkbox:not([data-checked]) ui-checkbox-indicator { visibility: hidden; }
+#filters :is(ui-combobox-item-indicator, ui-checkbox-indicator)::before {
+  content: ""; flex-shrink: 0; width: 1rem; height: 1rem; background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='square'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+#filters ui-checkbox-indicator::before { width: 0.75rem; height: 0.75rem; }
+#filters ui-checkbox { cursor: pointer; margin-top: 4px; }
+#filters label.choice:has(ui-checkbox) { font-size: 1rem; line-height: 1.5; }
+#filters ui-button { display: contents; }
+#filters ui-button > button { display: block; min-height: 44px; }
+/* What UI SDK's stylesheet did outside the form: a gray underline, a little lower, and no gray flash on a tap. */
+a { text-decoration-color: var(--bnyc-border-gray); text-underline-offset: 0.1875rem; }
+a:hover { text-decoration-color: currentColor; }
+:where(a, button, input, select, label, summary) { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }

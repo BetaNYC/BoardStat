@@ -152,9 +152,12 @@ export function shell({ tabs, hint, months, onDates, onTab, onAll, onFind, onNea
     url({ tab: t === 'map' ? null : t });
     onTab(t);
   }
+  let taps = 0; // how often someone picked a tab: what was asked before the last one must not change it
   $('#tabs').onclick = (e) => {
     const b = e.target.closest('button');
-    if (b) setTab(b.dataset.t);
+    if (!b) return;
+    taps++;
+    setTab(b.dataset.t);
   };
   $('#all').onclick = onAll;
 
@@ -375,6 +378,7 @@ export function shell({ tabs, hint, months, onDates, onTab, onAll, onFind, onNea
     closeCard,
     open,
     tab: () => tab,
+    taps: () => taps,
     greetOff: () => {
       greet = false;
       place();
@@ -604,7 +608,7 @@ export async function makeMap(label, opts = {}) {
   map.addControl(new ml.AttributionControl({ compact: true }), 'bottom-left');
   map.getCanvas().setAttribute('aria-label', label);
   if (!failed) map.on('error', (e) => isBasemapError(e, base) && showBasemapError('map'));
-  await new Promise((r) => map.once('load', r));
+  await new Promise((r) => map.once('style.load', r)); // not 'load', which waits until every street is in
   if (failed) showBasemapError('map');
   map.labels = map.getStyle().layers.find((l) => l.type === 'symbol')?.id;
   $('#zin').onclick = () => map.zoomIn();

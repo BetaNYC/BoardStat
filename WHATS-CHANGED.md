@@ -7,6 +7,13 @@ This page lists the changes to BoardStat that a reader would notice: new pages, 
 
 BetaNYC uploads BoardStat 2.0 to www.beta.nyc/boardstat/ by hand, so a change reaches the site at the next upload. Entries since November 2026 are dated by the day the change was merged on GitHub. BetaNYC's [nyc-311-mcp](https://github.com/BetaNYC/nyc-311-mcp) server reads BoardStat's data files, so a change to BoardStat's data can change its answers too. To report a bug or ask for a new feature, email [boardstat@beta.nyc](mailto:boardstat@beta.nyc) or [open an issue on GitHub](https://github.com/BetaNYC/BoardStat/issues).
 
+## Unreleased: BoardStat opens much faster, most of all on a phone
+
+- **Tags:** Site
+- **What changed:** On a slow phone connection, an address page now shows its numbers in about 8 seconds instead of 82, and the map shows its total in about 5 seconds instead of 14. A second visit shows numbers in about a second, because your browser keeps the data files it read until they are made again the next night. An address page now reads the same shared 311 files as the map. It shows the numbers first, and the charts, the map and the lists for the filters follow.
+- **Who it affects:** Everyone. No filter, link or download changed. On an address page, "Days open" is counted to when the shared files were made, a few hours earlier than before. With Status set to "Not yet closed" and an early From date, "Compare with its districts" now counts the closed requests too, as its note says; before, it missed some.
+- **More detail:** [The plan](https://github.com/BetaNYC/BoardStat/issues/228)
+
 ## 2026-12-25: One blue bar on top of every page
 
 - **Tags:** Site

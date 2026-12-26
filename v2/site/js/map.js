@@ -9,7 +9,10 @@ import { MAPLIBRE_URL, PMTILES_URL, BASEMAPS_URL } from './lib.js';
 
 let mlPromise = null;
 export function loadMapLibre() {
-  if (!mlPromise) mlPromise = import(MAPLIBRE_URL);
+  if (!mlPromise) {
+    mlPromise = import(MAPLIBRE_URL);
+    mlPromise.catch(() => { mlPromise = null; }); // so "Try again" asks again
+  }
   return mlPromise;
 }
 
@@ -75,7 +78,7 @@ async function checkBasemapFiles(base) {
   const [r] = await Promise.all([
     mustFetch(base + 'nyc.pmtiles', [200, 206], { Range: 'bytes=0-7' }),
     mustFetch(base + 'sprites/' + FLAVOR + '.json'),
-    mustFetch(base + 'fonts/Noto%20Sans%20Regular/0-255.pbf'),
+    mustFetch(base + 'fonts/Noto%20Sans%20Regular/0-255.pbf', [200, 206], { Range: 'bytes=0-7' }), // is it there? The map reads all of it
   ]);
   const head = await firstBytes(r, 8);
   if (new TextDecoder().decode(head.slice(0, 7)) !== 'PMTiles' || head[7] !== 3) throw new Error('nyc.pmtiles: not PMTiles v3');
@@ -148,16 +151,16 @@ export function showBasemapError(container) {
 
 /** A map in `container`. `padding` is fitBounds padding (pixels or { top, right, bottom, left });
  *  `navPosition` where the zoom buttons go; `compass` adds MapLibre's compass, which also
- *  shows the tilt and resets north (visualizePitch, NavigationControlOptions). */
-export async function makeMap(container, { bounds = NYC_BOUNDS, padding = 20, navPosition = 'top-right', compass = false } = {}) {
+ *  shows the tilt and resets north (visualizePitch, NavigationControlOptions).
+ *  `at`: { center, zoom } to open at, instead of `bounds`, so no tile is read for a view nobody sees. */
+export async function makeMap(container, { bounds = NYC_BOUNDS, padding = 20, navPosition = 'top-right', compass = false, at = null } = {}) {
   const prep = prepareBasemap();
   const ml = await loadMapLibre();
   const { style, failed, base } = await basemapStyle(ml, prep);
   const map = new ml.Map({
     container,
     style,
-    bounds,
-    fitBoundsOptions: { padding },
+    ...(at ?? { bounds, fitBoundsOptions: { padding } }),
     // compact: false keeps the credits expanded at every width; OSMF asks that the
     // OpenStreetMap credit be visible without a click
     // (https://maplibre.org/maplibre-gl-js/docs/API/type-aliases/AttributionControlOptions/).

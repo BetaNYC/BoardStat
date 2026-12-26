@@ -102,13 +102,20 @@ def test_saved_links_and_the_district_page_open_this_map(page, base_url):
     assert "/map.html" in page.url
 
 
-def test_the_front_page_opens_the_map(page, base_url):
-    for tail, where in (("", "explore.html"), ("?geo=cd&id=480&agency=DOT#v=13.00/40.774/-73.873", "explore.html"), ("?utm_source=x", "explore.html"), ("#main", "explore.html")):
+def test_the_front_page_is_the_map(page, base_url):
+    """No hop to another page (2.0, #228). An old link to the front page, with a place or anything else, opens what it did,
+    and the map's own link stays on the front page's address."""
+    for tail in ("", "?geo=cd&id=480&agency=DOT#v=13.00/40.774/-73.873", "?utm_source=x", "#main", "index.html"):
         page.goto("about:blank")
         page.goto(base_url + tail)
-        page.wait_for_url(re.compile(where))
         page.wait_for_selector("body[data-ready]", state="attached", timeout=30_000)
+        assert urlsplit(page.url).path in ("/", "/index.html")
+        still(page)
+        front = [n(page), page.locator("#strip").inner_text()]
+        go(page, base_url, "explore.html" + tail.replace("index.html", ""))
+        assert [n(page), page.locator("#strip").inner_text()] == front
         if "480" in tail:
+            go(page, base_url, tail)
             assert {k: words(page)[k] for k in ("geo", "id", "agency")} == {"geo": "cd", "id": "480", "agency": "DOT"} and words(page)["v"].startswith("13")
     page.goto(base_url + "about.html")
     page.get_by_role("link", name="Pick from a list").first.click()

@@ -157,6 +157,8 @@ def test_address_page_runs_the_same_form(page, base_url):
     wait_for_data(page)
     assert "LA GUARDIA AIRPORT" in page.locator("h1").text_content()
     before = count(page)
+    # The numbers are on the page before the choices for the filters are in (2.0, #228).
+    page.wait_for_function("() => document.getElementById('f-type').items?.length > 0")
     page.locator("#f-type input").click()
     page.keyboard.type("lost")
     page.keyboard.press("ArrowDown")
@@ -166,7 +168,7 @@ def test_address_page_runs_the_same_form(page, base_url):
     page.wait_for_function("() => !document.getElementById('pending').textContent")
     wait_for_data(page)
     assert 0 < count(page) < before
-    # The address page never rewrites its link (district.js writeUrl: no address in history).
+    # The address page never rewrites its link (address/page.js never writes it: no address in history).
     assert page.url == base_url + ADDRESS_PATH
     assert page.evaluate("document.getElementById('f-type').value") == ["Lost Property"]
     assert page.errors == []

@@ -18,6 +18,7 @@
 - A test can refuse a URL on purpose (`network.refuse`), to check what the page does
   without it.
 """
+import datetime as dt
 import hashlib
 import json
 import os
@@ -37,10 +38,15 @@ VENDOR = HERE / ".vendor"
 VENDOR_HOSTS = {"cdn.jsdelivr.net", "extensions.duckdb.org"}  # extensions.duckdb.org: DuckDB-WASM loads its Parquet reader from there
 SHARED = FIXTURE / "shared"
 SHARED_URL = "https://data.beta.nyc/311/"
+# What time every page of every test thinks it is: an hour after the practice data was made. On the real clock the pages would say, rightly,
+# that the data is days old, and a test would pass or fail by the day it is run.
+NOW = dt.datetime.fromisoformat(json.loads((SHARED / "files.json").read_text())["generated_at"]) + dt.timedelta(hours=1)
 LOCAL_HOSTS = {"127.0.0.1", "localhost"}
 RECORD = os.environ.get("BOARDSTAT_RECORD_VENDOR") == "1"
 # Chromium's DNS: every name fails except localhost. Routing still answers CDN URLs from
 # the cache, because Playwright fulfills a routed request before any DNS lookup.
+# On a Mac, draw the maps with the graphics chip. Without it they are drawn by the processor, which every other test then waits for.
+GPU_ARGS = ["--use-angle=metal"] if sys.platform == "darwin" else []
 OFFLINE_ARGS = ["--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE localhost , EXCLUDE 127.0.0.1"]
 
 sys.path.insert(0, str(V2))
@@ -65,10 +71,12 @@ def vendor_file(url: str) -> Path:
     return VENDOR / parts.hostname / f"{key}-{name}"
 
 
-def fulfill_shared(route) -> None:
-    """A file of fixture-data/shared/, whole or the bytes asked for, as data.beta.nyc answers."""
-    body = (SHARED / urlsplit(route.request.url).path.removeprefix("/311/")).read_bytes()
-    headers = {"access-control-allow-origin": "*", "access-control-allow-headers": "range", "content-type": "application/octet-stream"}
+def fulfill_shared(route, body: bytes | None = None) -> None:
+    """A file of fixture-data/shared/, or `body`, whole or the bytes asked for, as data.beta.nyc answers."""
+    if body is None:
+        body = (SHARED / urlsplit(route.request.url).path.removeprefix("/311/")).read_bytes()
+    headers = {"access-control-allow-origin": "*", "access-control-allow-headers": "range", "content-type": "application/octet-stream",
+               "access-control-expose-headers": "Content-Range, ETag", "etag": f'"{hashlib.sha256(body).hexdigest()[:12]}"'}
     asked = serve.RANGE_RE.match(route.request.headers.get("range", ""))
     if not asked:
         return route.fulfill(status=200, body=body, headers=headers)
@@ -90,7 +98,14 @@ def base_url():
 @pytest.fixture(scope="session")
 def browser():
     with sync_playwright() as p:
-        b = p.chromium.launch(args=[] if RECORD else OFFLINE_ARGS)
+        b = p.chromium.launch(args=GPU_ARGS + ([] if RECORD else OFFLINE_ARGS))
+        plain = b.new_context
+
+        def new_context(**kw):
+            ctx = plain(**kw)
+            ctx.clock.set_fixed_time(NOW)  # timers still run
+            return ctx
+        b.new_context = new_context
         yield b
         b.close()
 
@@ -141,9 +156,15 @@ def network():
     return Network()
 
 
+# Every page a test opens is a first visit: the parts of the 311 files a page keeps in the browser (data311.js) are off,
+# so a test can count on the page asking for them. test_store.py turns them on.
+FIRST_VISIT = "Object.defineProperty(window, 'caches', { value: undefined })"
+
+
 @pytest.fixture()
 def context(browser, network):
     ctx = browser.new_context(viewport={"width": 1280, "height": 900})
+    ctx.add_init_script(FIRST_VISIT)
     ctx.route("**/*", network.handle)
     yield ctx
     ctx.close()
@@ -183,3 +204,57 @@ def district(page, base_url) -> Page:
     page.goto(base_url + DISTRICT_PATH)
     wait_for_data(page)
     return page
+
+
+def big(body: bytes, pad: int = 60_000) -> bytes:
+    """The same Parquet file with a gap before its index, so the page has to read its parts one by one, as it does a real one."""
+    at = len(body) - 8 - int.from_bytes(body[-8:-4], "little")
+    return body[:at] + b"\0" * pad + body[at:]
+
+
+@pytest.fixture()
+def server(page):
+    """What data.beta.nyc answers, in the test's hands: .files (path: bytes) goes over the fixture, .hold keeps every answer back (or, if it is
+    words, the answers for paths with those words) until .let_go()."""
+    class Server:
+        def __init__(self):
+            self.files, self.waiting, self.hold = {}, [], False
+
+        def path(self, route):
+            return urlsplit(route.request.url).path.removeprefix("/311/")
+
+        def answer(self, route):
+            fulfill_shared(route, self.files.get(self.path(route)))
+
+        def handle(self, route):
+            held = self.hold in self.path(route) if isinstance(self.hold, str) else self.hold
+            self.waiting.append(route) if held else self.answer(route)
+
+        def let_go(self, fail=False):
+            """Answer what waits, and what it asks for next."""
+            self.hold = fail
+            for _ in range(12):
+                now, self.waiting = self.waiting, []
+                for r in now:
+                    r.abort("connectionrefused") if fail else self.answer(r)
+                page.wait_for_timeout(100)
+            self.hold = False
+
+        def years(self, change):
+            """Change the list of files, in place."""
+            d = json.loads(self.files.get("files.json") or (SHARED / "files.json").read_bytes())
+            change(d)
+            self.files["files.json"] = json.dumps(d).encode()
+
+    s = Server()
+
+    def pad(d):
+        for y in d["years"]:
+            f = y["files"][0]
+            s.files[f["path"]] = big((SHARED / f["path"]).read_bytes())
+            f["bytes"] = len(s.files[f["path"]])
+    s.years(pad)
+    page.route("**/data.beta.nyc/311/**", s.handle)
+    page.allow_console.append("ERR_CONNECTION_REFUSED")
+    yield s
+    page.unroute_all(behavior="ignoreErrors")

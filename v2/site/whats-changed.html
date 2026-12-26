@@ -17,7 +17,11 @@
        CI runs the same command with --check. The page around it is hand-written, like the
        other pages here. -->
   <!-- importmap:start -->
-  <script type="importmap">{"imports":{"./js/about.js":"./js/about.js?v=00d406d86b","./js/addresssearch.js":"./js/addresssearch.js?v=5c7bcc66a0","./js/analytics.js":"./js/analytics.js?v=a4473b97ce","./js/betanyc-count.js":"./js/betanyc-count.js?v=0d0873f802","./js/columns.js":"./js/columns.js?v=d96df81881","./js/data311.js":"./js/data311.js?v=b3ef8ce07f","./js/district.js":"./js/district.js?v=8760545a50","./js/explore.js":"./js/explore.js?v=ae924d3a23","./js/filterform.js":"./js/filterform.js?v=7eef233ecf","./js/filtersql.js":"./js/filtersql.js?v=df64406479","./js/filterstate.js":"./js/filterstate.js?v=26c6e243c1","./js/fullmap.js":"./js/fullmap.js?v=f034544617","./js/index.js":"./js/index.js?v=3fd6abff7b","./js/lib.js":"./js/lib.js?v=28e14914ab","./js/loadplan.js":"./js/loadplan.js?v=5bdefd9c4f","./js/map.js":"./js/map.js?v=9ca5c18fe2","./js/mapshell.js":"./js/mapshell.js?v=cceca4e373","./js/monthchart.js":"./js/monthchart.js?v=8147a88bd3","./js/piles.js":"./js/piles.js?v=ea17ead25e","./js/place.js":"./js/place.js?v=b56294c924","./js/report.js":"./js/report.js?v=c03973e616","./js/requestmap.js":"./js/requestmap.js?v=0b6701b41c","./js/shapes.js":"./js/shapes.js?v=d89a8cff71","./js/tabs.js":"./js/tabs.js?v=fc0a627e2c","./js/towers.js":"./js/towers.js?v=2eb21d8890","./js/typechanges-data.js":"./js/typechanges-data.js?v=a0f361172d","./js/typechanges.js":"./js/typechanges.js?v=ada2434c50","./js/uisdk.js":"./js/uisdk.js?v=fb941cda7a","@ui-sdk/web/combobox":"https://cdn.jsdelivr.net/npm/@ui-sdk/web@0.1.0-beta.14/dist/entries/combobox.js","@ui-sdk/web/checkbox":"https://cdn.jsdelivr.net/npm/@ui-sdk/web@0.1.0-beta.14/dist/entries/checkbox.js","@ui-sdk/web/button":"https://cdn.jsdelivr.net/npm/@ui-sdk/web@0.1.0-beta.14/dist/entries/button.js","@ui-sdk/web/agent":"https://cdn.jsdelivr.net/npm/@ui-sdk/web@0.1.0-beta.14/dist/agent.js","@ui-sdk/core/agent":"https://cdn.jsdelivr.net/npm/@ui-sdk/core@0.1.0-beta.14/dist/page/agent/agent.js","@ui-sdk/core/button":"https://cdn.jsdelivr.net/npm/@ui-sdk/core@0.1.0-beta.14/dist/components/button/button.js","@ui-sdk/core/checkbox":"https://cdn.jsdelivr.net/npm/@ui-sdk/core@0.1.0-beta.14/dist/components/checkbox/checkbox.js","@ui-sdk/core/combobox":"https://cdn.jsdelivr.net/npm/@ui-sdk/core@0.1.0-beta.14/dist/components/combobox/combobox.js","@ui-sdk/core/renderer":"https://cdn.jsdelivr.net/npm/@ui-sdk/core@0.1.0-beta.14/dist/renderer.js","@ui-sdk/core/switch":"https://cdn.jsdelivr.net/npm/@ui-sdk/core@0.1.0-beta.14/dist/components/switch/switch.js"},"scopes":{"https://cdn.jsdelivr.net/npm/@ui-sdk/core@0.1.0-beta.14/":{"#dev":"https://cdn.jsdelivr.net/npm/@ui-sdk/core@0.1.0-beta.14/dist/foundation/kernel/dev-stub.js","#name-check":"https://cdn.jsdelivr.net/npm/@ui-sdk/core@0.1.0-beta.14/dist/foundation/text/name-check-stub.js"}}}</script>
+  <script type="importmap">{"imports":{"./js/filtersql.js":"./js/filtersql.js?v=df64406479","./js/filterstate.js":"./js/filterstate.js?v=26c6e243c1","./js/lib.js":"./js/lib.js?v=28e14914ab","./js/report.js":"./js/report.js?v=c03973e616","./js/tabs.js":"./js/tabs.js?v=fc0a627e2c"}}</script>
+  <link rel="modulepreload" href="js/report.js?v=c03973e616">
+  <link rel="modulepreload" href="js/lib.js?v=28e14914ab">
+  <link rel="modulepreload" href="js/filtersql.js?v=df64406479">
+  <link rel="modulepreload" href="js/filterstate.js?v=26c6e243c1">
   <!-- importmap:end -->
 </head>
 <body>
@@ -73,7 +77,16 @@
 <label class="wc-option"><input type="checkbox" name="wc-corrections" value="Correction"> Corrections only</label>
 </fieldset>
 </div>
-<p class="wc-status" role="status" aria-live="polite" aria-atomic="true">Showing all 40 changes.</p>
+<p class="wc-status" role="status" aria-live="polite" aria-atomic="true">Showing all 41 changes.</p>
+<article class="wc-entry" id="unreleased-boardstat-opens-much-faster-most-of-all-on-a-phone" data-tags="Site" aria-labelledby="unreleased-boardstat-opens-much-faster-most-of-all-on-a-phone-title">
+<h2 id="unreleased-boardstat-opens-much-faster-most-of-all-on-a-phone-title">BoardStat opens much faster, most of all on a phone</h2>
+<p class="wc-meta">Not released yet</p>
+<p class="wc-tags"><span class="wc-visually-hidden">Tags: </span><span class="wc-tag">Site</span></p>
+<p>On a slow phone connection, an address page now shows its numbers in about 8 seconds instead of 82, and the map shows its total in about 5 seconds instead of 14. A second visit shows numbers in about a second, because your browser keeps the data files it read until they are made again the next night. An address page now reads the same shared 311 files as the map. It shows the numbers first, and the charts, the map and the lists for the filters follow.</p>
+<p><strong>Who it affects:</strong> Everyone. No filter, link or download changed. On an address page, &quot;Days open&quot; is counted to when the shared files were made, a few hours earlier than before. With Status set to &quot;Not yet closed&quot; and an early From date, &quot;Compare with its districts&quot; now counts the closed requests too, as its note says; before, it missed some.</p>
+<p><strong>More detail:</strong> <a href="https://github.com/BetaNYC/BoardStat/issues/228">The plan</a></p>
+<p class="wc-permalink"><a href="#unreleased-boardstat-opens-much-faster-most-of-all-on-a-phone">Link to this change<span class="wc-visually-hidden">: BoardStat opens much faster, most of all on a phone</span></a></p>
+</article>
 <article class="wc-entry" id="2026-12-25-one-blue-bar-on-top-of-every-page" data-tags="Site" aria-labelledby="2026-12-25-one-blue-bar-on-top-of-every-page-title">
 <h2 id="2026-12-25-one-blue-bar-on-top-of-every-page-title">One blue bar on top of every page</h2>
 <p class="wc-meta"><time datetime="2026-12-25">December 25, 2026</time></p>

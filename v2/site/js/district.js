@@ -6,9 +6,9 @@ import {
 } from './lib.js';
 import { setupRequestMap, loadRequestPoints, mapNoteText, renderMapLegend } from './requestmap.js';
 import {
-  NOT_CLOSED, filtersFromParams, filtersToParams, fullMapLink, describeFilters, keepKnownStatus, isLot, addressParams,
+  NOT_CLOSED, filtersFromParams, filtersToParams, fullMapLink, describeFilters, keepKnownStatus,
 } from './filterstate.js';
-import { whereSql, NOT_CLOSED_SQL, DESC_SQL, LOT_SQL } from './filtersql.js';
+import { whereSql, NOT_CLOSED_SQL, DESC_SQL } from './filtersql.js';
 import { createFilterForm, tableLists, DATE_ORDER_MSG, matchMsg, formPartsReady, showPartsFailed } from './filterform.js';
 import { parsePlace, resolvePlace, sourceNames, sourceSql, boroughOfCd, boroughUrl, SLIM_COLUMNS, slimFileFor } from './place.js';
 import {
@@ -22,8 +22,6 @@ const BLUE = '#2359a8';
 const GRAY = '#949494';
 const DARK = '#414141';
 const STATUS_COLORS = [BLUE, '#B8D6FF', DARK, GRAY, '#EEF4FF', '#F1F1F1'];
-// Problems over time (address page): six colors that stay visible as bar fills; the last is "Other".
-const PROBLEM_COLORS = [BLUE, '#7fa8e0', DARK, '#c27c0e', '#3f8f5b', '#c8c8c8'];
 // Status shortcut NOT_CLOSED, NOT_CLOSED_SQL and DESC_SQL: filterstate.js and filtersql.js.
 // Time to close counts only requests marked Closed. days_to_close is already NULL
 // when there is no close date or the close date is impossible (see README decision 5);
@@ -34,9 +32,6 @@ const params = new URLSearchParams(window.location.search);
 // geo is cd, cc or boro (a whole borough, #144); for boro the id is the borough's slug.
 const { geo, id: geoId } = parsePlace(params);
 const IS_BORO = geo === 'boro';
-// address.html reuses this page for one address: the address filter is fixed,
-// and the district-wide panels (top addresses, compare) are left out.
-const ADDRESS_MODE = document.body.dataset.mode === 'address';
 
 let manifest, district, Plot;
 // The SQL that reads this page's rows: 'd.parquet', or read_parquet([...]) for a borough (place.js).
@@ -48,8 +43,6 @@ let page = 0;
 let total = 0;
 let mapCtx = null;
 let selectedType = null;
-let addrInfo = null; // address page: { zip, cd, cc, boro, lng, lat } of the address
-let addrLot = null; // address page: the address's tax lot (BBL), if 311 recorded one
 let asOfSql = null; // build time as an NYC-local TIMESTAMP literal; "days open" is measured to it
 let viewStart = null; // the From date a link without dates opens with (manifest.window.default_start)
 let loader = null; // loads the req table (loadplan.js); null when the file is loaded whole
@@ -80,8 +73,8 @@ let tableLoads = 0; // counts loads made before a draw, so the filter lists are 
 // runs on to the end of the file and fetches the first step's bytes again: two steps
 // cost the one-step bytes plus the first step's. Measured 2026-11-13 at 50 Mbit/s,
 // Brooklyn draws in 26 s instead of 37 s for 49 MB more; a community district (CD 306)
-// draws 0.4 s sooner for 4.7 MB more (+60%), so district, council district and
-// address pages keep the one-step load. TWO_STEP below switches it.
+// draws 0.4 s sooner for 4.7 MB more (+60%), so district and council
+// district pages keep the one-step load. TWO_STEP below switches it.
 //
 // Moving the From date earlier appends only the missing older Closed rows.
 const TWO_STEP = IS_BORO;
@@ -89,7 +82,7 @@ const TWO_STEP = IS_BORO;
 // from the file instead, so the long text fields never sit in memory.
 const LOAD_COLUMNS = ['unique_key', 'created_date', 'closed_date', 'agency', 'agency_name', 'complaint_type', 'descriptor', 'status',
   'incident_address', 'intersection_street_1', 'intersection_street_2', 'incident_zip', 'borough', 'latitude', 'longitude',
-  'cd', 'cc', 'days_to_close', 'address_norm', 'year_month', ...(ADDRESS_MODE ? ['bbl'] : [])];
+  'cd', 'cc', 'days_to_close', 'address_norm', 'year_month'];
 // Files built before range loading have no is_closed column or default_start; load those whole.
 const rangeLoading = () => Boolean(manifest.window.default_start);
 
@@ -342,31 +335,28 @@ const defaultDates = () => ({ start: viewStart, end: manifest.window.end });
 
 function readState() {
   const s = filtersFromParams(params, defaultDates());
-  // Only the address page loads the bbl column; elsewhere a bbl in a link is ignored, as on the map.
-  return ADDRESS_MODE ? s : { ...s, bbl: '' };
+  // Only the address page (js/address/) reads the bbl column; here a bbl in a link is ignored, as on the map.
+  return { ...s, bbl: '' };
 }
 
 function writeUrl() {
   // Street addresses never go back into the URL bar after the page loads, so no
   // later history entry (or analytics page view; see analytics.js) can carry one.
-  // The address page keeps the address it was opened with and does not rewrite its
-  // URL at all; the district page's address filter is not kept in the link
-  // (filtersToParams never writes it).
+  // The address filter is not kept in the link (filtersToParams never writes it).
   const p = filtersToParams(geo, geoId, state, defaultDates());
   updateReportLink(p);
-  if (ADDRESS_MODE) return;
   history.replaceState(null, '', `?${p.toString()}`);
   updateFullMapLink(p);
 }
 
 /**
  * "Report a data problem" hands this page's place, dates and filters to the Help page's
- * form (report.js reportLinkHref). On the address page too, but never the address:
+ * form (report.js reportLinkHref), but never the address:
  * filtersToParams does not write it, and reportLinkHref keeps only the report's parameters.
  */
 function updateReportLink(p) {
   const a = $('report-link');
-  if (a) a.href = reportLinkHref(ADDRESS_MODE ? 'address.html' : 'district.html', p);
+  if (a) a.href = reportLinkHref('district.html', p);
 }
 
 /** The "Open full-page map" link carries the same district, dates and filters (#143). */
@@ -399,7 +389,7 @@ let form = null;
 
 /** The filters a link with no filters opens with (the Reset button's target). */
 function defaultFilters() {
-  return { start: viewStart, end: manifest.window.end, agencies: [], types: [], descs: [], descEx: false, status: '', addr: ADDRESS_MODE ? state.addr : '', bbl: ADDRESS_MODE ? state.bbl : '' };
+  return { start: viewStart, end: manifest.window.end, agencies: [], types: [], descs: [], descEx: false, status: '', addr: '', bbl: '' };
 }
 
 /** Shortcut buttons in the panels (an agency, a description, an address) apply at once. */
@@ -421,7 +411,7 @@ async function fillFilterOptions() {
 
 /**
  * What the page needs once, right after its first load works: the filter lists, a
- * status the data does not have dropped from the link, and the address page's links.
+ * status the data does not have dropped from the link.
  * main() runs it; if the first load failed, the first refresh that loads runs it.
  */
 let firstLoadDone = false;
@@ -430,7 +420,6 @@ async function afterFirstLoad() {
   await fillFilterOptions();
   state = keepKnownStatus(state, form.statusChoices());
   form.set(state);
-  if (ADDRESS_MODE) await renderAddressLinks();
 }
 
 function setupFilters() {
@@ -856,111 +845,6 @@ async function renderAgency() {
   ], 'Requests by agency and status (top 8 agencies)');
 }
 
-/** Address page: what its panels count, the address or (a `bbl` link) the address and its lot. */
-const here = () => (state.bbl ? 'this address and its tax lot' : 'this address');
-const Here = () => (state.bbl ? 'This address and its tax lot' : 'This address');
-
-/** Address page: requests per month, split by the five most common problems. */
-async function renderTimeline() {
-  const OTHER = 'Other problems';
-  const rows = await query(`
-    WITH top AS (SELECT complaint_type AS t FROM req WHERE ${where()} GROUP BY 1 ORDER BY count(*) DESC, 1 LIMIT 5)
-    SELECT year_month AS ym, CASE WHEN complaint_type IN (SELECT t FROM top) THEN complaint_type ELSE ${lit(OTHER)} END AS t, count(*)::INTEGER AS n
-    FROM req WHERE ${where()} GROUP BY ALL ORDER BY 1, 2`);
-  if (!rows.length) { $('timeline').replaceChildren(el('p', { text: 'No requests match these filters.' })); return; }
-  const totals = new Map();
-  for (const r of rows) totals.set(r.t, (totals.get(r.t) || 0) + r.n);
-  const types = [...totals].sort((a, b) => (a[0] === OTHER ? 1 : b[0] === OTHER ? -1 : b[1] - a[1])).map(([t]) => t);
-  const data = rows.map((r) => ({ ...r, date: new Date(`${r.ym}-01T00:00:00Z`) }));
-  const d3sum = (ds) => { const m = new Map(); for (const d of ds) m.set(d.ym, (m.get(d.ym) || 0) + d.n); return m.values(); };
-  const chart = Plot.plot({
-    ariaLabel: `Requests at ${here()} per month, by problem`,
-    ariaDescription: `Stacked bars, one per month, split into ${types.join(', ')}.`,
-    width: chartWidth('timeline'),
-    height: 280,
-    marginLeft: 56,
-    x: { type: 'utc', label: null, tickFormat: '%b %Y', ticks: 6 },
-    y: { label: 'Requests', grid: true, ...countY(Math.max(...[...d3sum(data)])) },
-    color: { domain: types, range: types.map((t, i) => (t === OTHER ? PROBLEM_COLORS[5] : PROBLEM_COLORS[Math.min(i, 4)])), legend: true },
-    marks: [
-      Plot.rectY(data, { x: 'date', interval: 'month', y: 'n', fill: 't', stroke: DARK, strokeWidth: 0.5, inset: 0.5, tip: true,
-        title: (d) => `${monthLabel(d.ym)}: ${fmtInt(d.n)} ${d.t}` }),
-      Plot.ruleY([0]),
-    ],
-  });
-  chartWithTable($('timeline'), chart, rows, [
-    { key: 'ym', label: 'Month', fmt: (v) => monthLabel(v) },
-    { key: 't', label: 'Problem' },
-    { key: 'n', label: 'Requests', num: true, fmt: fmtInt },
-  ], `Requests at ${here()} per month, by problem`);
-}
-
-/**
- * Address page: this address's mix of problems next to its community district and
- * council district. Only the dates apply (like the district Compare panel), and the
- * districts use whole months from the aggregate file.
- */
-async function renderAddressCompare() {
-  const cd = addrInfo?.cd != null ? String(addrInfo.cd) : null;
-  const cc = addrInfo?.cc != null ? String(addrInfo.cc) : null;
-  const label = (g, id) => manifest.districts[g]?.find((x) => String(x.id) === id)?.label || `${g.toUpperCase()} ${id}`;
-  const cdLabel = cd ? label('cd', cd) : null;
-  const ccLabel = cc ? label('cc', cc) : null;
-  const keep = new URLSearchParams();
-  if (state.start !== viewStart) keep.set('start', state.start);
-  if (state.end !== manifest.window.end) keep.set('end', state.end);
-  const extra = keep.toString() ? `&${keep}` : '';
-  $('acmp-links').replaceChildren(
-    ...(cd ? [el('li', {}, el('a', { class: 'button', href: `district.html?geo=cd&id=${encodeURIComponent(cd)}${extra}` }, `Open ${cdLabel}`))] : []),
-    ...(cc ? [el('li', {}, el('a', { class: 'button secondary', href: `district.html?geo=cc&id=${encodeURIComponent(cc)}${extra}` }, `Open ${ccLabel}`))] : []),
-  );
-  const ymStart = state.start.slice(0, 7);
-  const ymEnd = state.end.slice(0, 7);
-  $('acmp-note').textContent = `Share of each problem among requests at ${here()}, next to the same share across ${[cdLabel, ccLabel].filter(Boolean).join(' and ') || 'its districts'}. ` +
-    `The address uses your From and To dates; the districts use whole months, ${monthLabel(ymStart)} to ${monthLabel(ymEnd)}. Problem, description, agency and status filters do not apply here.`;
-  const rows = await query(`
-    WITH a AS (
-      SELECT complaint_type AS t, count(*) AS n FROM req
-      WHERE ${where({ skipType: true, skipDesc: true, skipStatus: true, skipAgency: true })}
-      GROUP BY 1
-    ), ash AS (SELECT t, n / sum(n) OVER () AS a_share FROM a),
-    g AS (
-      SELECT geo_kind, complaint_type AS t, sum(n) AS n
-      FROM ${aggRows(ymStart, ymEnd, [['cd', cd || ''], ['cc', cc || '']])}
-      GROUP BY ALL
-    ), gs AS (SELECT geo_kind, t, n / sum(n) OVER (PARTITION BY geo_kind) AS g_share FROM g),
-    top AS (SELECT t, a_share FROM ash ORDER BY a_share DESC, t LIMIT 10)
-    SELECT top.t, top.a_share AS a,
-      max(g_share) FILTER (WHERE geo_kind = 'cd') AS d,
-      max(g_share) FILTER (WHERE geo_kind = 'cc') AS c
-    FROM top LEFT JOIN gs USING (t) GROUP BY top.t, top.a_share ORDER BY a DESC, top.t`);
-  if (!rows.length) { $('acmp').replaceChildren(el('p', { text: `No requests at ${here()} in these dates.` })); return; }
-  const names = [Here(), cdLabel || 'Community district', ccLabel || 'Council district'];
-  const long = rows.flatMap((r) => [
-    { t: r.t, where: names[0], share: r.a ?? 0 },
-    { t: r.t, where: names[1], share: r.d ?? 0 },
-    { t: r.t, where: names[2], share: r.c ?? 0 },
-  ]);
-  const chart = Plot.plot({
-    ariaLabel: `Share of top request types: ${here()}, its community district, its council district`,
-    ariaDescription: `Dot chart comparing each top request type's share of requests at ${here()}, in its community district, and in its council district.`,
-    width: chartWidth('acmp', 420),
-    marginLeft: 180,
-    height: 50 + 30 * rows.length,
-    x: { label: 'Share of requests', tickFormat: '.0%', grid: true },
-    y: { label: null, domain: rows.map((r) => r.t) },
-    color: { domain: names, range: [BLUE, DARK, GRAY], legend: true },
-    symbol: { domain: names, range: ['circle', 'square', 'triangle'] },
-    marks: [Plot.dot(long, { x: 'share', y: 't', fill: 'where', symbol: 'where', r: 5, tip: true })],
-  });
-  chartWithTable($('acmp'), chart, rows, [
-    { key: 't', label: 'Problem' },
-    { key: 'a', label: names[0], num: true, fmt: fmtPct },
-    { key: 'd', label: names[1], num: true, fmt: fmtPct },
-    { key: 'c', label: names[2], num: true, fmt: fmtPct },
-  ], `Share of requests by problem: ${here()} and its districts`);
-}
-
 async function renderAddresses() {
   if (!rowsOpen('addresses')) return;
   const rows = await query(`
@@ -1068,7 +952,7 @@ function csvCell(v) {
 }
 
 async function downloadCsv() {
-  window.boardstatTrack?.('csv_download', { geo, district_id: geoId, page_type: ADDRESS_MODE ? 'address' : 'district' });
+  window.boardstatTrack?.('csv_download', { geo, district_id: geoId, page_type: 'district' });
   setStatus($('status'), 'Preparing CSV…');
   const sel = CSV_COLUMNS.map((c) => (c.endsWith('_date') ? `strftime(${c}, '%Y-%m-%dT%H:%M:%S') AS ${c}` : c)).join(', ');
   // Straight from the file, so every column is there without keeping it in memory.
@@ -1104,20 +988,19 @@ async function renderMap() {
   if (!mapCtx) await setupMapOnce();
   if (!mapCtx) return;
   const shown = await loadRequestPoints(mapCtx, ROWS(), where());
-  if (ADDRESS_MODE && shown.first) mapCtx.map.jumpTo({ center: shown.first, zoom: 17 });
   $('map-note').textContent = mapNoteText(total, shown.count);
 }
 
 // ------------------------------------------------------------- about
 
 function renderAbout() {
-  const unloc = !ADDRESS_MODE ? district.unlocated : null;
+  const unloc = district.unlocated;
   const text = IS_BORO
     ? boroughCountsText(district, unloc)
     : 'Every request with a location was placed in this district by BoardStat, using where it happened and today\'s boundary lines.' +
       (unloc ? ` Not counted: ${fmtInt(unloc)} requests since ${longDate(manifest.window.start)} (all dates, not only the ones chosen above) that have no usable location but that the city's own records assign to this community district.` : '');
   $('about').replaceChildren(
-    el('p', {}, !ADDRESS_MODE ? '' : isLot(params.get('bbl')) ? 'This page shows every request at this address, plus every request on its tax lot (BBL) under any other address. ' : 'This page shows only requests whose address matches exactly, as the city spelled it. ', text),
+    el('p', {}, text),
     el('ul', { class: 'more-links' },
       el('li', {}, el('a', { class: 'button', href: 'about.html', text: 'About BoardStat: sources and history' })),
       el('li', {}, el('a', { class: 'button secondary', href: 'glossary.html', text: 'Glossary: terms and how numbers are counted' }))),
@@ -1131,7 +1014,7 @@ function renderAbout() {
  */
 function renderBoroughLink() {
   const box = $('place-links');
-  if (!box || ADDRESS_MODE) return;
+  if (!box) return;
   if (IS_BORO) {
     const link = (d) => el('a', { href: `district.html?geo=cd&id=${encodeURIComponent(d.id)}` }, d.jia ? `Joint Interest Area ${d.id}` : d.label.replace(`${district.borough} `, ''));
     const out = ['Districts in this borough: '];
@@ -1158,111 +1041,6 @@ function boroughCountsText(place, unloc) {
     (jias.length ? ` and ${jias.length === 1 ? 'its Joint Interest Area' : `its ${jias.length} Joint Interest Areas`} (parks and other areas outside every community district: ${jias.map((d) => d.id).join(', ')})` : '') +
     '. These are the same requests the district pages count, added together, and the same requests the Compare panel uses for the borough.' +
     (unloc ? ` Not counted: ${fmtInt(unloc)} requests since ${longDate(manifest.window.start)} (all dates, not only the ones chosen above) that have no usable location but that the city's own records assign to one of ${place.borough}'s community districts, and requests with no location and no district at all.` : ' Requests with no usable location are not counted.');
-}
-
-/** Address page: the ZIP code and the two districts the address is in, with links. */
-async function renderAddressLinks() {
-  const [a] = await query(`
-    SELECT mode(incident_zip) AS zip, mode(cd) AS cd, mode(cc) AS cc, mode(borough) AS boro,
-           median(longitude) AS lng, median(latitude) AS lat,
-           -- The lot with the most requests at this address; a tie goes to the lot used most recently.
-           (SELECT bbl FROM req WHERE address_norm = ${lit(state.addr)} AND ${LOT_SQL}
-            GROUP BY bbl ORDER BY count(*) DESC, max(created_date) DESC, bbl LIMIT 1) AS bbl
-    FROM req WHERE address_norm = ${lit(state.addr)}`);
-  addrInfo = a || null;
-  const link = (g, id) => {
-    const d = manifest.districts[g]?.find((x) => String(x.id) === String(id));
-    return el('a', { href: `district.html?geo=${g}&id=${encodeURIComponent(id)}` }, d ? d.label : `${g.toUpperCase()} ${id}`);
-  };
-  const parts = [];
-  if (a?.zip) parts.push(`ZIP ${a.zip}`);
-  if (a?.cd != null) parts.push(link('cd', a.cd));
-  if (a?.cc != null) parts.push(link('cc', a.cc));
-  const out = [];
-  parts.forEach((p, i) => { if (i) out.push(' · '); out.push(p); });
-  const boro = a?.boro && a.boro !== 'Unspecified' ? a.boro.charAt(0) + a.boro.slice(1).toLowerCase().replace(/ (\w)/g, (m, c) => ` ${c.toUpperCase()}`) : null;
-  // Cross-reference: BetaNYC's Boundaries Map (github.com/BetaNYC/nyc-boundaries) lists the
-  // political and administrative districts at a point. On load it reads lng/lat (not addr),
-  // so the link carries the middle of this address's 311 locations; addr is kept as a label.
-  const bq = new URLSearchParams({ addr: [state.addr, boro, a?.zip].filter(Boolean).join(', ') });
-  if (a?.lng != null && a?.lat != null) { bq.set('lng', a.lng.toFixed(6)); bq.set('lat', a.lat.toFixed(6)); }
-  // A button that opens the map, not a link: the Google tag's automatic "outbound click"
-  // event would otherwise send the link, with this address in it, to Google (analytics.js).
-  // noreferrer keeps this page's URL (also with the address) out of the request.
-  const bUrl = `https://boundaries.beta.nyc/?${bq}`;
-  const bLink = el('button', { type: 'button', class: 'link', onclick: () => window.open(bUrl, '_blank', 'noopener,noreferrer') },
-    'See the boundaries around this address on the BetaNYC Boundaries Map');
-  // The same-lot line is counted before anything is drawn, so both lines appear together.
-  addrLot = state.bbl || a?.bbl || null;
-  const lotLine = el('p', { class: 'no-print', id: 'same-lot', hidden: true });
-  if (addrLot) {
-    $('addr-links').after(lotLine);
-    // A failed count must not stop the page: refresh() draws the line again.
-    try { await renderSameLot(); } catch (err) { console.error(err); }
-  }
-  $('addr-links').replaceChildren(...(out.length ? ['In ', ...out, '. Select a district to see all of it.'] : []));
-  (addrLot ? lotLine : $('addr-links')).after(el('p', { class: 'no-print' }, bLink, el('span', { class: 'muted', text: ' (political and administrative districts, opens in a new tab)' })));
-  $('boundary-note').textContent = state.bbl
-    ? `Every request at this address, plus every request on its tax lot (${state.bbl}, BBL) under any other address. Requests that gave only a cross street are not included.`
-    : 'Every request whose address matches this one exactly, as the city spelled it. Requests that gave only a cross street are not included.';
-}
-
-/** A link to an address page with this page's district and applied filters. */
-const addressHref = (addr, bbl = '') => `address.html?${addressParams(geo, geoId, state, defaultDates(), addr, bbl)}`;
-
-/**
- * Address page: other addresses on the same tax lot (BBL). 311 records the address as typed,
- * so one building can be split across street numbers (a corner lot, a range of street numbers).
- * Counts follow the applied filters.
- */
-let sameLotKey = null; // the filters the same-lot line was last counted for, so it is counted once per change
-const SAME_LOT_MAX = 8; // a big complex can have dozens of addresses on one lot
-
-async function renderSameLot() {
-  const box = $('same-lot');
-  if (!box || !addrLot) return;
-  // Every request at this address or on its lot, by address. The page's own address keeps
-  // all its requests, so its count is the same as the page's.
-  const where = whereSql({ ...state, bbl: addrLot });
-  if (where === sameLotKey) return;
-  const rows = await query(`
-    SELECT address_norm AS a, count(*)::INTEGER AS n FROM ${ROWS()}
-    WHERE ${where} AND address_norm IS NOT NULL
-    GROUP BY 1 ORDER BY 2 DESC, 1`);
-  // Other lots 311 recorded for this same address, e.g. a building's lot before and after it
-  // became a condominium. The line names them, so a lot view never hides them silently.
-  const otherLots = await query(`
-    SELECT bbl AS b, count(*)::INTEGER AS n FROM ${ROWS()}
-    WHERE ${whereSql({ ...state, bbl: '' })} AND ${LOT_SQL} AND bbl <> ${lit(addrLot)}
-    GROUP BY 1 ORDER BY 2 DESC, 1`);
-  sameLotKey = where;
-  const lotsNote = otherLots.length ? [' ', ...otherLots.flatMap((r, k) => [k ? ' · ' : `${state.addr} also has `,
-    `${fmtInt(r.n)} ${r.n === 1 ? 'request' : 'requests'} on tax lot `, el('a', { href: addressHref(state.addr, r.b) }, r.b)]), '.'] : [];
-  const others = rows.filter((r) => r.a !== state.addr);
-  const lot = el('a', { href: 'glossary.html#bbl' }, 'tax lot');
-  if (!others.length) {
-    // The lot view always offers the way back; an address page with nothing to add shows nothing.
-    box.hidden = !state.bbl && !lotsNote.length;
-    box.replaceChildren(...(state.bbl ? ['No other address on this ', lot, ' has requests for these filters. ',
-      el('a', { href: addressHref(state.addr) }, `See only ${state.addr}`), '.'] : []), ...lotsNote);
-    return;
-  }
-  const shown = others.slice(0, SAME_LOT_MAX);
-  const total = rows.reduce((t, r) => t + r.n, 0);
-  // Same shape as the ZIP/district line above: links joined by " · ". Each count is only that
-  // address's requests on this lot, so it can be lower than the total on the page it links to.
-  const out = ['Requests on this ', lot, ' at other addresses: '];
-  shown.forEach((r, k) => {
-    if (k) out.push(' · ');
-    out.push(`${fmtInt(r.n)} at `, el('a', { href: addressHref(r.a) }, r.a));
-  });
-  const more = others.length - shown.length;
-  if (more > 0) out.push(` · and ${fmtInt(more)} more ${more === 1 ? 'address' : 'addresses'}`);
-  out.push('. ', state.bbl
-    ? el('a', { href: addressHref(state.addr) }, `See only ${state.addr}`)
-    : el('a', { href: addressHref(state.addr, addrLot) }, `See all ${fmtInt(total)} ${total === 1 ? 'request' : 'requests'} at ${rows.length === 1 ? '1 address' : `these ${fmtInt(rows.length)} addresses`}`), '.', ...lotsNote);
-  box.hidden = false;
-  box.replaceChildren(...out);
 }
 
 // ------------------------------------------------------------- refresh / boot
@@ -1302,7 +1080,7 @@ function watchChartWidth() {
       if (loader?.loadPending() || rowsLoader?.loadPending()) return; // the refresh after that load draws at the new width
       lastChartWidth = chartWidthKey();
       try {
-        await Promise.all([renderMonthly(), renderAgency(), ...(ADDRESS_MODE ? [renderTimeline(), renderAddressCompare()] : [renderCompare()])]);
+        await Promise.all([renderMonthly(), renderAgency(), renderCompare()]);
       } catch (err) { console.error(err); }
     }, 250);
   });
@@ -1344,7 +1122,7 @@ async function refresh() {
     await renderKpis();
     if (seq !== refreshSeq) return;
     await Promise.all([renderTop(), renderDescriptors(), renderMonthly(), renderAgencyResponse(), renderAgency(), renderBacklog(), renderDetail(), renderMap(),
-      ...(ADDRESS_MODE ? [renderTimeline(), renderAddressCompare(), renderSameLot().catch((err) => console.error(err))] : [renderAddresses(), renderCompare()])]);
+      renderAddresses(), renderCompare()]);
     // A link can carry dates in the wrong order: say so instead of just "0 requests match."
     // A section whose rows failed says so inside itself (syncRowPanels); the count stays here.
     if (seq === refreshSeq) setStatus($('status'), state.start > state.end ? DATE_ORDER_MSG : matchMsg(total));
@@ -1392,25 +1170,19 @@ async function main() {
     return;
   }
   district = resolvePlace(manifest, geo, geoId);
-  if (!district || (ADDRESS_MODE && IS_BORO)) {
+  if (!district) {
     $('title').textContent = IS_BORO ? 'Borough not found' : 'District not found';
     $('as-of').replaceChildren(`No data for this ${IS_BORO ? 'borough' : 'district'}. `, el('a', { href: 'choose.html', text: 'Choose another place.' }));
     hideFilters();
     return;
   }
-  if (ADDRESS_MODE && !params.get('addr')) {
-    $('title').textContent = 'No address chosen';
-    $('as-of').replaceChildren(el('a', { href: './#addr', text: 'Search for an address.' }));
-    hideFilters();
-    return;
-  }
-  const label = !ADDRESS_MODE ? district.label : isLot(params.get('bbl')) ? `${params.get('addr')} and its tax lot` : params.get('addr');
+  const { label } = district;
   document.title = `${label} · BoardStat`;
   $('title').textContent = label;
   renderDataStatus(manifest, $('as-of'), $('stale'));
   renderChanges($('changes'), {
     geo: IS_BORO ? 'cd' : geo, ids: district.parts.map((d) => d.id),
-    label: ADDRESS_MODE ? `in ${district.label}` : IS_BORO ? 'in this borough' : 'in this district',
+    label: IS_BORO ? 'in this borough' : 'in this district',
   });
   asOfSql = `CAST(${lit(nycLocal(manifest.generated_at))} AS TIMESTAMP)`;
   const b = geo === 'cc' ? manifest.sources.council_districts : manifest.sources.community_districts;
@@ -1459,7 +1231,7 @@ async function main() {
     return;
   }
   viewStart = manifest.window.default_start || manifest.window.start;
-  window.boardstatTrack?.(ADDRESS_MODE ? 'address_viewed' : 'district_selected', { geo, district_id: geoId, page_type: ADDRESS_MODE ? 'address' : 'district' });
+  window.boardstatTrack?.('district_selected', { geo, district_id: geoId, page_type: 'district' });
   state = readState();
   // The Problem and Description boxes, Exclude, Apply and Reset are UI SDK parts (#187).
   // The form sets their properties, so it waits until they are defined.
@@ -1471,7 +1243,6 @@ async function main() {
     lastFailed: () => lastRefreshFailed,
     matchText: () => matchMsg(total),
     setStatus: (msg) => setStatus($('status'), msg),
-    lockAddress: ADDRESS_MODE,
     onListOrder: writeUrl,
   });
   form.set(state);
@@ -1480,7 +1251,7 @@ async function main() {
   form.setupPanel({ scrollTo: $('filters-bar') });
   const firstParams = filtersToParams(geo, geoId, state, defaultDates());
   updateReportLink(firstParams);
-  if (!ADDRESS_MODE) updateFullMapLink(firstParams);
+  updateFullMapLink(firstParams);
   // A failed first load must never leave the page waiting: say so, and let Apply retry.
   let loaded = true;
   let loadError = null;

@@ -1,6 +1,6 @@
 // Landing page: Step 1 picks what to look at (community district, council district, a whole
 // borough, or an address); Step 2 shows the matching chooser. An address opens address.html directly.
-import { loadManifest, renderDataStatus, renderChanges, dataUrl, registerData, query, lit, el, setStatus, fmtInt, districtLabel } from './lib.js';
+import { loadManifest, renderDataStatus, renderChanges, dataUrl, el, setStatus, fmtInt } from './lib.js';
 import { makeMap, addBoundaries } from './map.js';
 import { BOROUGHS, boroughParts, boroughOfCd, boroughUrl } from './place.js';
 
@@ -114,7 +114,8 @@ function wireMap() {
 
 // ------------------------------------------------------------- address lookup
 
-let addrReady = null;
+let findAddress = null; // addresslist.js, loaded with the first search
+let addrTurn = 0; // answers can come back out of order; only the newest search counts
 let addrTimer = null;
 // Common street-type abbreviations, expanded only as the last word ("ST MARKS PLACE" keeps ST).
 const SUFFIXES = {
@@ -146,18 +147,17 @@ function normalizeAddress(s) {
 }
 
 async function searchAddress() {
+  const turn = ++addrTurn;
   const { street: q, zip } = normalizeAddress(addrInput.value);
   addrResults.replaceChildren();
   lastResults = [];
   if (q.length < 4) { setStatus(addrStatus, q ? 'Type at least 4 characters.' : ''); return; }
   setStatus(addrStatus, 'Searching addresses in 311 data…');
-  addrReady ||= registerData('addresses.parquet', 'data/addresses.parquet');
-  await addrReady;
-  // The file is sorted by address, so a prefix range lets DuckDB skip row groups.
-  const rows = lastResults = await query(`
-    SELECT address, zip, cd, cc, borough, n FROM 'addresses.parquet'
-    WHERE address >= ${lit(q)} AND address < ${lit(q + '￿')}${zip ? ` AND zip = ${lit(zip)}` : ''}
-    ORDER BY n DESC LIMIT 15`);
+  const { addressList } = await import('./addresslist.js');
+  findAddress ??= addressList(new URL(dataUrl('data/addresses.parquet'), location.href).href, manifest.files['addresses.parquet']);
+  const rows = await findAddress(q, zip);
+  if (turn !== addrTurn) return;
+  lastResults = rows;
   if (!rows.length) {
     setStatus(addrStatus, `No 311 request in this data uses an address starting with “${q}”. Try the city's spelling (for example 5 AVENUE, WEST 4 STREET) or pick from the list.`);
     return;

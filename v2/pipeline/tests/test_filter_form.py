@@ -11,6 +11,7 @@ import pytest
 SITE = Path(__file__).resolve().parents[2] / "site"
 PAGES = ["district.html", "address.html"]
 FORM_PAGES = [*PAGES, "map.html"]
+OLD_PAGES = ["district.html", "map.html"]  # the older pages (#223) get the form's parts from UI SDK; address.html has its own (2.0, #228)
 JS = SITE / "js"
 
 
@@ -25,7 +26,7 @@ def test_every_page_with_filters_has_the_same_form():
     assert form_html("district.html") == form_html("address.html") == form_html("map.html")
 
 
-@pytest.mark.parametrize("page", ["district.js", "fullmap.js"])
+@pytest.mark.parametrize("page", ["district.js", "fullmap.js", "address/page.js"])
 def test_pages_run_the_form_through_the_shared_module(page):
     """#149: one copy of the form's behavior. A page builds it with createFilterForm and
     never wires the form's controls itself."""
@@ -197,9 +198,14 @@ def test_pages_with_nothing_to_show_have_no_filter_panel():
     hide = re.search(r"function hideFilters\(\) \{.*?\n\}", district, re.DOTALL).group(0)
     assert "$('filters-bar').hidden = true;" in hide and "$('filters').hidden = true;" in hide
     main = district[district.index("async function main()"):]
-    for marker in ("'Data not available'", "'Borough not found' : 'District not found'", "'No address chosen'"):
+    for marker in ("'Data not available'", "'Borough not found' : 'District not found'"):
         block = main[main.index(marker):]
         assert block.index("hideFilters();") < block.index("return;"), marker
+    address = (JS / "address" / "page.js").read_text()
+    stop = re.search(r"function stop\(.*?\n\}", address, re.DOTALL).group(0)
+    assert "$('filters-bar').hidden = true;" in stop and "$('filters').hidden = true;" in stop
+    for marker in ("'Data not available'", "'Borough not found' : 'District not found'", "'No address chosen'"):
+        assert re.search(rf"return stop\([^\n]*{re.escape(marker)}", address), marker
 
 
 # ---------------------------------------------------------------- UI SDK parts (#187)
@@ -250,13 +256,30 @@ def test_ui_sdk_is_pinned_to_one_exact_version():
     (version,) = versions
     assert re.fullmatch(r"\d+\.\d+\.\d+(-[a-z]+\.\d+)?", version), version
     assert all(u.startswith("https://cdn.jsdelivr.net/npm/@ui-sdk/") for u in urls)
-    for page in FORM_PAGES:
+    for page in OLD_PAGES:
         html = (SITE / page).read_text()
         css = re.findall(r'href="(https://cdn.jsdelivr.net/npm/@ui-sdk/[^"]+)"', html)
         assert css == [f"https://cdn.jsdelivr.net/npm/@ui-sdk/core@{version}/dist/web.css"], page
 
 
-@pytest.mark.parametrize("page", FORM_PAGES)
+def test_the_address_page_has_its_own_parts():
+    """2.0 (#228): the same form, with BoardStat's own small parts under the same names (js/ui/pickers.js): nothing from
+    UI SDK, no DuckDB, and one import map."""
+    html = (SITE / "address.html").read_text()
+    assert "ui-sdk" not in html and "uisdk" not in html and "duckdb" not in html.lower()
+    assert '"./js/ui/pickers.js"' in html and '"./js/district.js"' not in html
+    assert html.count('<script type="importmap">') == 1
+    order = [html.index(f'href="css/{name}.css') for name in ("style", "ui-theme", "pickers")]
+    assert order == sorted(order)
+    parts = (JS / "ui" / "pickers.js").read_text()
+    for name in ("ui-combobox", "ui-checkbox", "ui-button"):
+        assert f"'{name}'" in parts and f"<{name}" in form_html("address.html")
+    # The page's data never goes through SQL: rows.js and count.js run no query.
+    for name in ("page", "rows", "count", "panels", "charts"):
+        assert "query(" not in (JS / "address" / f"{name}.js").read_text(), name
+
+
+@pytest.mark.parametrize("page", OLD_PAGES)
 def test_form_pages_load_ui_sdk_through_the_import_map(page):
     """stamp_assets.py merges js/vendor-importmap.json into the page's one import map;
     js/uisdk.js registers the parts; ui-theme.css comes after style.css, so its mapping wins."""
