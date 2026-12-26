@@ -128,7 +128,7 @@ export function shares(rows, s, cd, cc) {
     .sort((x, y) => y.a - x.a || byName(x.t, y.t)).slice(0, 10);
 }
 
-/** Where the address is, from its own requests: each one is what most of them say. */
+/** Where the address is, from its own requests: each one is what most of them say. The spot is the middle of the requests whose spot is read. */
 export function whereIs(rows, cell) {
   const all = (c) => rows.map((r) => cell(r, c)), at = (c) => median(all(c).filter((v) => v !== null));
   // The lot with the most requests. A tie goes to the lot used most recently, then to the lower number.

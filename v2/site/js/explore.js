@@ -82,6 +82,7 @@ let kind = 'city',
   a = I0, // the first and last month picked, as places in ms
   b = LAST,
   busy = 0,
+  shown = 0, // the turn (busy) that is on the page. Behind busy: something is loading, or did not load
   more = 60,
   listed = '', // what the long list was made for
   only = null, // the Requests tab shows one address: its name in piles
@@ -149,15 +150,19 @@ fromLink(q0);
 
 const cdP = lines('cd').catch(noData);
 const areaLineP = K !== 'city' && K !== 'draw' && K !== 'cd' ? lines(K).catch(() => null) : cdP;
-const initKinds = [...new Set([K === 'city' || K === 'draw' ? 'cd' : K, 'city', 'boro'])];
+/** The counts a view needs (loadCounts in data311.js): of the area that is picked alone, or of every area of its kind, to shade. */
+const keysFor = (k, i) => [...new Set([i !== null ? `${k}:${i}` : k === 'city' || k === 'draw' ? 'cd' : k, 'city', 'boro'])];
+const initKeys = keysFor(K, I);
 const initFull = K !== 'city' && K !== 'draw' && K !== 'boro' && I !== null && cdsOf(K, I).length > 0;
 const initWide = SPLIT && !initFull && (I === null || K === 'boro');
 const initFiner = descs.length > 0 || !!status || someAgencies();
 const initCanCompare = !(initFull && exact()) && !(status && (initFull || initWide)) && a >= 12 && b <= LAST && yearAgo(a) && yearAgo(b);
 const initLo = initCanCompare ? a - 12 : a;
 const initYs = YEARS.map((z) => z.year).filter((z) => z >= yr(initLo) && z <= yr(b));
-// The totals go first, so they are on the screen first. The addresses start as soon as those are in.
-const totalsIn = DB.loadCounts(initYs, initKinds).catch(() => {});
+// The total goes first: the counts of the one area someone asked for, or of the city. It is on the screen before the map
+// is (firstTotal). The addresses, and the counts of every other area, start as soon as it is in.
+const totalsIn = DB.loadCounts(initYs, [I === null ? 'city' : initKeys[0], ...(probs.length ? ['city'] : [])]).catch(() => {});
+totalsIn.then(() => DB.loadCounts(initYs, initKeys)).catch(() => {});
 if (probs.length) loadTypeChanges().catch(() => {});
 if (initWide && initFiner) DB.loadSplit(initYs, ms).catch(() => {});
 let bootReq = null,
@@ -223,88 +228,6 @@ const initGeo =
     : K !== 'city' && K !== 'draw' && I !== null && GEO[K]
       ? (GEO[K].features.find((f) => f.properties.id === I)?.geometry ?? allCity)
       : allCity;
-const initView = linkView(q0, up0);
-const map = await makeMap(
-  'Map of 311 requests. Press Enter for the address, or the area, nearest the middle. The boundary list and the other tabs hold the same numbers as text.',
-  { bounds: bbox(initGeo), padding: pad(), ...(K === 'draw' && r0 ? { maxZoom: 17 } : {}), ...initView },
-);
-if (initView.center) {
-  const cam = map.cameraForBounds(bbox(initGeo), {
-    padding: pad(),
-    pitch: initView.pitch,
-    bearing: initView.bearing,
-    ...(K === 'draw' && r0 ? { maxZoom: 17 } : {}),
-  });
-  if (cam) map.home = { center: ml.LngLat.convert(cam.center), zoom: cam.zoom };
-} else map.home = { center: map.getCenter(), zoom: map.getZoom() };
-map.addSource('cd', { type: 'geojson', data: GEO.cd });
-map.addLayer({ id: 'cd', type: 'fill', source: 'cd', paint: { 'fill-color': '#ccc', 'fill-opacity': 0 } }, map.labels);
-map.addLayer({ id: 'cd-line', type: 'line', source: 'cd', paint: { 'line-color': '#000', 'line-width': 1.2 } }); // black: white got lost in the white roads
-map.addLayer({
-  id: 'cd-on',
-  type: 'line',
-  source: 'cd',
-  filter: ['==', ['get', 'id'], ''],
-  paint: { 'line-color': '#c2410c', 'line-width': 4 },
-});
-map.addSource('shape', { type: 'geojson', data: fc([]) }); // the drawn shape
-map.addLayer({
-  id: 'shape',
-  type: 'fill',
-  source: 'shape',
-  filter: ['==', ['geometry-type'], 'Polygon'],
-  paint: { 'fill-color': '#2359a8', 'fill-opacity': 0.08 },
-});
-map.addLayer({ id: 'shape-line', type: 'line', source: 'shape', paint: { 'line-color': '#2359a8', 'line-width': 4 } });
-map.addSource('q', { type: 'geojson', data: fc([]) });
-// Far out, the biggest circles go on top. Close in, the small ones do, so they can still be tapped.
-map.addLayer({
-  id: 'q',
-  type: 'circle',
-  source: 'q',
-  layout: { 'circle-sort-key': ['step', ['zoom'], ['get', 'n'], 14.5, ['*', -1, ['get', 'n']]] },
-  paint: {
-    'circle-radius': ['*', DOT, ['get', 'r']],
-    'circle-color': groupColorExpr('dom', GCOL),
-    'circle-opacity': 0.82,
-    'circle-stroke-color': '#fff',
-    'circle-stroke-width': 0.6,
-  },
-});
-map.addLayer({
-  id: 'q-n',
-  type: 'symbol',
-  source: 'q',
-  minzoom: 13,
-  filter: ['>=', ['get', 'n'], 100],
-  layout: { 'text-field': ['to-string', ['get', 'n']], 'text-font': FONT, 'text-size': 11 },
-  paint: { 'text-color': '#1f2937', 'text-halo-color': '#fff', 'text-halo-width': 1.5 },
-});
-// 3D columns: one size on the screen, whatever the zoom
-const TW = towers(map, {
-  colors: GCOL,
-  name: (i) => `${fmt(piles[i].n)} requests at ${piles[i].at[0]}`,
-  open: (i) => M() && openPile(i),
-  pressed: () => {
-    columns();
-    bar();
-  },
-});
-map.addLayer(TW.layer);
-map.addLayer({
-  id: 'pts',
-  type: 'circle',
-  source: 'shape',
-  filter: ['==', ['geometry-type'], 'Point'],
-  paint: {
-    'circle-radius': ['case', ['get', 'first'], 9, 6],
-    'circle-color': ['case', ['get', 'first'], '#fff', '#2359a8'],
-    'circle-stroke-color': '#2359a8',
-    'circle-stroke-width': 3,
-  },
-});
-ring(map, null);
-
 // ---- counting. Every number comes from these few lines.
 /** Is this agency ticked? */
 const counted = (code) => {
@@ -434,6 +357,122 @@ const nameBox = (l) =>
     ? `<div class="flag"><b>The City’s name changed.</b> The count can start or drop there, because people may report the same thing under another name.<ul>${l.map((c) => `<li>${esc(typeChanges.changeText(c))}</li>`).join('')}</ul><span class="small"><a href="${typeChanges.NAME_CHANGES_HELP}">BoardStat’s own list</a>, made with AI help. Staff have not checked every one. Old and new names are not joined.</span></div>`
     : '';
 
+// ---- the total, on the screen before the map is ready
+/** The ticked agencies as a link has them: codes joined with |, "Other" for all the rest. Null: every agency. */
+const agencyWord = () => {
+  if (!someAgencies()) return null;
+  const rest = off.has(OTHER) ? [] : others ? [...others] : ['Other'];
+  return [...GROUP_AGENCIES.filter((_, i) => !off.has(i)), ...rest].join('|') || 'none';
+};
+/** The filters that are on, in words. */
+const filterWords = (skip = []) =>
+  [
+    ...(skip.includes('problem') ? [] : probs),
+    ...(X()
+      ? [
+          descs.length && `${descEx ? 'without' : 'only'} ${descs.join(', ')}`,
+          !skip.includes('status') && status && (status === NOT_CLOSED ? 'not yet closed' : `status ${status}`),
+          someAgencies() && (none() ? 'no agency' : others ? `agencies: ${agencyWord().replaceAll('|', ', ')}` : `${GCOL.length - off.size} of ${GCOL.length} agency groups`),
+        ]
+      : []),
+  ].filter(Boolean);
+/** What a link asked for that totals cannot show. */
+const unused = () => !D && (wide() ? exact() && 'Totals here are for full months.' : (finer() || exact()) && 'Totals here are for full months and every description, status and agency.');
+/** Only the monthly counts are needed for the total: no filter is on that they do not have. */
+const plainCounts = () => !shape() && !finer() && !exact();
+/** The total and its change (c: from change(), or null). k and i: the kind of area and which one. late: the year before is still loading. */
+const totalHtml = (n, c, k = kind, i = id, late = false) =>
+  `<b>${fmt(n)}</b> requests${c ? ` <strong>${c.broken ? '' : c.t.replace(/^[▲▼]/, '<span aria-hidden="true">$&</span>')}</strong>` : ''} <span class="small">${when()}. ${S ? 'Inside your shape. ' : i !== null ? `${esc(label(k, i))}. ` : k !== 'city' ? 'All of New York City. ' : ''}${c && !c.broken ? '<span class="more">Change is from a year before. </span>' : ''}${late ? 'Loading the year before… <span class="loading"></span> ' : ''}${c?.broken ? `Not compared: ${c.t}. ` : ''}${b > LAST ? `${mon(ms.at(-1))} is not finished. ` : ''}${unused() ? `${unused()} ` : ''}${i === null && !S ? '<span class="more">Requests with no usable location are not counted.</span>' : ''}</span>${filterWords().length ? `<span class="small"><strong>${esc(filterWords().join('; '))}</strong></span>` : ''}`;
+totalsIn.then(() => {
+  const v = DB.monthsBy(I === null ? 'city' : K, probs, ms)[I ?? 'nyc'];
+  if (shown || !v || K === 'draw' || !plainCounts()) return; // refresh() is already there, or has to say it
+  NAMES = DB.problemMonths();
+  const n = cut(v);
+  $('#total').innerHTML = totalHtml(n, initCanCompare ? change(n, cut(v, a - 12, b - 12), probs) : null, K, I);
+});
+
+const initView = linkView(q0, up0);
+const map = await makeMap(
+  'Map of 311 requests. Press Enter for the address, or the area, nearest the middle. The boundary list and the other tabs hold the same numbers as text.',
+  { bounds: bbox(initGeo), padding: pad(), ...(K === 'draw' && r0 ? { maxZoom: 17 } : {}), ...initView },
+);
+if (initView.center) {
+  const cam = map.cameraForBounds(bbox(initGeo), {
+    padding: pad(),
+    pitch: initView.pitch,
+    bearing: initView.bearing,
+    ...(K === 'draw' && r0 ? { maxZoom: 17 } : {}),
+  });
+  if (cam) map.home = { center: ml.LngLat.convert(cam.center), zoom: cam.zoom };
+} else map.home = { center: map.getCenter(), zoom: map.getZoom() };
+map.addSource('cd', { type: 'geojson', data: GEO.cd });
+map.addLayer({ id: 'cd', type: 'fill', source: 'cd', paint: { 'fill-color': '#ccc', 'fill-opacity': 0 } }, map.labels);
+map.addLayer({ id: 'cd-line', type: 'line', source: 'cd', paint: { 'line-color': '#000', 'line-width': 1.2 } }); // black: white got lost in the white roads
+map.addLayer({
+  id: 'cd-on',
+  type: 'line',
+  source: 'cd',
+  filter: ['==', ['get', 'id'], ''],
+  paint: { 'line-color': '#c2410c', 'line-width': 4 },
+});
+map.addSource('shape', { type: 'geojson', data: fc([]) }); // the drawn shape
+map.addLayer({
+  id: 'shape',
+  type: 'fill',
+  source: 'shape',
+  filter: ['==', ['geometry-type'], 'Polygon'],
+  paint: { 'fill-color': '#2359a8', 'fill-opacity': 0.08 },
+});
+map.addLayer({ id: 'shape-line', type: 'line', source: 'shape', paint: { 'line-color': '#2359a8', 'line-width': 4 } });
+map.addSource('q', { type: 'geojson', data: fc([]) });
+// Far out, the biggest circles go on top. Close in, the small ones do, so they can still be tapped.
+map.addLayer({
+  id: 'q',
+  type: 'circle',
+  source: 'q',
+  layout: { 'circle-sort-key': ['step', ['zoom'], ['get', 'n'], 14.5, ['*', -1, ['get', 'n']]] },
+  paint: {
+    'circle-radius': ['*', DOT, ['get', 'r']],
+    'circle-color': groupColorExpr('dom', GCOL),
+    'circle-opacity': 0.82,
+    'circle-stroke-color': '#fff',
+    'circle-stroke-width': 0.6,
+  },
+});
+map.addLayer({
+  id: 'q-n',
+  type: 'symbol',
+  source: 'q',
+  minzoom: 13,
+  filter: ['>=', ['get', 'n'], 100],
+  layout: { 'text-field': ['to-string', ['get', 'n']], 'text-font': FONT, 'text-size': 11 },
+  paint: { 'text-color': '#1f2937', 'text-halo-color': '#fff', 'text-halo-width': 1.5 },
+});
+// 3D columns: one size on the screen, whatever the zoom
+const TW = towers(map, {
+  colors: GCOL,
+  name: (i) => `${fmt(piles[i].n)} requests at ${piles[i].at[0]}`,
+  open: (i) => M() && openPile(i),
+  pressed: () => {
+    columns();
+    bar();
+  },
+});
+map.addLayer(TW.layer);
+map.addLayer({
+  id: 'pts',
+  type: 'circle',
+  source: 'shape',
+  filter: ['==', ['geometry-type'], 'Point'],
+  paint: {
+    'circle-radius': ['case', ['get', 'first'], 9, 6],
+    'circle-color': ['case', ['get', 'first'], '#fff', '#2359a8'],
+    'circle-stroke-color': '#2359a8',
+    'circle-stroke-width': 3,
+  },
+});
+ring(map, null);
+
 let piles = [],
   tall = 'flat',
   built = null,
@@ -510,8 +549,6 @@ const deepButton = () => {
     cds = cdsOf(kind, id);
   return `<button type="button" class="go" data-deep>Read every request (about ${Math.ceil((DB.sizeOf(cds, x, y, ms) + (lo < x ? DB.sizeOf(cds, lo, x - 1, ms) / 2 : 0)) / 1e6)} MB)</button>`; // the year before is only counted
 };
-/** What a link asked for that totals cannot show. */
-const unused = () => !D && (wide() ? exact() && 'Totals here are for full months.' : (finer() || exact()) && 'Totals here are for full months and every description, status and agency.');
 function areaCard() {
   // an area with totals only
   if (id && !cdsOf(kind, id).length) return `<h2>${esc(nm())}</h2><p><b>No reports here</b> in these files.</p>`;
@@ -742,12 +779,6 @@ function bar() {
     ...((shape() || typed) && { v: null, card: null }),
   });
 }
-/** The ticked agencies as a link has them: codes joined with |, "Other" for all the rest. Null: every agency. */
-const agencyWord = () => {
-  if (!someAgencies()) return null;
-  const rest = off.has(OTHER) ? [] : others ? [...others] : ['Other'];
-  return [...GROUP_AGENCIES.filter((_, i) => !off.has(i)), ...rest].join('|') || 'none';
-};
 map.on('moveend', bar);
 const copyLink = (ch) => navigator.clipboard.writeText(linkWith({ v: spot(map, tall === '3d', true).v, card, ...ch }));
 /** Read the filters from a link. Anything this map does not know keeps its usual setting. */
@@ -785,18 +816,6 @@ function showFilters() {
   agencyBox.set((named || others) && !none() ? agencyWord().split('|').map((g) => (names.get(g) ? `${g}: ${names.get(g)}` : g)) : []);
   $(`[data-l="${OTHER}"]`).textContent = others ? `Only ${[...others].join(', ')}` : GROUP_LABELS[OTHER];
 }
-/** The filters that are on, in words. */
-const filterWords = (skip = []) =>
-  [
-    ...(skip.includes('problem') ? [] : probs),
-    ...(X()
-      ? [
-          descs.length && `${descEx ? 'without' : 'only'} ${descs.join(', ')}`,
-          !skip.includes('status') && status && (status === NOT_CLOSED ? 'not yet closed' : `status ${status}`),
-          someAgencies() && (none() ? 'no agency' : others ? `agencies: ${agencyWord().replaceAll('|', ', ')}` : `${GCOL.length - off.size} of ${GCOL.length} agency groups`),
-        ]
-      : []),
-  ].filter(Boolean);
 const toArea = (o) =>
   fit(
     map,
@@ -1136,8 +1155,7 @@ $('#ag').addEventListener('change', (e) => {
 // ---- loading: only the months, columns and kinds of area these choices need. Most phones are on a slow connection.
 let OLD = {},
   last = '',
-  drawn = null, // what the map shows now, so it is not made again when only the words change
-  shown = 0; // the turn (busy) that is on the page. Behind busy: something is loading, or did not load
+  drawn = null; // what the map shows now, so it is not made again when only the words change
 /** Months x to y with everything, and from lo to count (the year before). closed: with closing dates. */
 function need() {
   const t = ui.tab(),
@@ -1163,17 +1181,19 @@ const progress = (n) => (done, all) => {
 };
 /** The strip while requests load. The total is known already, from the counts, unless a finer filter is on. */
 function waiting() {
-  const plain = CN.shade?.[id] && !shape() && !someAgencies() && !descs.length && !status && !exact();
-  $('#total').innerHTML = `${plain ? `<b>${fmt(cut(CN.shade[id]))}</b> requests ` : ''}<span class="small">Loading ${full() ? 'every address' : ''}…</span> <span class="loading"></span>`;
+  const v = plainCounts() && CN.shade?.[id],
+    n = v && cut(v),
+    c = v && canCompare() && change(n, cut(v, a - 12, b - 12), probs);
+  $('#total').innerHTML = `${v ? `<b>${fmt(n)}</b> requests ${c && !c.broken ? `<strong>${c.t.replace(/^[▲▼]/, '<span aria-hidden="true">$&</span>')}</strong> ` : ''}` : ''}<span class="small">Loading ${full() ? 'every address' : ''}…</span> <span class="loading"></span>`;
   $('#now').textContent = 'Loading…';
   map.setFilter('cd-on', ['==', ['get', 'id'], shape() ? '' : (id ?? '')]); // where it will be
 }
 async function refresh() {
   const n = ++busy,
     w = need(),
-    kinds = [...new Set([kind === 'city' || shape() ? 'cd' : kind, 'city', 'boro'])],
+    keys = keysFor(kind, id),
     fine = wide() && finer(),
-    wait = !DB.haveCounts(w.ys, kinds) || (full() && !DS.some((d) => covers(d, w))) || (fine && !DB.haveSplit(w.ys)),
+    wait = !DB.haveCounts(w.ys, keys) || (full() && !DS.some((d) => covers(d, w))) || (fine && !DB.haveSplit(w.ys)),
     key = JSON.stringify([kind, id, probs, a, b, from, to, w.ys, fine && [descs, descEx, status, agencyWord()]]);
   if (!full()) D = null; // a borough can go back to totals, when the dates grow
   ui.dates(a, b);
@@ -1194,12 +1214,12 @@ async function refresh() {
   }
   if (ui.tab() !== 'map') PG.innerHTML = '<h2>Loading…</h2><p class="loading"></p>';
   try {
-    await Promise.all([DB.loadCounts(w.ys, kinds), probs.length && !typeChanges ? loadTypeChanges() : null]);
+    await Promise.all([DB.loadCounts(w.ys, keys), probs.length && !typeChanges ? loadTypeChanges() : null]);
     if (n !== busy) return;
     NAMES = DB.problemMonths();
     last = '';
     CN = {
-      shade: DB.monthsBy(kinds[0], probs, ms),
+      shade: DB.monthsBy(keys[0].split(':')[0], probs, ms),
       city: DB.monthsBy('city', probs, ms),
       boro: DB.monthsBy('boro', [], ms),
       all: DB.monthsBy('city', [], ms),
@@ -1349,6 +1369,7 @@ function render() {
     if (drawn?.look !== look || drawn.addr !== D.addr) draw(look, D);
     n = drawn.n;
     if (compared()) prev = ix(a - 12, b - 12).length;
+    else if (canCompare() && plainCounts() && CN.shade[id]) prev = cut(CN.shade[id], a - 12, b - 12); // the counts know it already
     // Every month in the chart: from the counts, unless a filter is on that they do not have
     if (shape() || someAgencies() || descs.length || status) {
       vals = ms.map(() => 0);
@@ -1376,14 +1397,14 @@ function render() {
   $('#total').innerHTML =
     X() && none()
       ? `<b>No agency picked</b> <span class="small">${esc(nm())}. Pick one or more under City agency.</span>`
-      : `<b>${fmt(n)}</b> requests${c ? ` <strong>${c.broken ? '' : c.t.replace(/^[▲▼]/, '<span aria-hidden="true">$&</span>')}</strong>` : ''} <span class="small">${when()}. ${S ? 'Inside your shape. ' : id !== null ? `${esc(nm())}. ` : kind !== 'city' ? 'All of New York City. ' : ''}${c && !c.broken ? '<span class="more">Change is from a year before. </span>' : ''}${canCompare() && !compared() ? 'Loading the year before… <span class="loading"></span> ' : ''}${c?.broken ? `Not compared: ${c.t}. ` : ''}${b > LAST ? `${mon(ms.at(-1))} is not finished. ` : ''}${unused() ? `${unused()} ` : ''}${id === null && !S ? '<span class="more">Requests with no usable location are not counted.</span>' : ''}</span>${filterWords().length ? `<span class="small"><strong>${esc(filterWords().join('; '))}</strong></span>` : ''}`;
+      : totalHtml(n, c, kind, id, canCompare() && !compared() && prev === null);
   $('#now').textContent = X() && none() ? 'No agency picked' : `${fmt(n)} requests`;
   if (ui.tab() === 'map')
     announce(
       X() && none()
         ? 'No agency picked.'
         : `${wait ? 'Draw a shape.' : nm()}: ${fmt(n)} requests${c && !c.broken ? `, ${c.t.replace(/[▲▼] /, '')} from a year before` : ''}. ${when()}.${c?.broken ? ` Not compared: ${c.t}.` : ''}${b > LAST ? ` ${mon(ms.at(-1))} is not finished.` : ''}${unused() ? ` ${unused()}` : ''}${filterWords().length ? ` ${filterWords().join('; ')}.` : ''}`,
-      canCompare() && !compared() ? 5000 : 300, // the change is on its way
+      canCompare() && !compared() && prev === null ? 5000 : 300, // the change is on its way
     );
   drawBars({
     months: ms.slice(lo, hi + 1),
@@ -2207,3 +2228,4 @@ if (['changes', 'response', 'requests', 'report'].includes(t0)) {
 ready = true;
 bar();
 document.body.dataset.ready = '1'; // the browser tests wait for this
+if (I !== null) DB.loadCounts(initYs, [K]).catch(() => {}); // the other areas' counts, for the shades when someone goes back to all of them

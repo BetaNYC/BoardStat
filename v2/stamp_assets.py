@@ -14,6 +14,8 @@ What it does, for every site/*.html:
   A page's map lists only the modules that page can load, found by following the imports.
 - The pinned third-party entries in site/js/vendor-importmap.json (UI SDK, #187) are
   merged into the same map on the pages that load js/uisdk.js: a page has one import map.
+- After it, a <link rel="modulepreload"> for every module the page needs to start, so a phone asks for
+  all of them at once. Without it, it learns about each one only from the one that imports it.
 
 Safe to run again: it replaces old stamps. Run it before every upload.
 Usage: python3 v2/stamp_assets.py
@@ -32,23 +34,29 @@ def short_hash(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()[:10]
 
 
-# import ... from './x.js', export ... from './x.js', import './x.js' and import('./x.js')
-IMPORT = re.compile(r"""(?:\bfrom|\bimport)\s*\(?\s*['"](\.{1,2}/[^'"]+\.js)['"]""")
+# import ... from './x.js', export ... from './x.js' and import './x.js'. LATER: import('./x.js'), read when needed.
+IMPORT = re.compile(r"""^(?:import|export|\})[^'"=]*?['"](\.{1,2}/[^'"]+\.js|https://[^'"]+)['"];?\s*(?://.*)?$""", re.M)
+LATER = re.compile(r"""\bimport\(\s*['"](\.{1,2}/[^'"]+\.js)['"]""")
 
 
-def modules_of(html: str) -> list[str]:
-    """The modules a page can load, as paths under site/, from its module scripts and what they import."""
-    todo = re.findall(r'<script type="module" src="(js/[^"?]+)', html) + [f"js/{m}" for m in re.findall(r"import\('\./js/([^']+)'\)", html)]
-    seen: set[str] = set()
+def modules_of(html: str) -> tuple[list[str], list[str]]:
+    """The modules a page can load, as paths under site/, from its module scripts and what they import. Second, the ones
+    it needs to start, libraries from other sites included, in the order they are found."""
+    start = re.findall(r'<script type="module" src="(js/[^"?]+)', html)
+    seen: dict[str, bool] = {}  # name: does the page need it to start?
+    todo = [(name, True) for name in start]
     while todo:
-        name = todo.pop()
-        if name in seen:
+        name, now = todo.pop(0)
+        if name in seen and (seen[name] or not now):
             continue
-        seen.add(name)
+        seen[name] = now
+        if name.startswith("https://"):
+            continue
         source = SITE / name
-        for other in IMPORT.findall(source.read_text()):
-            todo.append((source.parent / other).resolve().relative_to(SITE.resolve()).as_posix())
-    return sorted(seen)
+        text = source.read_text()
+        path = lambda x: x if x.startswith("https://") else (source.parent / x).resolve().relative_to(SITE.resolve()).as_posix()  # noqa: B023, E731
+        todo += [(path(x), now) for x in IMPORT.findall(text)] + [(path(x), False) for x in LATER.findall(text)]
+    return sorted(n for n in seen if not n.startswith("https://")), [n for n, now in seen.items() if now and n not in start]
 
 
 def main() -> None:
@@ -61,12 +69,14 @@ def main() -> None:
     for page in sorted(SITE.glob("*.html")):
         html = page.read_text()
         html = re.sub(r'(href|src)="((?:css|js)/[\w./-]+\.(?:css|js))(?:\?v=\w+)?"', stamp, html)
-        modules = modules_of(html)
+        modules, first = modules_of(html)
         importmap: dict = {"imports": {f"./{name}": f"./{name}?v={versions[name]}" for name in modules}}
         if "js/uisdk.js" in modules:
             importmap["imports"].update(vendor.get("imports", {}))
             importmap["scopes"] = vendor["scopes"]
-        block = f'{START}\n  <script type="importmap">{json.dumps(importmap, separators=(",", ":"))}</script>\n  {END}'
+            first = []  # the older pages stay as they are (#223)
+        block = f'{START}\n  <script type="importmap">{json.dumps(importmap, separators=(",", ":"))}</script>\n' + "".join(
+            f'  <link rel="modulepreload" href="{name}?v={versions[name]}">\n' if name in versions else f'  <link rel="modulepreload" href="{name}">\n' for name in first) + f'  {END}'
         if START in html:
             html = re.sub(re.escape(START) + r".*?" + re.escape(END), lambda _: block, html, flags=re.S)
         else:  # first run: the import map must come before any module script

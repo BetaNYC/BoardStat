@@ -40,11 +40,12 @@ export const boundaryFile = (geo) => (geo === 'cc' ? 'cc' : 'cd');
  * Make the map in `container` for one district or borough: its lines, an empty request
  * layer, click to zoom into a circle, click a single request for its popup.
  * Returns { ml, map }. `lines`: the boundaries, if the page has them; else they are read from data/boundaries/.
+ * `at`: { center, zoom } to open at, instead of the whole place.
  */
-export async function setupRequestMap(container, { geo, geoId, lines = null }) {
+export async function setupRequestMap(container, { geo, geoId, lines = null, at = null }) {
   const gj = lines ?? await (await fetch(dataUrl(`data/boundaries/${boundaryFile(geo)}.geojson`))).json();
   const { selected, selectedId } = placeShapes(geo, geoId, gj.features);
-  const ctx = await makeMap(container, selected.length ? { bounds: featureBounds(selected) } : {});
+  const ctx = await makeMap(container, { ...(selected.length && { bounds: featureBounds(selected) }), at });
   const { map, ml } = ctx;
   addBoundaries(map, gj, { selectedId });
   // Clustering per https://maplibre.org/maplibre-gl-js/docs/examples/create-and-style-clusters/

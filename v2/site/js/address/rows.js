@@ -12,6 +12,7 @@
 import { groupsIn, read, street, problemName, areaFilter, fresh } from '../data311.js';
 
 const DAY = 864e5;
+const MANY = 7; // with more groups than this, it is quicker to look at their streets first
 const COUNT = ['created_date', 'closed_date', 'complaint_type', 'descriptor', 'agency', 'status', 'agency_name'];
 const PLACE = ['incident_address', 'intersection_street_1', 'intersection_street_2', 'incident_zip', 'borough', 'latitude', 'longitude', 'bbl', 'unique_key',
   'area_community_district', 'area_council_district'];
@@ -19,6 +20,8 @@ const PLACE = ['incident_address', 'intersection_street_1', 'intersection_street
 export const CSV_COLUMNS = ['unique_key', 'created_date', 'closed_date', 'agency', 'agency_name', 'complaint_type', 'complaint_type_raw', 'descriptor', 'descriptor_2', 'status',
   'incident_address', 'street_name', 'intersection_street_1', 'intersection_street_2', 'incident_zip', 'bbl', 'borough', 'community_board', 'council_district',
   'latitude', 'longitude', 'resolution_description', 'cd', 'cc', 'days_to_close', 'close_flag'];
+/** What says which district, ZIP code and tax lot the address is in: small, next to all of PLACE. */
+export const WHERE = ['incident_zip', 'borough', 'bbl', 'area_community_district', 'area_council_district'];
 const FROM_FILE = { complaint_type_raw: 'complaint_type', cd: 'area_community_district', cc: 'area_council_district' };
 const WORKED_OUT = ['days_to_close', 'close_flag'];
 
@@ -46,6 +49,19 @@ export function addressRows({ geo, id, cds, addr, lot = '', first, now }) {
     return gs.filter((g) => g.hits.length);
   }
 
+  /**
+   * Leave out the groups where no row that counts has the address's street. The street column is a fifth of the
+   * size of the address column. An address always ends with its street, when the City filled in the street; the
+   * file's index says how many rows are empty in each column, so a group where some address has no street stays
+   * in. (Checked on every request from 2020 to 2023, 2025 and 2026: 18 million, no exception.)
+   */
+  async function onStreet(gs, counts = () => true) {
+    const sure = gs.filter((g) => g.stats('street_name')[2] === g.stats('incident_address')[2] && !g.hits);
+    await read(sure.map((g) => [g, ['street_name']]));
+    const no = new Set(sure.filter((g) => !g.cols.street_name.some((x, i) => x && counts(g, i) && addr.endsWith(street(x)))));
+    return gs.filter((g) => !no.has(g));
+  }
+
   /** One request. Dates are milliseconds, as if New York were UTC, the way the City writes them. */
   function row(g, i) {
     const c = g.cols, created = c.created_date[i], closed = c.closed_date?.[i] ?? null, status = c.status[i] ?? null;
@@ -66,7 +82,9 @@ export function addressRows({ geo, id, cds, addr, lot = '', first, now }) {
     /** Every request created from day t0 to day t1, with what counting needs. on: a tax lot to look for too. */
     period: (t0, t1, note, on) => fresh(spec, async () => {
       if (t0 > t1) return;
-      const gs = await find(await groupsIn(spec, ms(t0), ms(t1) + DAY), note, on);
+      let gs = await groupsIn(spec, ms(t0), ms(t1) + DAY);
+      if (gs.length > MANY && !lot && !on) gs = await onStreet(gs);
+      gs = await find(gs, note, on);
       await read(gs.map((g) => [g, COUNT]), note);
     }),
     /** The rest of the address's requests: all of them from day `back` on (null: none), and the open ones of any age. */
@@ -74,11 +92,13 @@ export function addressRows({ geo, id, cds, addr, lot = '', first, now }) {
       const all = await groupsIn(spec, ms(first), now + DAY);
       await read(all.map((g) => [g, ['status']])); // tiny: it says which groups have an open request at all
       const near = (g) => back !== null && !(g.stats('created_date')[1] < ms(back));
-      const gs = await find(all.filter((g) => near(g) || g.cols.status.some(isOpen)), note);
+      let gs = all.filter((g) => near(g) || g.cols.status.some(isOpen));
+      if (!lot) gs = await onStreet(gs, (g, i) => near(g) || isOpen(g.cols.status[i]));
+      gs = await find(gs, note);
       await read(gs.flatMap((g) => (near(g) ? [[g, COUNT]] : g.hits.some((i) => isOpen(g.cols.status[i])) ? [[g, COUNT.filter((c) => c !== 'closed_date')]] : [])), note);
     }),
     /** Read more columns for these requests. */
-    place: (rows, note) => read([...new Set(rows.map((r) => r.g))].map((g) => [g, PLACE]), note),
+    place: (rows, cols = PLACE) => read([...new Set(rows.map((r) => r.g))].map((g) => [g, cols])),
     csv: (rows, note) => read([...new Set(rows.map((r) => r.g))].map((g) => [g, CSV_COLUMNS.filter((c) => !WORKED_OUT.includes(c)).map((c) => FROM_FILE[c] ?? c)]), note),
     /** The requests read so far, in the order the counts have always used: closed ones first, then by date. */
     async rows() {

@@ -22,8 +22,11 @@ const get = async (u, o) => {
 let LIST = null;
 /** The file list: the years, the kinds of area, and where each file is. */
 export async function loadList() {
-  LIST = await get(LIST_URL, { cache: 'no-cache', signal: AbortSignal.timeout(20000) });
+  // The page may have asked for it already, before any code was in (boardstatList, in its <head>).
+  const early = await globalThis.boardstatList?.catch(() => null);
+  LIST = early?.ok ? await early.json() : await get(LIST_URL, { cache: 'no-cache', signal: AbortSignal.timeout(20000) });
   if (!LIST.years?.length) throw new Error('the 311 file list is empty');
+  tidy();
   return LIST;
 }
 
@@ -52,24 +55,47 @@ export const getLines = (k) => get(fileUrl(LIST.areas[k].lines));
 const INDEX = 49152, // most indexes fit in this many bytes
   NEAR = 16384, // parts closer than this come in one request
   TIMES = { parsers: { timestampFromMilliseconds: Number, timestampFromMicroseconds: (t) => Number(t / 1000n) } }; // a time is a number: milliseconds since 1970
+// Parts that were read stay in this browser until the files are made again, so a second visit reads almost nothing.
+// The browser's own cache does not do that: Chrome keeps one part of a file at a time and drops the ones that come
+// in beside it, and Safari and Firefox keep none. A part's name is its file, version and bytes, nothing about a person.
+const STORE = 'boardstat-311',
+  MOST = 2000; // ponytail: about 20 areas. Over that it starts again; drop the oldest first if people notice
+const store = (globalThis.caches?.open(STORE) ?? Promise.resolve()).catch(() => null); // none in a private window, or without https
+/** Forget the parts of files that were made again since. */
+async function tidy() {
+  try {
+    const c = await store,
+      now = `?v=${encodeURIComponent(LIST.generated_at)}&`,
+      all = (await c?.keys()) ?? [];
+    for (const k of all) if (all.length > MOST || !k.url.includes(now)) c.delete(k);
+  } catch {
+    /* fine: it only saves time */
+  }
+}
 async function part(u, a, b, again = true) {
+  const name = `${u}&bytes=${a}-${b - 1}`,
+    c = u.startsWith(LIST_URL.replace('files.json', '')) ? await store : null, // the shared files only
+    had = await c?.match(name).catch(() => null);
+  if (had) return had.arrayBuffer();
   try {
     const r = await fetch(u, { headers: { Range: `bytes=${a}-${b - 1}` } });
     if (!r.ok) throw new Error(`${r.status} for ${u}`);
-    const d = await r.arrayBuffer();
-    return r.status === 206 ? d : d.slice(a, b); // 200: the server sent the whole file
+    const d = r.status === 206 ? await r.arrayBuffer() : (await r.arrayBuffer()).slice(a, b); // 200: the server sent the whole file
+    if (d.byteLength === b - a) c?.put(name, new Response(d)).catch(() => {}); // no room: fine
+    return d;
   } catch (e) {
     if (again) return part(u, a, b, false); // phones lose the connection for a moment
     throw e;
   }
 }
-/** The groups of rows in the file at address u, which has `size` bytes: { n: how many rows, stats(column): [lowest, highest], cols: the columns read so far } */
-export async function groupsAt(u, size) {
+/** The groups of rows in the file at address u, which has `size` bytes: { n: how many rows, stats(column): [lowest, highest], cols: the columns read so far }.
+ *  index: how many bytes to ask for first, from the end; the index of rows should fit in them. */
+export async function groupsAt(u, size, index = INDEX) {
   const go = async (size) => {
-      const at = Math.max(0, size - INDEX),
+      const at = Math.max(0, size - index),
         end = await part(u, at, size),
         file = { byteLength: size, slice: (a, b = size) => (a >= at ? end.slice(a - at, b - at) : part(u, a, b)) },
-        metadata = await parquetMetadataAsync(file, { ...TIMES, initialFetchSize: INDEX }); // else it asks for half a megabyte of every file
+        metadata = await parquetMetadataAsync(file, { ...TIMES, initialFetchSize: index }); // else it asks for half a megabyte of every file
       let row = 0;
       return metadata.row_groups.map((g) => {
         const M = Object.fromEntries(g.columns.map((c) => [c.meta_data.path_in_schema[0], c.meta_data])),
@@ -171,49 +197,72 @@ async function breathe() {
   drew = performance.now();
 }
 
-// ---- counts: every area type, by month and problem. The rows come sorted by kind, so one kind is a small part of a file.
-const got = new Map(),
-  CN = {}; // CN[kind] = {id, m, p, n}
-export const haveCounts = (ys, kinds) => ys.every((y) => kinds.every((k) => got.get(y + k) === 'in'));
-export async function loadCounts(ys, kinds) {
-  const need = ys.map((y) => [y, kinds.filter((k) => !got.has(y + k))]).filter((x) => x[1].length);
-  for (const [y, ks] of need) {
+// ---- counts: every area type, by month and problem. The rows come sorted by kind and id, so one area is a small part of a file.
+// What to load is named by keys: 'cd' is every community district, 'cd:306' is one of them.
+const got = new Map(), // year + key: 'in', or the promise of it
+  one = new Set(), // year + kind + id of the areas read alone, so they are not counted twice when their whole kind comes
+  CN = {}, // CN[kind] = {id, m, p, n}
+  countFiles = new Map(),
+  COUNTS = ['geo_kind', 'geo_id', 'year_month', 'complaint_type', 'n'],
+  COUNTS_INDEX = 20480; // their index is 17 KB
+const kindOf = (key) => key.split(':')[0],
+  have = (y, key) => got.get(y + key) ?? got.get(y + kindOf(key));
+export const haveCounts = (ys, keys) => ys.every((y) => keys.every((k) => have(y, k) === 'in' || got.get(y + kindOf(k)) === 'in'));
+/** The groups of rows of a year's counts that have these areas: [[kind, id], ...]. No id: every area of that kind. */
+async function countsIn(y, areas) {
+  const f = LIST.years.find((x) => x.year === y);
+  if (!countFiles.has(y)) {
+    const p = groupsAt(fileUrl(f.counts), f.counts_bytes, COUNTS_INDEX);
+    countFiles.set(y, p);
+    p.catch(() => countFiles.delete(y));
+  }
+  const all = await countFiles.get(y),
+    span = (g) => [...g.stats('geo_kind').slice(0, 2), ...g.stats('geo_id').slice(0, 2)];
+  return [...new Set(areas.flatMap(([kind, id]) => {
+    const may = all.filter((g) => {
+      const [k, K, i, I] = span(g);
+      return k === undefined || (k <= kind && kind <= K && (id === undefined || (i <= id && id <= I)));
+    });
+    // The rows are sorted. So a group of one kind that starts before this id and ends after it has all of it.
+    const whole = may.find((g) => ((x) => x[0] === kind && x[1] === kind && x[2] < id && id < x[3])(span(g)));
+    return whole ? [whole] : may;
+  }))];
+}
+export async function loadCounts(ys, keys) {
+  for (const y of ys) {
+    const need = keys.filter((k) => !have(y, k));
+    if (!need.length) continue;
     const p = (async () => {
-      const f = LIST.years.find((x) => x.year === y),
-        gs = (await groupsOf(f.counts, f.counts_bytes)).filter((g) => {
-          const [lo, hi] = g.stats('geo_kind');
-          return lo === undefined || ks.some((k) => lo <= k && k <= hi);
-        });
-      await read(gs.map((g) => [g, ['geo_kind', 'geo_id', 'year_month', 'complaint_type', 'n']]));
+      const gs = await countsIn(y, need.map((k) => k.split(':')));
+      await read(gs.map((g) => [g, COUNTS]));
+      const all = new Set(need.filter((k) => !k.includes(':'))),
+        some = new Set(need.filter((k) => k.includes(':')));
       for (const { n, cols: t } of gs)
         for (let i = 0; i < n; i++) {
-          const k = t.geo_kind[i];
-          if (!ks.includes(k)) continue;
+          const k = t.geo_kind[i],
+            id = String(t.geo_id[i]);
+          if (all.has(k) ? one.has(y + k + id) : !some.has(`${k}:${id}`) || got.get(y + k) === 'in') continue;
           const c = (CN[k] ??= { id: [], m: [], p: [], n: [] });
-          c.id.push(String(t.geo_id[i]));
+          c.id.push(id);
           c.m.push(t.year_month[i]);
           c.p.push(problemName(t.complaint_type[i]));
           c.n.push(Number(t.n[i]));
         }
-      for (const k of ks) got.set(y + k, 'in');
+      for (const k of need) got.set(y + k, 'in');
+      for (const k of some) one.add(y + k.replace(':', ''));
     })();
-    for (const k of ks) got.set(y + k, p);
-    p.catch(() => ks.forEach((k) => got.delete(y + k)));
+    for (const k of need) got.set(y + k, p);
+    p.catch(() => need.forEach((k) => got.delete(y + k)));
   }
-  await Promise.all(ys.flatMap((y) => kinds.map((k) => got.get(y + k))));
+  await Promise.all(ys.flatMap((y) => keys.map((k) => have(y, k))));
 }
 /** How many requests each problem has in some areas, from month a to month b ('YYYY-MM'): { kind: [{ t: problem, n }] }.
- *  areas: [[kind, id], ...]. It reads only the parts of the counts that have those areas. */
+ *  areas: [[kind, id], ...]. */
 export async function sharesOf(areas, a, b) {
-  const years = LIST.years.filter((y) => y.year >= +a.slice(0, 4) && y.year <= +b.slice(0, 4)),
-    all = (await Promise.all(years.map((y) => groupsOf(y.counts, y.counts_bytes)))).flat(),
-    gs = all.filter((g) => {
-      const [k, K] = g.stats('geo_kind'),
-        [i, I] = g.stats('geo_id');
-      return areas.some(([kind, id]) => k <= kind && kind <= K && i <= String(id) && String(id) <= I);
-    }),
+  const years = LIST.years.map((y) => y.year).filter((y) => y >= +a.slice(0, 4) && y <= +b.slice(0, 4)),
+    gs = (await Promise.all(years.map((y) => countsIn(y, areas.map(([k, id]) => [k, String(id)]))))).flat(),
     o = Object.fromEntries(areas.map(([k]) => [k, []]));
-  await read(gs.map((g) => [g, ['geo_kind', 'geo_id', 'year_month', 'complaint_type', 'n']]));
+  await read(gs.map((g) => [g, COUNTS]));
   for (const { n, cols: t } of gs)
     for (let i = 0; i < n; i++)
       for (const [k, id] of areas)

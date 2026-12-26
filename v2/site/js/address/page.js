@@ -13,7 +13,7 @@ import { parsePlace } from '../place.js';
 import { priorFrom, monthsBefore, DataChangedError, loadFailedText } from '../loadplan.js';
 import { reportLinkHref } from '../report.js';
 import '../ui/pickers.js';
-import { addressRows, cell, csvRow, CSV_COLUMNS } from './rows.js';
+import { addressRows, cell, csvRow, CSV_COLUMNS, WHERE } from './rows.js';
 import * as count from './count.js';
 import * as panel from './panels.js';
 import * as chart from './charts.js';
@@ -169,7 +169,7 @@ async function theRest(n) {
     if (n !== turn) return;
     before = beforeKey();
     all = await store.rows();
-    await store.place(inScope());
+    await store.place(inScope(), shown.length ? WHERE : undefined); // the spot itself is known, from the chosen dates
     if (n !== turn) return;
     drawLinks();
     linked = true;
@@ -209,7 +209,7 @@ const linkedFrom = () => priorFrom(s, first) ?? (linked ? null : monthsBefore(vi
 const inScope = () => (linked ? [] : all.filter((r) => r.addr === ADDR && (r.open || r.created >= Date.parse(linkedFrom()))));
 function drawLinks() {
   if (linked) return;
-  const rows = inScope().filter((r) => cell(r, 'unique_key') !== null);
+  const rows = inScope().filter((r) => r.g.cols.incident_zip);
   place = count.whereIs(rows, cell);
   lot = s.bbl || place.bbl;
   panel.drawLinks(place, ADDR, labelOf);
@@ -235,17 +235,18 @@ async function compare() {
 
 async function drawMap() {
   const { setupRequestMap, showPoints, mapNoteText, renderMapLegend } = await import('../requestmap.js');
+  const points = sorted.map((r) => ({
+    x: cell(r, 'longitude'), y: cell(r, 'latitude'), t: r.type, d: r.desc, s: r.status, created: new Date(r.created).toISOString().slice(0, 10),
+    addr: cell(r, 'incident_address') ?? [cell(r, 'intersection_street_1'), cell(r, 'intersection_street_2')].filter(Boolean).join(' & '),
+  })).filter((p) => p.y !== null);
+  const at = points.length ? { center: [points[0].x, points[0].y], zoom: 17 } : null;
   if (!mapCtx) {
     renderMapLegend($('map-legend'), {});
     const lines = await getLines(geo);
     for (const f of lines.features) f.properties.id = Number(f.properties.id);
-    mapCtx = await setupRequestMap('map', { geo, geoId: id, lines });
-  }
-  const on = showPoints(mapCtx, sorted.map((r) => ({
-    x: cell(r, 'longitude'), y: cell(r, 'latitude'), t: r.type, d: r.desc, s: r.status, created: new Date(r.created).toISOString().slice(0, 10),
-    addr: cell(r, 'incident_address') ?? [cell(r, 'intersection_street_1'), cell(r, 'intersection_street_2')].filter(Boolean).join(' & '),
-  })).filter((p) => p.y !== null));
-  if (on.first) mapCtx.map.jumpTo({ center: on.first, zoom: 17 });
+    mapCtx = await setupRequestMap('map', { geo, geoId: id, lines, at });
+  } else if (at) mapCtx.map.jumpTo(at);
+  const on = showPoints(mapCtx, points);
   $('map-note').textContent = mapNoteText(total, on.count);
 }
 

@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="preconnect" href="https://data.beta.nyc" crossorigin>
+  <!-- The list of data files, asked for before any code is in (loadList in js/data311.js). -->
+  <script>window.boardstatList = fetch('https://data.beta.nyc/311/files.json', { cache: 'no-cache', signal: AbortSignal.timeout?.(20000) }); boardstatList.catch(() => {});</script>
   <title>Address · BoardStat</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@6.16.0/dist/maplibre-gl.css">
   <link rel="icon" href="data:,">
@@ -12,7 +14,22 @@
   <link rel="stylesheet" href="css/ui-theme.css?v=64bc159e27">
   <link rel="stylesheet" href="css/pickers.css?v=599b729dbc">
   <!-- importmap:start -->
-  <script type="importmap">{"imports":{"./js/address/charts.js":"./js/address/charts.js?v=268ae4b0d2","./js/address/count.js":"./js/address/count.js?v=9c8458608c","./js/address/page.js":"./js/address/page.js?v=f3415d8209","./js/address/panels.js":"./js/address/panels.js?v=62280c16bd","./js/address/rows.js":"./js/address/rows.js?v=853c452eb6","./js/data311.js":"./js/data311.js?v=c5656379c9","./js/filterform.js":"./js/filterform.js?v=79dbc346ca","./js/filtersql.js":"./js/filtersql.js?v=df64406479","./js/filterstate.js":"./js/filterstate.js?v=26c6e243c1","./js/lib.js":"./js/lib.js?v=28e14914ab","./js/loadplan.js":"./js/loadplan.js?v=5bdefd9c4f","./js/map.js":"./js/map.js?v=9ca5c18fe2","./js/place.js":"./js/place.js?v=b56294c924","./js/report.js":"./js/report.js?v=c03973e616","./js/requestmap.js":"./js/requestmap.js?v=8a1e05c451","./js/typechanges-data.js":"./js/typechanges-data.js?v=a0f361172d","./js/typechanges.js":"./js/typechanges.js?v=ada2434c50","./js/ui/pickers.js":"./js/ui/pickers.js?v=e3443552c3"}}</script>
+  <script type="importmap">{"imports":{"./js/address/charts.js":"./js/address/charts.js?v=babc88292d","./js/address/count.js":"./js/address/count.js?v=03d1633c5b","./js/address/page.js":"./js/address/page.js?v=a90cf27c32","./js/address/panels.js":"./js/address/panels.js?v=62280c16bd","./js/address/rows.js":"./js/address/rows.js?v=ebeb4e100c","./js/data311.js":"./js/data311.js?v=ceb47b9971","./js/filterform.js":"./js/filterform.js?v=79dbc346ca","./js/filtersql.js":"./js/filtersql.js?v=df64406479","./js/filterstate.js":"./js/filterstate.js?v=26c6e243c1","./js/lib.js":"./js/lib.js?v=28e14914ab","./js/loadplan.js":"./js/loadplan.js?v=5bdefd9c4f","./js/map.js":"./js/map.js?v=d07309a31c","./js/place.js":"./js/place.js?v=b56294c924","./js/report.js":"./js/report.js?v=c03973e616","./js/requestmap.js":"./js/requestmap.js?v=192ff16c8f","./js/typechanges-data.js":"./js/typechanges-data.js?v=a0f361172d","./js/typechanges.js":"./js/typechanges.js?v=ada2434c50","./js/ui/pickers.js":"./js/ui/pickers.js?v=e3443552c3"}}</script>
+  <link rel="modulepreload" href="js/data311.js?v=ceb47b9971">
+  <link rel="modulepreload" href="js/lib.js?v=28e14914ab">
+  <link rel="modulepreload" href="js/filterstate.js?v=26c6e243c1">
+  <link rel="modulepreload" href="js/filterform.js?v=79dbc346ca">
+  <link rel="modulepreload" href="js/place.js?v=b56294c924">
+  <link rel="modulepreload" href="js/loadplan.js?v=5bdefd9c4f">
+  <link rel="modulepreload" href="js/report.js?v=c03973e616">
+  <link rel="modulepreload" href="js/ui/pickers.js?v=e3443552c3">
+  <link rel="modulepreload" href="js/address/rows.js?v=ebeb4e100c">
+  <link rel="modulepreload" href="js/address/count.js?v=03d1633c5b">
+  <link rel="modulepreload" href="js/address/panels.js?v=62280c16bd">
+  <link rel="modulepreload" href="js/address/charts.js?v=babc88292d">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/hyparquet@1.34.3/+esm">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/fzstd@0.1.1/+esm">
+  <link rel="modulepreload" href="js/filtersql.js?v=df64406479">
   <!-- importmap:end -->
   <script src="js/analytics.js?v=a4473b97ce"></script>
   <script src="js/betanyc-count.js?v=0d0873f802"></script>
@@ -201,6 +218,6 @@
   </main>
 
   <footer class="site">A <a href="https://beta.nyc">BetaNYC</a> project. Not an official City of New York product. Questions or ideas? <a href="help.html#feedback">Send us feedback</a>. <a href="whats-changed.html">What&rsquo;s changed</a>.</footer>
-  <script type="module" src="js/address/page.js?v=f3415d8209"></script>
+  <script type="module" src="js/address/page.js?v=a90cf27c32"></script>
 </body>
 </html>

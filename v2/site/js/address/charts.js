@@ -1,6 +1,6 @@
 // The address page's four charts, drawn with Observable Plot (200 KB, so it loads after the first numbers).
 // Each one comes with the same numbers as a table (chartWithTable in lib.js).
-import { PLOT_URL, el, table, chartWithTable, fmtInt, fmtDate, fmtDateTime, fmtPct, monthLabel } from '../lib.js';
+import { VERSIONS, el, table, chartWithTable, fmtInt, fmtDate, fmtDateTime, fmtPct, monthLabel } from '../lib.js';
 import { OTHER_PROBLEMS } from './count.js';
 
 const $ = (id) => document.getElementById(id);
@@ -12,11 +12,20 @@ const PROBLEM_COLORS = [BLUE, '#7fa8e0', DARK, '#c27c0e', '#3f8f5b', '#c8c8c8'];
 const YEAR_COLORS = [BLUE, '#6f9bd6', GRAY, '#c8c8c8'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
+// Plot and the D3 it needs, as the two files their own docs offer for a <script> tag: 137 KB in two requests.
+// The older pages load them as modules: 186 KB in 37 requests, four deep.
+const SCRIPTS = ['d3@7.9.2/dist/d3.min.js', `@observablehq/plot@${VERSIONS.plot}/dist/plot.umd.min.js`].map((x) => `https://cdn.jsdelivr.net/npm/${x}`);
+const script = (src) => new Promise((resolve, reject) => {
+  const x = Object.assign(document.createElement('script'), { src, async: false, onload: resolve }); // async: false keeps their order
+  x.onerror = () => { x.remove(); reject(new Error(`${src} did not load`)); };
+  document.head.append(x);
+});
 let Plot = null;
 /** Load the charts' code. False: it did not load; every chart is then its table alone. */
 export async function loadPlot() {
   try {
-    Plot ??= await import(PLOT_URL);
+    if (!Plot) await Promise.all(SCRIPTS.map(script));
+    Plot ??= window.Plot;
   } catch (err) {
     console.error(err);
   }

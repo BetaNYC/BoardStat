@@ -604,7 +604,7 @@ export async function makeMap(label, opts = {}) {
   map.addControl(new ml.AttributionControl({ compact: true }), 'bottom-left');
   map.getCanvas().setAttribute('aria-label', label);
   if (!failed) map.on('error', (e) => isBasemapError(e, base) && showBasemapError('map'));
-  await new Promise((r) => map.once('load', r));
+  await new Promise((r) => map.once('style.load', r)); // not 'load', which waits until every street is in
   if (failed) showBasemapError('map');
   map.labels = map.getStyle().layers.find((l) => l.type === 'symbol')?.id;
   $('#zin').onclick = () => map.zoomIn();
