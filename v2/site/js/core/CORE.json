@@ -1,0 +1,17 @@
+{
+	"note": "Written by sync_core. Do not change these files here: change map-core/ in the source repo and copy again.",
+	"from": "https://github.com/BetaNYC/bikestat/tree/main/map-core",
+	"license": "MIT, (c) BetaNYC",
+	"commit": "091b41df81bf0a7e4cd8bb4a90c78b74a9f19957",
+	"files": {
+		"check_core.mjs": "a94670ec3e75817a7d2891caf938fa98bc567883d521d5dadc37bbf2c66f0e5b",
+		"columns.js": "ab45f902838d0baba5d3a535772765bdc1b3ef83f1e7628a232d127dbe76e561",
+		"load.js": "d23bffacb742bdfc77c928d5cfda3a2c87cc978d936acfa0fd4abb521fdb7385",
+		"near.js": "0ec5c65d4d69ff1b25d1f18c7e04f48ad9897a2f0a26a7e583044781c51893dc",
+		"packed.js": "3efb4c43576c49d85fd33da374af8e2d59c664443be065874868bc964f216e14",
+		"piles.js": "8c62a13fbe7b2cc6de4d353de37e0e0180cbff274f36d7931bec03b9b80b139e",
+		"report.js": "ca5dd01e8f2b8394e57a44f91575dfde7c914fdce02fcdfe421a7f87d2c162be",
+		"shapes.js": "e1ad6e9235b6ae97ed104af632b29239f5faea7f9dccdd4811e8dd1825d14458",
+		"../betanyc-count.js": "0d0873f8020d4c8b13b6d6a3ebe3cf1cdefd3e6c8aa8e3c28c879b897688f3ad"
+	}
+}

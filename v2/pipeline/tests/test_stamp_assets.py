@@ -47,6 +47,12 @@ def test_the_address_page_starts_with_all_its_code():
     assert '"./js/typechanges.js"' in html and 'modulepreload" href="js/typechanges' not in html
 
 
+def test_the_shared_core_is_stamped_like_our_own_code():
+    html = (SITE / "explore.html").read_text()
+    for name in ("js/core/columns.js", "js/core/near.js", "js/ui/shell.js", "js/state/state.js"):
+        assert f'<link rel="modulepreload" href="{name}?v={stamp_assets.short_hash(SITE / name)}"' in html, name
+
+
 def test_the_front_page_is_the_map_page():
     """index.html is explore.html with more in its <head>; stamp_assets.py makes it."""
     assert (SITE / "index.html").read_text() == stamp_assets.front_page((SITE / "explore.html").read_text())

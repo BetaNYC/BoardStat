@@ -14,10 +14,12 @@
 //
 // The pure functions are exported for `node --test v2/tests-js/`; the page wiring at the
 // bottom runs only in a browser, on a page that has the form.
+import { charCount, cleanUrl, LIMITS as CORE, REPORT_URL, reportBody, sendReport as send } from './core/report.js';
 import { el } from './lib.js';
+export { charCount } from './core/report.js';
 
-export const REPORT_ENDPOINT = 'https://www.beta.nyc/wp-json/betanyc-data/v1/report';
-export const LIMITS = { description: 2000, record: 300, page_url: 500, body_bytes: 64 * 1024 };
+export const REPORT_ENDPOINT = REPORT_URL;
+export const LIMITS = { description: CORE.description, record: CORE.record, page_url: CORE.page_url, body_bytes: 64 * 1024 };
 const SEND_TIMEOUT_MS = 20000;
 
 // The only link parameters that may go into page_url: the place, the dates and the filters,
@@ -46,12 +48,6 @@ export function reportLinkHref(page, params) {
   return `help.html?from=${page}${q ? `&${q}` : ''}${REPORT_ANCHOR}`;
 }
 
-/** Characters as the server counts them: code points after trimming, NFKC applied or not, whichever is more. */
-export function charCount(text) {
-  const s = String(text ?? '');
-  return Math.max([...s.trim()].length, [...s.normalize('NFKC').trim()].length);
-}
-
 /** origin + the folder the page is in, e.g. "https://www.beta.nyc/boardstat/". */
 function siteBase(u) {
   return u.origin + u.pathname.slice(0, u.pathname.lastIndexOf('/') + 1);
@@ -62,13 +58,7 @@ function siteBase(u) {
  * parameters are copied as written (the URL parser has already percent-encoded any
  * whitespace), so the link staff open is the one the visitor had.
  */
-function cleanPageUrl(u) {
-  const keyOf = (pair) => {
-    try { return decodeURIComponent(pair.split('=')[0].replace(/\+/g, ' ')); } catch { return null; }
-  };
-  const kept = u.search.slice(1).split('&').filter((pair) => pair && PAGE_PARAMS.includes(keyOf(pair)));
-  return u.origin + u.pathname + (kept.length ? `?${kept.join('&')}` : '');
-}
+const cleanPageUrl = (u) => cleanUrl(u.href, PAGE_PARAMS);
 
 /**
  * The page_url to send, in this order:
@@ -113,19 +103,8 @@ export function validateReport({ description = '', record = '' } = {}) {
 }
 
 /** The JSON body: exactly the keys the endpoint allows for a problem report, and no contact details. */
-export function buildPayload({ description = '', record = '', website = '', pageUrl }) {
-  const body = {
-    schema: 'betanyc-data-issue/1',
-    tool: 'boardstat',
-    kind: 'problem-report',
-    page_url: String(pageUrl || ''),
-    description: String(description).trim(),
-    website: String(website ?? ''),
-  };
-  const rec = String(record ?? '').trim();
-  if (rec) body.record = rec;
-  return body;
-}
+export const buildPayload = ({ description = '', record = '', website = '', pageUrl }) =>
+  reportBody({ tool: 'boardstat', pageUrl, keep: PAGE_PARAMS, description, record: record ?? '', website: website ?? '' });
 
 /** "about 3 minutes" from a Retry-After header in seconds, or null if it is missing or not a number. */
 export function retryWait(retryAfter) {
@@ -163,17 +142,10 @@ export function describeResult(result) {
  * POST one report. Never throws: a network failure, a timeout or a body over the size limit
  * all come back as a 'failed' result. `fetchImpl` is injectable for tests.
  */
-export async function sendReport(payload, { fetchImpl = globalThis.fetch, endpoint = REPORT_ENDPOINT, timeoutMs = SEND_TIMEOUT_MS } = {}) {
-  const body = JSON.stringify(payload);
-  if (new TextEncoder().encode(body).length > LIMITS.body_bytes) return describeResult({ networkError: true });
-  try {
-    const init = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body };
-    if (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) init.signal = AbortSignal.timeout(timeoutMs);
-    const r = await fetchImpl(endpoint, init);
-    return describeResult({ status: r.status, retryAfter: r.headers?.get?.('Retry-After') ?? null });
-  } catch {
-    return describeResult({ networkError: true });
-  }
+export async function sendReport(payload, { fetchImpl, timeoutMs = SEND_TIMEOUT_MS } = {}) {
+  if (new TextEncoder().encode(JSON.stringify(payload)).length > LIMITS.body_bytes) return describeResult({ networkError: true });
+  const { kind, retryAfter } = await send(payload, { fetch: fetchImpl, timeoutMs });
+  return describeResult({ status: { sent: 201, busy: 429 }[kind], retryAfter });
 }
 
 // ---------------------------------------------------------------- page wiring

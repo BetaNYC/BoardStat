@@ -127,7 +127,7 @@ def test_the_front_page_is_the_map(page, base_url):
     page.goto("about:blank")
     page.goto(base_url + "#addr")  # where the address page's old links go
     page.wait_for_url(re.compile("choose.html#addr"))
-    assert page.locator("#addr").is_visible()
+    page.locator("#addr").wait_for()
 
 
 def test_no_page_says_prototype(page, base_url):

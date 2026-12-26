@@ -913,12 +913,33 @@ links open it (`fullMapLink` in `js/filterstate.js`). `map.html?…&old=1` still
 Saved links to `district.html` open it too (a small script in that page), except with an address filter. `district.html?…&old=1`
 still opens the district page.
 
-- **Files.** `explore.html` has the page. `js/mapshell.js` runs its shape: tabs, search, panel, card,
-  bottom strip, dates and the address bar. `js/explore.js` has the counting, the map, the filters and the
-  tabs. `js/data311.js` reads the data. `js/columns.js` and `js/towers.js` draw the 3D columns.
-  `js/shapes.js` and `js/addresssearch.js` are plain functions. The rest comes from the modules the other
-  pages use: `map.js` (street map), `piles.js` (agency groups, circles), `filterstate.js`,
-  `typechanges.js`, `place.js`, `report.js`.
+- **Files.** `explore.html` has the page. `js/explore.js` only starts it. The code sits in small files, by job:
+
+  | Folder | What it does | Start here |
+  |---|---|---|
+  | `js/state/` | What is picked: area, dates, filters, the link. | `state.js` holds `view`, the one thing every part shares. |
+  | `js/data/` | Reads the 311 files and keeps them in the browser. | `../data311.js` lists what the pages may use. |
+  | `js/layers/` | What is on the map: areas, circles, 3D columns, the spot you typed. | `map.js` makes the map. |
+  | `js/ui/` | What is around the map: panel, card, strip, filters, dates. | `shell.js` runs the shape of the page. |
+  | `js/tabs/` | Changes, Response, Requests, Report. | `page.js` opens a tab. |
+  | `js/address/` | The address page. | `page.js` |
+  | `js/core/` | Shared by BetaNYC's maps. **Not changed here** (see below). | `CORE.json` |
+
+  `js/load.js` says what to read for a view, and `js/render.js` draws it. The rest comes from the modules the other
+  pages use: `map.js` (street map), `piles.js` (agency groups, circles), `shapes.js`, `addresssearch.js`,
+  `filterstate.js`, `typechanges.js`, `place.js`, `report.js`.
+- **The shared core.** `js/core/` and `js/betanyc-count.js` are copies from
+  [BikeStat's `map-core/`](https://github.com/BetaNYC/bikestat/tree/main/map-core): 3D columns, tilt, "Near me",
+  shapes, reports and the visit counter. To change one, change it there. Then copy it here, from a clone of that repo, and
+  run `stamp_assets.py`:
+
+  ```bash
+  node map-core/sync_core.mjs <commit> <this repo> --to v2/site/js/core --put betanyc-count.js=v2/site/js/betanyc-count.js
+  ```
+
+  `js/core/CORE.json` says which commit is here. `tests-js/core.test.mjs` fails if a copied file was changed by hand.
+  Two parts are not used: `packed.js` and the core's own file loader. BoardStat reads small pieces of
+  Parquet files, which they do not do. BoardStat also keeps its own rounding for circles and its own number tags on towers.
 - **Data.** Not the nightly build in `site/data/`, but BetaNYC's shared 311 files,
   `https://data.beta.nyc/311/files.json`: one Parquet file for each community district and year, with
   the area ids already in it, and monthly counts for every kind of area. They are made again every night
@@ -928,20 +949,20 @@ still opens the district page.
 - **Totals or every request.** The city and the boroughs show totals, from the monthly counts. Description, status and
   agency are not in those, so for them the page reads `details`: the same counts split finer, for each community
   district, about 0.4 MB a year. It reads them when one of those filters is on, or when "Filter by kind" is open
-  (`loadSplit` in `data311.js`, `splitCounts` in `explore.js`). Until the data server makes these files, the page says
+  (`loadSplit` in `data/split.js`, `splitCounts` in `state/count.js`). Until the data server makes these files, the page says
   that those filters need a smaller area. Every smaller area loads its requests, for the months picked, and then what it takes to count the year before.
 - **A whole borough.** Its map draws `busy`: every address with 20 or more requests in any one year, and all its
   requests, counted (`loadBusy`; about 1 MB for Brooklyn and a year). So the count at a dot is right for any dates and
   filters, but quieter addresses are not drawn, and the page says so. Until the data server makes these files, a borough
   has totals only. Response, the request list, Report and exact days need every request: "Read every request" loads them
-  (`deep` in `explore.js`), about 30 MB for Brooklyn and two years, 5 seconds and about 1 GB of memory on a desktop.
+  (`view.deep`), about 30 MB for Brooklyn and two years, 5 seconds and about 1 GB of memory on a desktop.
   Phones should pick a smaller area, and the page says that too.
 - **The rest of a request.** The list shows the 311 number, the closing date and what the agency wrote. Those columns are
   read only for the parts of the files the 60 requests on screen are in (`cells`). The CSV reads 23 of the City's columns.
 - **The total comes first (2.0, #228).** It needs only the monthly counts of the one area that is picked, or of the city: 0.1 MB. It is on the
-  screen before the map is (`firstTotal` in `explore.js`), with its change from the year before. The counts of the other
+  screen before the map is (`firstTotal` in `ui/total.js`), with its change from the year before. The counts of the other
   areas come last, for the shades. The map does not wait for its streets (`style.load`, not `load`).
-- **Slow phones.** `data311.js` reads a file's index, then only the months, neighborhoods and columns the screen
+- **Slow phones.** `data/parquet.js` reads a file's index, then only the months, neighborhoods and columns the screen
   needs, and keeps them while the area stays picked. The total comes first (from the counts), then the map,
   then the change from the year before. Closing dates load only for the Response and Report tabs. A bar shows
   how much is in, and the page asks before anything over 10 MB (`BIG`; today only the monthly report, for the
@@ -959,7 +980,7 @@ still opens the district page.
   `analytics.js`), because its "history event" page views would send the address bar and cannot be turned
   off from code. GoatCounter counts the visit, with the district only.
 - **3D.** One disk is one request, with no limit. Columns keep one size on the screen at every zoom
-  (`columns.js`, a MapLibre custom layer). They open as whole towers:
+  (`core/columns.js`, a MapLibre custom layer; `layers/columns.js` gives it the requests). They open as whole towers:
   every disk squeezed alike until the tallest fits. "See big disks" stops the squeeze (`disks=1` in the link).
   Districts are never shaded or raised in 3D: they get outlines only, black in 3D and flat, because white got lost
   in the white roads. Lines get thinner from far away, neighborhoods most, so they don't run together on a phone.
@@ -971,7 +992,7 @@ still opens the district page.
   to the map as it was left (`tabs.js`): the map keeps its own address in `sessionStorage` when it closes, for that
   browser tab only. The bottom of Map options has one source line and a link to About.
 - **Screen readers.** `#say` is the one place that says what changed: the area, the total and the dates, or the name of
-  the tab, once, when loading is done (`announce` in `explore.js`). The strip is not a live region, because it
+  the tab, once, when loading is done (`announce` in `ui/page.js`). The strip is not a live region, because it
   changes several times on the way. When a button goes away or a page is drawn again, focus moves to a sensible place.
   Checked with the browser's accessibility tree and a keyboard, **not yet by a person using a screen reader**.
 - **iPhone Duo, closed.** When Safari shrinks its toolbar the page is 466x678 and Safari's own buttons sit on its

@@ -1,4 +1,4 @@
-"""The parts of the 311 files a page reads stay in the browser (data311.js), so a second visit asks for almost nothing (2.0, #228)."""
+"""The parts of the 311 files a page reads stay in the browser (js/data/parts.js), so a second visit asks for almost nothing (2.0, #228)."""
 import base64
 import json
 import struct

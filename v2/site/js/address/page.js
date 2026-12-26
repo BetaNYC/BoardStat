@@ -6,7 +6,7 @@
 // the year before with older open requests, the tax lot, the districts to compare with, the map, and last the
 // lists in the filter form. If one of them does not load, its section says so and offers to try again.
 import { loadList, madeAt, sameList, getLines, sharesOf } from '../data311.js';
-import { STALE_HOURS, el, setStatus, fmtInt, fmtDate, renderDataStatus, renderChanges, monthLabel } from '../lib.js';
+import { el, setStatus, fmtInt, fmtDate, renderDataStatus, renderChanges, monthLabel } from '../lib.js';
 import { NOT_CLOSED, filtersFromParams, filtersToParams, describeFilters, keepKnownStatus, isLot, getListOrder } from '../filterstate.js';
 import { createFilterForm, DATE_ORDER_MSG, matchMsg } from '../filterform.js';
 import { parsePlace } from '../place.js';
