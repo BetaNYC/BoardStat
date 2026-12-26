@@ -7,6 +7,7 @@ import { bar, copyLink } from '../state/link.js';
 import { canDot, nm, picked, shape } from '../state/pick.js';
 import { combo } from './combo.js';
 import { map } from '../layers/map.js';
+import { blank, failed } from './total.js';
 import { fc, fit, typed } from '../layers/tools.js';
 import { refresh } from '../load.js';
 import { startPen, stopPen } from './draw.js';
@@ -42,8 +43,15 @@ export async function setArea(k, i = null, zoom = true, showAreaCard = zoom) {
   chooser(same && i !== null);
   ui.where(nm(), picked() && 'All of NYC');
   map.getSource('shape').setData(fc([]));
+  $('#total').textContent = $('#now').textContent = 'Loading…'; // from here on, the name is the new place's
+  blank();
   if (!shape()) {
-    const g = await lines(k === 'city' ? 'cd' : k);
+    let g;
+    try {
+      g = await lines(k === 'city' ? 'cd' : k);
+    } catch (e) {
+      return failed(n, e);
+    }
     if (view.kind !== k || view.id !== i) return;
     map.getSource('cd').setData(g); // even when the dates or a filter have changed since: the area is still this one
   }
@@ -51,7 +59,7 @@ export async function setArea(k, i = null, zoom = true, showAreaCard = zoom) {
   if (zoom && !shape()) toArea();
   if (n !== view.turn) return;
   await refresh();
-  if (n + 1 === view.turn && i !== null && !view.rows && showAreaCard && ui.tab() === 'map' && !(isSheet() && canDot())) ui.showCard(areaCard()); // on a phone the card would hide a borough's dots, and the strip has the total
+  if (n + 1 === view.turn && i !== null && !view.rows && view.loadedFor && showAreaCard && ui.tab() === 'map' && !(isSheet() && canDot())) ui.showCard(areaCard()); // on a phone the card would hide a borough's dots, and the strip has the total
 }
 const say = (t) => {
   const el = $('#picksay');

@@ -421,3 +421,12 @@ def test_build_runs_the_borough_check_before_the_manifest():
     src = open(bb.__file__, encoding="utf-8").read()
     build = src[src.index("def build("):src.index("def agreement_report(")]
     assert build.index("check_borough_files(out_dir, borough_files, districts[\"cd\"])") < build.index('(out_dir / "manifest.json").write_text')
+
+
+def test_a_month_without_rows_stops_the_build(tmp_path, built):
+    """#228: a month that is over and empty is a download that went wrong. The month that is going on may be empty: January 1."""
+    cd, cc, raw = tmp_path / "cd.geojson", tmp_path / "cc.geojson", tmp_path / "jan.csv.gz"
+    go = lambda end: bb.build([raw], cd, cc, tmp_path / "map.csv", tmp_path / "out2", dt.date(2026, 1, 1), end, sources={"service_requests": {"id": "fixture"}}, now=dt.datetime(2026, 3, 1, tzinfo=dt.UTC))
+    with pytest.raises(bb.PipelineError, match="No 311 rows for 2026-02;"):
+        go(dt.date(2026, 3, 2))
+    assert go(dt.date(2026, 2, 1))["counts"]["total"] == 7  # February has only begun

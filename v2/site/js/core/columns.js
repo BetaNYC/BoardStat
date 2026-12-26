@@ -67,42 +67,76 @@ export function columnLayer({ id, colors, size }) {
 	/** @type {Record<string, WebGLUniformLocation | null>} */ let uniform = {};
 	/** Where each column stands, counted from the first one: whole-world numbers are too coarse for the graphics card. @type {Map<Column, number[]>} */
 	let at = new Map();
-	/** Set while the graphics card is lost: how to put the layer back. @type {{before?: string, visibility: any} | null} */
+	/** Set while the graphics card is lost: how to put the layer back. @type {{above: string[], visibility: any} | null} */
 	let lost = null;
+	/** Did this layer draw in the frame that is being made? */
+	let drew = false;
 	let origin = [0, 0], most = 0, pieces = new Float32Array(), dirty = false;
 	/** The last frame: the matrix, a disk's radius in pixels, and its radius and thickness on the map. @type {{m: number[], r: number, wide: number, step: number} | null} */
 	let last = null;
 
-	const shown = () => !!last && map.getLayoutProperty(id, 'visibility') !== 'none';
+	/** Is this very layer on the map? A new style drops it without telling it. @param {any} m the map */
+	const isOn = (m) => !!m?.style && m.getLayer(id)?.implementation === layer;
+	const shown = () => !!last && isOn(map) && map.getLayoutProperty(id, 'visibility') !== 'none';
 
 	/** Phones take the graphics card away from a page in the background. MapLibre then builds the map again, but not
 	 * a custom layer, so this one puts itself back: in the same place, seen or hidden as before. @param {any} m the map */
 	function watch(m) {
 		const remember = () => {
-			if (!m.style || !m.getLayer(id)) return; // too late to ask, or not on the map
+			if (!isOn(m)) return; // too late to ask, or not on the map
 			const order = m.getLayersOrder();
-			lost = { before: order[order.indexOf(id) + 1], visibility: m.getLayoutProperty(id, 'visibility') };
+			lost = { above: order.slice(order.indexOf(id) + 1), visibility: m.getLayoutProperty(id, 'visibility') };
 		};
 		const back = () => {
 			if (lost) m.once('style.load', () => {
 				const was = lost;
 				lost = null;
-				if (!was || m.getLayer(id)) return;
-				m.addLayer(layer, was.before && m.getLayer(was.before) ? was.before : undefined);
+				if (!was || isOn(m)) return;
+				if (m.getLayer(id)) return letGo(); // the page put another one in its place
+				m.addLayer(layer, was.above.find((other) => m.getLayer(other))); // the next one up may not be back yet
 				if (was.visibility) m.setLayoutProperty(id, 'visibility', was.visibility);
 			});
+		};
+		const settle = () => {
+			if (!lost && !isOn(m)) letGo(); // a new style came, without this layer
+		};
+		const drawn = () => {
+			if (!drew) last = null; // hidden in this frame: what we knew of the view is old
+			drew = false;
 		};
 		const box = m.getContainer();
 		box.addEventListener('webglcontextlost', remember, true); // on its way down to the canvas, before MapLibre hears it
 		m.on('webglcontextlost', remember); // MapLibre says this too when it starts its workers again
 		m.on('webglcontextrestored', back);
+		m.on('style.load', settle);
+		m.on('render', drawn);
+		m.on('remove', letGo);
 		return () => {
 			box.removeEventListener('webglcontextlost', remember, true);
 			m.off('webglcontextlost', remember);
 			m.off('webglcontextrestored', back);
+			m.off('style.load', settle);
+			m.off('render', drawn);
+			m.off('remove', letGo);
 		};
 	}
 	/** @type {(() => void) | null} */ let unwatch = null;
+
+	/** Give back what the graphics card holds. */
+	function release() {
+		if (!map) return;
+		gl.deleteProgram(program);
+		gl.deleteVertexArray(shape);
+		for (const b of buffers) gl.deleteBuffer(b);
+		map = last = null;
+	}
+	/** Off the map for good, unless the page adds it again. */
+	function letGo() {
+		lost = null;
+		unwatch?.();
+		unwatch = null;
+		release();
+	}
 
 	/**
 	 * How near the viewer a column is where the line of sight through a point of the screen meets it, or Infinity
@@ -177,6 +211,7 @@ export function columnLayer({ id, colors, size }) {
 		},
 		/** MapLibre calls this when the layer is added, and again after the graphics card was lost. @param {any} m @param {WebGL2RenderingContext} g */
 		onAdd(m, g) {
+			letGo(); // a new style may have dropped it without a word
 			map = m;
 			gl = g;
 			const part = (/** @type {number} */ kind, /** @type {string} */ source) => {
@@ -217,20 +252,15 @@ export function columnLayer({ id, colors, size }) {
 			attribute('a_color', 3, 28, 16, 1);
 			gl.bindVertexArray(null);
 			dirty = true;
-			unwatch ??= watch(m);
+			unwatch = watch(m);
 		},
 		onRemove() {
-			if (!lost) {
-				unwatch?.();
-				unwatch = null;
-			}
-			gl.deleteProgram(program);
-			gl.deleteVertexArray(shape);
-			for (const b of buffers) gl.deleteBuffer(b);
-			map = last = null;
+			if (lost) release(); // and wait for the graphics card
+			else letGo();
 		},
 		/** @param {WebGL2RenderingContext} _ @param {any} args */
 		render(_, args) {
+			drew = true;
 			if (dirty) {
 				gl.bindBuffer(gl.ARRAY_BUFFER, buffers[1]);
 				gl.bufferData(gl.ARRAY_BUFFER, pieces, gl.STATIC_DRAW);

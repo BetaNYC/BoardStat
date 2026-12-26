@@ -1,20 +1,19 @@
 // Loading. Only the months, columns and kinds of area the choices need: most phones are on a slow connection.
 import * as DB from './data311.js';
-import { $ } from './ui/dom.js';
+import { $, fmt, mon } from './ui/dom.js';
 import { PG } from './tabs/page.js';
 import { agencyWord } from './state/link.js';
-import { announce, failed, firstTotal, plainCounts, progress, waiting } from './ui/total.js';
+import { announce, blank, failed, firstTotal, plainCounts, progress, waiting } from './ui/total.js';
 import { canCompare, finer, full, keysFor, monthsNow, shape, spec, TWO, when, wide, yearsPicked } from './state/pick.js';
-import { columns } from './layers/columns.js';
 import { map } from './layers/map.js';
-import { fc } from './layers/tools.js';
 import { firstCounts } from './data/first.js';
 import { kindBox, showDays } from './ui/filters.js';
 import { loadTypeChanges, typeChanges } from './state/names.js';
-import { ms, YEARS, yr } from './state/list.js';
+import { GEO, LAST, ms, YEARS, yr } from './state/list.js';
+import { setArea } from './ui/area.js';
 import { render } from './render.js';
-import { splitCounts } from './state/count.js';
-import { ui } from './ui/page.js';
+import { splitCounts, sumOf } from './state/count.js';
+import { notice, ui } from './ui/page.js';
 import { view } from './state/state.js';
 
 /** Months x to y with everything, and from lo to count (the year before). closed: with closing dates. */
@@ -42,18 +41,16 @@ export async function refresh() {
     if (full()) view.rows = view.sets.find((d) => covers(d, w));
     return render(); // nothing new to read, like a change of tab
   }
-  if (wait) $('#total').textContent = $('#now').textContent = 'Loading…';
-  if (wait) announce('Loading…', 1500);
-  if (full() && !view.sets.some((d) => covers(d, w, w.x))) {
-    // the circles are for other months: take them away, so nobody reads them, or taps one, as these
-    view.piles = [];
-    view.onMap = null;
-    map.getSource('q').setData(fc([]));
-    columns();
+  if (wait) {
+    $('#total').textContent = $('#now').textContent = 'Loading…';
+    announce('Loading…', 1500);
+    blank(!(full() && view.sets.some((d) => covers(d, w, w.x)))); // the circles may stay when only the year before is missing
   }
   if (ui.tab() !== 'map') PG.innerHTML = '<h2>Loading…</h2><p class="loading"></p>';
   let before = null;
   try {
+    if (wait) await DB.checkFiles();
+    if (n !== view.turn) return;
     if (wait && plainCounts()) {
       await firstCounts(view.kind, view.id, w.ys);
       if (n !== view.turn) return;
@@ -103,6 +100,7 @@ export async function refresh() {
       }
       view.rows = view.sets.find((d) => covers(d, w)) ?? d;
     }
+    gaps(w);
     kindBox();
     view.loadedFor = key;
   } catch (e) {
@@ -111,6 +109,20 @@ export async function refresh() {
   render();
   // Last, the counts of every other area of this kind, for the shades when someone goes back to all of them.
   if (view.id !== null) Promise.resolve(before).then(() => n === view.turn && DB.loadCounts(w.ys, [view.kind])).catch(() => {});
+}
+/** A month with nothing in the whole city, or an area with fewer requests than its monthly counts say: files are missing.
+ *  Say it. The two agree to the last request in the files we checked (2026-12-25: every area of every kind). */
+function gaps(w) {
+  const city = sumOf(view.counts.all),
+    none = ms.findIndex((_, i) => i >= w.lo && i <= Math.min(w.y, LAST) && !city[i]);
+  if (none >= 0) return notice(`The data has nothing for ${mon(ms[none])}. That is a gap in our files, not a quiet month, so these numbers are too low.`);
+  const d = view.rows;
+  if (!d || shape() || view.id === null) return;
+  const v = DB.monthsBy(view.kind, [], ms)[view.id] ?? [],
+    want = v.slice(d.x, d.y + 1).reduce((s, x) => s + x, 0);
+  let have = 0;
+  for (const m of d.m) if (m >= d.x && m <= d.y) have++;
+  if (have !== want) notice(`Some requests are missing from our files: the monthly counts say ${fmt(want)} here, and the files have ${fmt(have)}.`);
 }
 /** Put the year before behind the requests that are here, then show the change. */
 async function yearBefore(n, d, lo) {
@@ -126,7 +138,9 @@ document.addEventListener('click', (e) => {
     const [x, y] = monthsNow();
     view.deep = [Math.min(x, view.deep?.[0] ?? x), Math.max(y, view.deep?.[1] ?? y)];
     ui.closeCard();
-  } else if (!e.target.closest('[data-again]')) return;
+  } else if (e.target.closest('[data-again]')) {
+    if (!shape() && !GEO[view.kind === 'city' ? 'cd' : view.kind]) return setArea(view.kind, view.id); // its lines did not come either
+  } else return;
   (ui.tab() === 'map' ? map.getCanvas() : PG).focus({ preventScroll: true }); // the button goes away
   refresh();
 });

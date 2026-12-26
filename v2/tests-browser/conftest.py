@@ -67,10 +67,12 @@ def vendor_file(url: str) -> Path:
     return VENDOR / parts.hostname / f"{key}-{name}"
 
 
-def fulfill_shared(route) -> None:
-    """A file of fixture-data/shared/, whole or the bytes asked for, as data.beta.nyc answers."""
-    body = (SHARED / urlsplit(route.request.url).path.removeprefix("/311/")).read_bytes()
-    headers = {"access-control-allow-origin": "*", "access-control-allow-headers": "range", "content-type": "application/octet-stream"}
+def fulfill_shared(route, body: bytes | None = None) -> None:
+    """A file of fixture-data/shared/, or `body`, whole or the bytes asked for, as data.beta.nyc answers."""
+    if body is None:
+        body = (SHARED / urlsplit(route.request.url).path.removeprefix("/311/")).read_bytes()
+    headers = {"access-control-allow-origin": "*", "access-control-allow-headers": "range", "content-type": "application/octet-stream",
+               "access-control-expose-headers": "Content-Range, ETag", "etag": f'"{hashlib.sha256(body).hexdigest()[:12]}"'}
     asked = serve.RANGE_RE.match(route.request.headers.get("range", ""))
     if not asked:
         return route.fulfill(status=200, body=body, headers=headers)

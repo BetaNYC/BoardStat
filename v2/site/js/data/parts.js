@@ -33,8 +33,25 @@ function store(name, most) {
 export const requests = store('boardstat-311', 2000), // about 20 areas
   streets = store('boardstat-streets', 600); // about 40 MB
 
-/** Bytes a up to b of the file at address u, from `keep` if they are there. */
-export async function part(u, a, b, { keep = null, signal, again = true } = {}) {
+/** The files were made again after this page opened. What it reads now does not belong with what it has. */
+export class DataChangedError extends Error {
+  constructor() {
+    super('The data was rebuilt after this page opened');
+    this.name = 'DataChangedError';
+    globalThis.dispatchEvent?.(new Event('boardstat-newdata')); // the map says so, whatever it was reading
+  }
+}
+const tags = new Map(); // address: the version of that file, in the server's own words
+/** Is this answer from the file we know? size: how big the list of files says it is. `all`: how big it is now. */
+function check(u, r, all, size) {
+  if (!size) return; // the street map: its version is in its name
+  const tag = r.headers.get('ETag');
+  if ((all && all !== size) || (tag && tags.has(u) && tags.get(u) !== tag)) throw new DataChangedError();
+  if (tag) tags.set(u, tag);
+}
+
+/** Bytes a up to b of the file at address u, from `keep` if they are there. size: how many bytes the whole file must have. */
+export async function part(u, a, b, { keep = null, signal, size = 0, again = true } = {}) {
   const name = `${u}&bytes=${a}-${b - 1}`,
     had = await keep?.get(name);
   if (had) return had;
@@ -45,11 +62,15 @@ export async function part(u, a, b, { keep = null, signal, again = true } = {}) 
       r.body?.cancel();
       throw new Error(`the server does not send parts of ${u}`); // the street map is 236 MB
     }
-    const d = r.status === 206 ? await r.arrayBuffer() : (await r.arrayBuffer()).slice(a, b); // 200: the server sent the whole file
-    if (d.byteLength === b - a) keep?.put(name, d);
+    const all = await r.arrayBuffer(),
+      d = r.status === 206 ? all : all.slice(a, b); // 200: the server sent the whole file
+    if (r.status === 206) check(u, r, +(r.headers.get('Content-Range')?.split('/')[1] ?? 0), size);
+    else check(u, r, all.byteLength, size);
+    if (d.byteLength !== b - a) throw new Error(`only a piece of ${u} came`);
+    keep?.put(name, d);
     return d;
   } catch (e) {
-    if (again && !signal?.aborted) return part(u, a, b, { keep, signal, again: false }); // phones lose the connection for a moment
+    if (again && !signal?.aborted && e.name !== 'DataChangedError') return part(u, a, b, { keep, signal, size, again: false }); // phones lose the connection for a moment
     throw e;
   }
 }

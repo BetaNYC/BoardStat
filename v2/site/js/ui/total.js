@@ -6,6 +6,8 @@ import { canCompare, exact, finer, full, shape, when, wide } from '../state/pick
 import { change, cut } from '../state/count.js';
 import { filterWords } from '../state/link.js';
 import { label, LAST, ms } from '../state/list.js';
+import { columns } from '../layers/columns.js';
+import { fc } from '../layers/tools.js';
 import { map } from '../layers/map.js';
 import { ui } from './page.js';
 import { view } from '../state/state.js';
@@ -47,10 +49,23 @@ export function waiting() {
   $('#now').textContent = 'Loading…';
   map.setFilter('cd-on', ['==', ['get', 'id'], shape() ? '' : (view.id ?? '')]); // where it will be
 }
+/** Take the last choice's numbers off the page: while the next one loads, and when it did not. Else they are read as its own. */
+export function blank(circlesToo = true) {
+  $('#bars').classList.add('old'); // drawBars shows them again
+  $('#names').innerHTML = $('#yrnote').innerHTML = '';
+  for (const el of document.querySelectorAll('[data-n]')) el.textContent = '';
+  map.setPaintProperty('cd', 'fill-color', '#d9dce0');
+  if (!circlesToo) return;
+  view.piles = [];
+  view.onMap = null;
+  map.getSource('q').setData(fc([]));
+  columns();
+}
 export function failed(n, e) {
   console.info(e.message);
   if (n !== view.turn) return;
   view.loadedFor = '';
+  blank();
   $('#total').innerHTML = 'This did not load. <button type="button" class="go" data-again>Try again</button>';
   $('#now').textContent = 'This did not load.';
   announce('This did not load. There is a Try again button.');

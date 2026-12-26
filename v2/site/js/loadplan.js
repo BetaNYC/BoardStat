@@ -17,6 +17,7 @@
 // (DuckDB-WASM's read-ahead still re-fetches bytes; district.js says where and how much.)
 // district.js uses the two steps on borough pages only, and createLoader for every page.
 
+import { DataChangedError } from './data/parts.js';
 import { lit } from './filtersql.js';
 
 export const LOAD_BACK_MONTHS = 12;
@@ -134,12 +135,7 @@ export function latestOnly() {
 }
 
 /** Thrown when the data was rebuilt after the page opened: appending would mix two builds. */
-export class DataChangedError extends Error {
-  constructor() {
-    super('The data was rebuilt after this page opened');
-    this.name = 'DataChangedError';
-  }
-}
+export { DataChangedError };
 
 /**
  * Before anything is added to the table: the nightly build replaces the files in place,

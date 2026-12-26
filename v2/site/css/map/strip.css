@@ -156,4 +156,7 @@
   -webkit-mask: repeating-linear-gradient(135deg, #000 0 2px, #0004 2px 4px);
   mask: repeating-linear-gradient(135deg, #000 0 2px, #0004 2px 4px);
 }
-
+/* the last choice's bars, while the next one loads */
+#bars.old {
+  visibility: hidden;
+}

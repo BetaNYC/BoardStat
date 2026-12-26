@@ -143,11 +143,12 @@ export function createLoader({ fetch: get = (...a) => globalThis.fetch(...a), tr
 		if (f.done) return f.file;
 		const mine = f;
 		mine.waiting++;
-		if (onProgress) mine.tell.add(onProgress);
+		const hear = onProgress && ((/** @type {Progress} */ p) => onProgress(p)); // one for each caller, also when two give the same function
+		if (hear) mine.tell.add(hear);
 		if (!signal) return mine.file;
 		return new Promise((ok, no) => {
 			const leave = () => {
-				if (onProgress) mine.tell.delete(onProgress);
+				if (hear) mine.tell.delete(hear);
 				if (--mine.waiting === 0 && !mine.done) {
 					if (kept.get(as) === mine) kept.delete(as); // a later ask starts again
 					mine.stop.abort(signal.reason);

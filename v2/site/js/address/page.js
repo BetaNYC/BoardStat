@@ -5,12 +5,12 @@
 // thing at a time so a slow phone is not asked for everything at once: the charts' code, where each request is,
 // the year before with older open requests, the tax lot, the districts to compare with, the map, and last the
 // lists in the filter form. If one of them does not load, its section says so and offers to try again.
-import { loadList, sameList, getLines, sharesOf } from '../data311.js';
+import { loadList, checkFiles, yearWithout, getLines, sharesOf } from '../data311.js';
 import { el, setStatus, fmtInt, fmtDate, renderDataStatus, renderChanges, monthLabel } from '../lib.js';
 import { NOT_CLOSED, filtersFromParams, filtersToParams, describeFilters, keepKnownStatus, isLot, getListOrder } from '../filterstate.js';
 import { createFilterForm, DATE_ORDER_MSG, matchMsg } from '../filterform.js';
 import { parsePlace } from '../place.js';
-import { priorFrom, monthsBefore, DataChangedError, loadFailedText } from '../loadplan.js';
+import { priorFrom, monthsBefore, loadFailedText } from '../loadplan.js';
 import { reportLinkHref } from '../report.js';
 import '../ui/pickers.js';
 import { addressRows, cell, csvRow, CSV_COLUMNS, WHERE } from './rows.js';
@@ -44,7 +44,6 @@ let LIST, first, end, viewStart, now, newest, store, form;
 let s, boot = null, all = [], shown = [], total = 0, listPage = 0, chosenType = null, lot = null, mapCtx = null;
 // ---- what has loaded for the current filters
 let turn = 0, failedOnce = false, charts = false, placed = false, before = '', shares = null, listsFor = '';
-let checked = Date.now();
 
 const defaults = () => ({ start: viewStart, end });
 const defaultFilters = () => ({ ...defaults(), agencies: [], types: [], descs: [], descEx: false, status: '', addr: ADDR, bbl: s?.bbl ?? '' });
@@ -59,16 +58,19 @@ const mb = (n) => `${Math.max(0.1, n / 1e6).toFixed(1)} MB`;
 function drawNumbers() {
   shown = count.pick(all, s);
   total = shown.length;
+  fresh('kpis', 'agency-resp');
   panel.drawKpis(count.kpis(shown));
   drawTop();
   panel.drawAgencies(count.byAgency(shown), s, applyNow);
 }
 function drawTop() {
+  fresh('top', 'descriptors');
   panel.drawTop(count.topTypes(shown), chosenType, (t) => { chosenType = chosenType === t ? null : t; drawTop(); });
   panel.drawDescriptions(chosenType ? count.descriptions(count.pick(all, s, { skipDesc: true }), chosenType) : [], chosenType, s, applyNow);
 }
 const beforeKey = () => `${s.start}|${priorFrom(s, first)}`;
 async function drawMonthly(failed = null) {
+  fresh('monthly');
   const last = lastDay(), to = s.end < last ? s.end : last;
   const tc = s.types.length ? await import('../typechanges.js').catch(() => null) : null;
   chart.drawMonthly(count.monthly(all, s, { first, newest, end: to, last }), s, { first, end: to, newest, last, waiting: before !== beforeKey(), failed, tc });
@@ -76,30 +78,33 @@ async function drawMonthly(failed = null) {
 async function drawCharts() {
   if (!charts) return;
   await drawMonthly();
+  fresh('agency', 'timeline');
   chart.drawAgency(count.agencyStatus(shown));
   chart.drawTimeline(count.timeline(shown), here());
   if (shares) drawShares();
 }
 function drawShares() {
+  fresh('acmp');
   const names = [`${here().charAt(0).toUpperCase()}${here().slice(1)}`, shares.cd ? labelOf('cd', shares.cd) : 'Community district', shares.cc ? labelOf('cc', shares.cc) : 'Council district'];
   chart.drawShares(count.shares(all, s, shares.rows.cd ?? [], shares.rows.cc ?? []), here(), names);
 }
-const drawBacklog = () => panel.drawBacklog(count.backlog(all, s), s.start, first, (agency) => {
+const drawBacklog = () => (fresh('backlog'), panel).drawBacklog(count.backlog(all, s), s.start, first, (agency) => {
   applyNow(() => ({ end: panel.dayBefore(s.start), start: first, status: NOT_CLOSED, ...(agency ? { agencies: [agency] } : {}) }));
   $('filters-bar').scrollIntoView({ block: 'start' });
 });
 let sorted = [];
-const drawList = () => panel.drawList(sorted, listPage, now, LIST.generated_at);
+const drawList = () => { fresh('detail', 'page-label'); $('download').disabled = false; panel.drawList(sorted, listPage, now, LIST.generated_at); };
 
 // ---- loading
-const progress = (n) => (done, size) => { if (n === turn) setStatus($('status'), `Loading requests from ${fmtDate(s.start)} on… ${mb(done)} of ${mb(size)}`); };
-
-/** The files are made again every night. If that happened since the page opened, do not mix the two. */
-async function checkFiles() {
-  if (Date.now() - checked < 3e5) return;
-  if (!(await sameList().catch(() => true))) throw new DataChangedError();
-  checked = Date.now();
+/** What shows a number. While new filters load, and if they fail, the last ones' numbers are not on the page: they would be read as the new ones. */
+const NUMBERS = ['kpis', 'top', 'descriptors', 'monthly', 'timeline', 'acmp', 'acmp-note', 'agency-resp', 'agency', 'backlog', 'map', 'map-note', 'detail', 'page-label', 'same-lot'];
+function old() {
+  for (const x of NUMBERS) $(x).classList.add('old');
+  $('download').disabled = true; // it saves what the list shows
+  shares = null;
 }
+function fresh(...ids) { for (const x of ids) $(x).classList.remove('old'); }
+const progress = (n) => (done, size) => { if (n === turn) setStatus($('status'), `Loading requests from ${fmtDate(s.start)} on… ${mb(done)} of ${mb(size)}`); };
 
 /** "Report a data problem" hands over this page's place, dates and filters, never the address. */
 const reportLink = () => { $('report-link').href = reportLinkHref('address.html', filtersToParams(geo, id, s, defaults())); };
@@ -112,6 +117,7 @@ async function refresh() {
   describeForPrint();
   listPage = 0;
   setStatus($('status'), 'Updating…');
+  old();
   try {
     await checkFiles();
     // A status in a link counts only if the district's requests have it.
@@ -153,12 +159,12 @@ async function theRest(n) {
       if (n === turn) { failedOnce = true; failed(); }
     }
   };
-  const again = (where, text) => () => panel.drawFailed(where, text, refresh);
+  const again = (where, text) => () => { fresh(where); panel.drawFailed(where, text, refresh); };
   await step(async () => {
-    const fresh = !charts;
+    const first = !charts;
     await chart.loadPlot();
     charts = true;
-    if (fresh && n === turn) await drawCharts();
+    if (first && n === turn) await drawCharts();
   }, () => {});
   await step(async () => {
     await store.place(shown);
@@ -190,6 +196,7 @@ async function theRest(n) {
     await store.period(s.start, s.end, null, lot);
     if (n !== turn) return;
     all = await store.rows();
+    fresh('same-lot');
     panel.drawSameLot(count.sameLot(all, s, lot), lot, { geo, id, s, defaults: defaults() });
   }, () => { $('same-lot').hidden = false; again('same-lot', 'The other addresses on this tax lot did not load.')(); });
   await step(compare, again('acmp', 'The shares for the two districts did not load.'));
@@ -228,6 +235,7 @@ async function compare() {
   const extra = keep.toString() ? `&${keep}` : '';
   const open = (g, i, cls) => (i === null ? [] : [el('li', {}, el('a', { class: cls, href: `district.html?geo=${g}&id=${encodeURIComponent(i)}${extra}` }, `Open ${labelOf(g, i)}`))]);
   $('acmp-links').replaceChildren(...open('cd', cd, 'button'), ...open('cc', cc, 'button secondary'));
+  fresh('acmp-note');
   $('acmp-note').textContent = `Share of each problem among requests at ${here()}, next to the same share across ${names.join(' and ') || 'its districts'}. ` +
     `The address uses your From and To dates; the districts use whole months, ${monthLabel(a)} to ${monthLabel(b)}. Problem, description, agency and status filters do not apply here.`;
   const n = turn, rows = await sharesOf([['cd', cd], ['cc', cc]].filter((x) => x[1] !== null), a, b);
@@ -237,19 +245,25 @@ async function compare() {
 }
 
 async function drawMap() {
-  const { setupRequestMap, showPoints, mapNoteText, renderMapLegend } = await import('../requestmap.js');
+  const n = turn, { setupRequestMap, showPoints, mapNoteText, renderMapLegend } = await import('../requestmap.js');
+  if (n !== turn) return;
   const points = sorted.map((r) => ({
     x: cell(r, 'longitude'), y: cell(r, 'latitude'), t: r.type, d: r.desc, s: r.status, created: new Date(r.created).toISOString().slice(0, 10),
     addr: cell(r, 'incident_address') ?? [cell(r, 'intersection_street_1'), cell(r, 'intersection_street_2')].filter(Boolean).join(' & '),
   })).filter((p) => p.y !== null);
   const at = points.length ? { center: [points[0].x, points[0].y], zoom: 17 } : null;
-  if (!mapCtx) {
+  // One map, also when new filters come while it is being made.
+  mapCtx ??= (async () => {
     renderMapLegend($('map-legend'), {});
     const lines = await getLines(geo);
     for (const f of lines.features) f.properties.id = Number(f.properties.id);
-    mapCtx = await setupRequestMap('map', { geo, geoId: id, lines, at });
-  } else if (at) mapCtx.map.jumpTo(at);
-  const on = showPoints(mapCtx, points);
+    return setupRequestMap('map', { geo, geoId: id, lines, at });
+  })().catch((e) => { mapCtx = null; throw e; });
+  const ctx = await mapCtx;
+  if (n !== turn) return; // newer filters draw their own
+  if (at) ctx.map.jumpTo(at);
+  const on = showPoints(ctx, points);
+  fresh('map', 'map-note');
   $('map-note').textContent = mapNoteText(total, on.count);
 }
 
@@ -331,6 +345,7 @@ async function main() {
   const years = LIST.years.toSorted((x, y) => x.year - y.year), read = years.at(-1).source_last_updated, isWholeLot = isLot(params.get('bbl'));
   first = years[0].first_day;
   const made = nycLocal(LIST.generated_at);
+  const gap = yearWithout(area.cds);
   now = Date.parse(`${made}Z`);
   end = made.slice(0, 10);
   viewStart = monthsBefore(end, 12) > first ? monthsBefore(end, 12) : first;
@@ -338,6 +353,7 @@ async function main() {
   store = addressRows({ geo, id, cds: area.cds.map(Number), addr: ADDR, lot: s.bbl, first, now });
   boot = store.period(s.start, s.end, (...x) => progress(turn)(...x)); // it starts now; refresh() waits for it, and says if it failed
   boot.catch(() => {});
+  if (gap) $('stale').after(el('div', { class: 'banner warn', id: 'gap', role: 'status', text: `Our files have nothing here for ${gap}. That is a gap in our files, not a quiet year, so these numbers are too low.` }));
 
   const label = isWholeLot ? `${ADDR} and its tax lot` : ADDR;
   document.title = `${label} · BoardStat`;

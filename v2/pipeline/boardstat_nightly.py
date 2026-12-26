@@ -99,6 +99,8 @@ _TAG_UNSUPPORTED = ("unrecognized arguments: --tag", "cannot tag ")
 # Alert thresholds.
 SPIKE_ROWS = 200_000  # a catch-up night; publish, but say so
 MAX_DROP = 0.05  # refuse to publish if total requests fall by more than 5%
+MAX_PART_DROP = 0.20  # or if one month or one community district falls by more than 20%
+SMALL = 1000  # a month or district with fewer requests than this may change that much by itself
 
 
 def log(event: str, **fields: Any) -> None:
@@ -452,6 +454,31 @@ def write_changes(con: duckdb.DuckDBPyConnection, diff_files: list[Path], out_di
     return out
 
 
+def shape_of(con: duckdb.DuckDBPyConnection, out_dir: Path) -> dict[str, dict[str, int]] | None:
+    """How many located requests a build has: in each community district, and in each month. None: there is no whole build here."""
+    manifest, months = out_dir / "manifest.json", out_dir / "agg" / "month_type.parquet"
+    if not manifest.exists() or not months.exists():
+        return None
+    cds = {str(d["id"]): d["rows"] for d in json.loads(manifest.read_text())["districts"]["cd"]}
+    by_month = con.execute(f"SELECT year_month, sum(n)::BIGINT FROM read_parquet({bb.sql_str(str(months))}) WHERE geo_kind = 'city' GROUP BY 1").fetchall()
+    return {"district": cds, "month": dict(by_month)}
+
+
+def check_not_thin(good: dict[str, dict[str, int]] | None, new: dict[str, dict[str, int]], start: str) -> None:
+    """Stop if the new build has much less than the last good one: in all, or in one month or district from `start` on (#228).
+    A whole missing month is 1% of the total, so the total alone does not show it."""
+    if not good:
+        return
+    old_total, total = sum(good["district"].values()), sum(new["district"].values())
+    if old_total and total < old_total * (1 - MAX_DROP):
+        raise bb.PipelineError(f"Total located requests fell from {old_total:,} to {total:,}; not publishing.")
+    thin = [f"{kind} {k}: {n:,} to {new[kind].get(k, 0):,}" for kind in ("month", "district") for k, n in sorted(good[kind].items())
+            if n >= SMALL and new[kind].get(k, 0) < n * (1 - MAX_PART_DROP) and not (kind == "month" and k < start[:7])]
+    if thin:
+        raise bb.PipelineError(f"Requests fell too much in {len(thin)} places ({'; '.join(thin[:5])}); not publishing. "
+                               "If the City really removed them, run once by hand with --accept-smaller.")
+
+
 # --------------------------------------------------------------------------- publish
 
 
@@ -610,6 +637,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
                    help="fetch-history cache folder; with it, check weekly whether the City changed 2010-2019 (#166)")
     p.add_argument("--check-history", choices=["auto", "yes", "no"], default="auto",
                    help="weekly 2010-2019 change check (needs --history-cache); auto = Sundays")
+    p.add_argument("--accept-smaller", action="store_true",
+                   help="by hand, once: publish although there is much less data than last time (the City really removed requests)")
     p.add_argument("--publish", action="store_true", help="upload to beta.nyc and swap it live")
     p.add_argument("--notify", metavar="CHANNEL", default=None, help="Discord channel name for alerts (off by default)")
     p.add_argument("--skip-if-published-today", action="store_true",
@@ -664,19 +693,22 @@ def run(args: argparse.Namespace) -> int:
             warnings.append(f"Monthly counts differed from the city's for {', '.join(moved)}; re-downloaded those months.")
 
     # 5. Rebuild, then add changes.json.
-    prev = None
-    if (args.out / "manifest.json").exists():
-        prev = json.loads((args.out / "manifest.json").read_text())
+    # The build writes over the last one. So what the last good one had is kept in the state file: a build that is
+    # refused must not be what the next try is compared with.
+    if "good" not in state:
+        state["good"] = shape_of(con, args.out)
+        save_state(state_path, state)
     rc = bb.main(["--start", start.isoformat(), "--end", end.isoformat(), "--out", str(args.out),
                   "--cache", str(args.cache), "--type-map", str(args.type_map)])
     if rc:
         raise bb.PipelineError(f"boardstat_build exited {rc}")
     manifest = json.loads((args.out / "manifest.json").read_text())
     total = sum(d["rows"] for d in manifest["districts"]["cd"])
-    if prev:
-        prev_total = sum(d["rows"] for d in prev["districts"]["cd"])
-        if prev_total and total < prev_total * (1 - MAX_DROP):
-            raise bb.PipelineError(f"Total located requests fell from {prev_total:,} to {total:,}; not publishing.")
+    shape = shape_of(con, args.out)
+    if not args.accept_smaller:
+        check_not_thin(state["good"], shape, start.isoformat())
+    state["good"] = shape
+    save_state(state_path, state)
     pending = sorted(p for p in (nightly / "diffs").glob("*.parquet") if p.stem > state.get("last_publish_run", ""))
     summary = write_changes(con, pending, args.out, state.get("last_publish_at"), now.isoformat(timespec="seconds"))
 

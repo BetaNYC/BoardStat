@@ -1,6 +1,7 @@
 // The monthly counts: every kind of area, by month and problem.
 import { fileUrl, LIST, problemName } from './list.js';
 import { groupsAt, read } from './parquet.js';
+import { monthAt } from './columns.js';
 
 // ---- counts: every area type, by month and problem. The rows come sorted by kind and id, so one area is a small part of a file.
 // What to load is named by keys: 'cd' is every community district, 'cd:306' is one of them.
@@ -76,12 +77,12 @@ export async function sharesOf(areas, a, b) {
 }
 /** { area id: [one number for each month] }, for these problems, or for all when the list is empty. */
 export function monthsBy(k, probs, ms) {
-  const at = new Map(ms.map((m, i) => [m, i])),
+  const at = monthAt(ms),
     o = {},
     c = CN[k];
   if (c)
     for (let i = 0; i < c.id.length; i++)
-      if (!probs.length || probs.includes(c.p[i])) (o[c.id[i]] ??= new Int32Array(ms.length))[at.get(c.m[i])] += c.n[i];
+      if (!probs.length || probs.includes(c.p[i])) (o[c.id[i]] ??= new Int32Array(ms.length))[at(c.m[i])] += c.n[i];
   return o;
 }
 /** Every problem in an area (null: all of them), with its count now and in the months `was`. */

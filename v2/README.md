@@ -370,7 +370,11 @@ so the nightly job picks up **changed** rows as well as new ones.
    manifest: see "Borough file check" below.
 6. `--publish`: uploads to `data-next/` on beta.nyc, then swaps it with `data/`
    in one step (the street map folder moves across). It refuses to publish if
-   total requests fell by more than 5%, then checks the live manifest.
+   total requests fell by more than 5%, or one month or one community district with
+   1,000 or more requests fell by more than 20% (#228). It compares with the last good
+   build, kept in the state file, so a second try cannot pass by comparing a thin build
+   with itself. The build also stops when a month that is over has no rows. If the City
+   really removed requests, run it once by hand with `--accept-smaller`. Last, it checks the live manifest.
 7. `--notify CHANNEL`: posts failures and warnings (nothing moved for 2 runs,
    a spike over 200,000 rows, count mismatches) to Discord through Rosie, the
    BetaNYC bot (`scripts/discord_rosie_post.py` in the BetaNYC AI workspace).
@@ -967,6 +971,15 @@ still opens the district page.
   how much is in, and the page asks before anything over 10 MB (`BIG`; today only the monthly report, for the
   biggest districts). Measured 2026-12-24 at 9 Mbps with the processor slowed 4 times: State Senate District 11
   went from 41 MB and 44 seconds to 11 MB and 15 seconds, and the longest freeze from 1.4 seconds to 0.2.
+- **Never a wrong number (2.0, #228).** The files are made again every night, while pages stay open.
+  - *One build only.* Every part of a file must come from a file as big as the list says, and with the same version tag as the
+    parts before it (`check` in `data/parts.js`). A page open for 5 minutes asks for the list again before it reads more
+    (`checkFiles` in `data/list.js`). If the files are new, nothing is mixed: the page says so, with a link to reload.
+  - *While it loads, and when it fails.* The last choice's numbers, bars and circles go away at once (`blank` in `ui/total.js`;
+    `old` in `address/page.js`). A slow answer for an older pick is dropped (`view.turn`).
+  - *What is missing is said.* A year or month the files leave out, or an area with fewer requests than its monthly counts say,
+    gets a line on the page (`gaps` in `load.js`, `hole` and `yearWithout` in `data/list.js`). On 2026-12-25 the counts and the
+    request files agreed to the last request, for every kind of area.
 - **The link.** The words `district.html` uses mean the same here: `geo`, `id`, `start`, `end`, `type`,
   `desc`, `descx`, `agency`, `status`. `geo` also takes `nta`, `pp`, `ad`, `ss` and `draw`; `agency` also takes
   `Other` (every agency without a color) and `none`. `tab`, `report`, `month`, `3d` and `disks` are the
@@ -1122,6 +1135,8 @@ uv run pytest                             # every time after: offline
 - `test_address.py` (#228): every section of the address page; its numbers come before what needs more data; tax lots, the CSV, old
   links; the form's own parts by keyboard, in forced colors and at seven screen sizes; each data file refused in turn, with "Try
   again"; axe. Also the address box of `choose.html`.
+- `test_contract.py` (#228): dragging the month bars, the strip that stays folded, drawing by hand, About's dates, the list page's map, name-change lines.
+- `test_data_faults.py` (#228): data that is late, broken, half there or newer than the page; and the first two days of January 2027.
 - `test_store.py` (#228): a second visit asks for no data again, new files replace the old parts, and no address is kept.
 - `test_explore.py` (#206): the explore map counts what `map.html` counts for the same link; links
   round-trip; a typed address, a drawn shape and a person's location stay out of the link, storage and

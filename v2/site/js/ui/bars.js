@@ -10,6 +10,7 @@ export function drawBars({ months, vals, a, b, part, unit, onPick, marks = [] })
     labels = months.map(mon),
     span = (x, y) => (x === y ? labels[x] : `${labels[x]} to ${labels[y]}`),
     top = vals.indexOf(mx);
+  el.classList.remove('old');
   const years = [...new Set(months.map((m) => m.slice(0, 4)))]
     .map((y) => [y, months.findIndex((m) => m.startsWith(y)), months.filter((m) => m.startsWith(y)).length])
     .filter((x) => x[2] > 2);

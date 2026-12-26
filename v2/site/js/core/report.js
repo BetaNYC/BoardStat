@@ -11,6 +11,19 @@ export const LIMITS = { description: 2000, record: 300, name: 100, email: 200, p
 /** Characters as the server counts them. @param {string} text */
 export const charCount = (text) => Math.max([...text.trim()].length, [...text.normalize('NFKC').trim()].length);
 
+/** Cut a text that is too long, as the server counts it, and never through the middle of an emoji. @param {string} text @param {number} most */
+function cut(text, most) {
+	if (charCount(text) <= most) return text.trim();
+	const whole = text.normalize('NFKC').trim();
+	let out = '', n = 0;
+	for (const part of Intl.Segmenter ? Array.from(new Intl.Segmenter().segment(whole), (s) => s.segment) : whole) {
+		n += [...part].length;
+		if (n > most) break;
+		out += part;
+	}
+	return out.trim();
+}
+
 /** A page's address without its # part, and with only these ?parameters. '' when it is no web address. @param {string} href @param {readonly string[]} [keep] */
 export function cleanUrl(href, keep = []) {
 	if (!URL.canParse(href)) return '';
@@ -32,7 +45,7 @@ export function reportBody({ tool, pageUrl, keep, description, record = '', name
 		const n = charCount(text);
 		if (n > LIMITS[/** @type {keyof typeof LIMITS} */ (field)] || (!n && (field === 'description' || field === 'page_url'))) throw new RangeError(field);
 	}
-	const [who, mail] = [(name ?? '').trim().slice(0, LIMITS.name), (email ?? '').trim().slice(0, LIMITS.email)]; // too long is cut, as it always was
+	const [who, mail] = [cut(name ?? '', LIMITS.name), cut(email ?? '', LIMITS.email)];
 	const contact = { ...(who && { name: who }), ...(mail && { email: mail }) };
 	return {
 		schema: 'betanyc-data-issue/1',

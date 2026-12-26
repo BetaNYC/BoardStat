@@ -891,6 +891,11 @@ def build(
     log("rows_loaded", rows=total, elapsed_s=round(time.time() - t0, 1))
     if total == 0:
         raise PipelineError("No 311 rows in the requested window; refusing to write empty outputs.")
+    # A month that is over and has no rows is a file that did not come, not a quiet month (#228).
+    have = {r[0] for r in con.execute("SELECT DISTINCT strftime(TRY_CAST(created_date AS TIMESTAMP), '%Y-%m') FROM raw").fetchall()}
+    gone = [w.start.strftime("%Y-%m") for w in month_windows(start, end_inclusive) if w.end <= end_inclusive and w.start.strftime("%Y-%m") not in have]
+    if gone:
+        raise PipelineError(f"No 311 rows for {', '.join(gone)}; refusing to build with a month missing.")
 
     # Complaint type mapping (reviewed CSV, seeded automatically).
     counts = dict(con.execute("SELECT complaint_type, count(*) FROM raw GROUP BY 1").fetchall())

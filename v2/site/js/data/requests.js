@@ -72,11 +72,12 @@ async function lookAt(spec, look) {
     for (const c of by) if (p) g.cols[c] = Array.from(g.keep, (i) => g.cols[c][i]);
   }
 }
-/** If a file was made again while the page was open, what we know about it is wrong: forget it and start over, once. */
+/** If something went wrong, what we know about the files may be too: forget it and start over, once. */
 export async function fresh(spec, f) {
   try {
     return await f();
   } catch (e) {
+    if (e.name === 'DataChangedError') throw e; // starting over would mix old files with new ones
     console.info('starting over:', e.message);
     spec.files = null;
     return f();

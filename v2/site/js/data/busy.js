@@ -1,6 +1,6 @@
 // A borough's busiest addresses.
 import { LIST } from './list.js';
-import { four, known, places } from './columns.js';
+import { four, known, monthAt, places } from './columns.js';
 import { groupsOf, read } from './parquet.js';
 
 // ---- the busiest addresses of a borough: every address with some number of requests (atLeast) in any one year, and all its
@@ -27,7 +27,6 @@ async function busyOf(boro, ys, ms, note) {
     await read(gs.map((g) => [g, ['area_borough', 'address', 'corner', 'latitude', 'longitude', 'year_month', 'complaint_type', 'descriptor', 'agency', 'status', 'n']]), note);
     const here = gs.map((g) => [...g.cols.area_borough.keys()].filter((i) => g.cols.area_borough[i] === boro)), // a tiny borough can share a group
       col = (c, f = (v) => v) => gs.flatMap((g, j) => here[j].map((i) => f(g.cols[c][i]))),
-      at = new Map(ms.map((m, i) => [m, i])),
       o = { problems: [], status: [], desc: [], agencies: [], addr: [] },
       codes = [],
       ad = col('address'),
@@ -41,7 +40,7 @@ async function busyOf(boro, ys, ms, note) {
       if (j === undefined) A.set(key, (j = o.addr.push([x ?? corner[i] ?? 'No address given', lo[i], la[i], key]) - 1));
       return j;
     });
-    o.m = Int16Array.from(col('year_month', (m) => at.get(m)));
+    o.m = Int16Array.from(col('year_month', monthAt(ms)));
     o.n = Int32Array.from(col('n', Number));
     o.p = await places(o.problems, col('complaint_type', known));
     o.g = await places(codes, col('agency'));

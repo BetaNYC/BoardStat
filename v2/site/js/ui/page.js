@@ -3,6 +3,7 @@ import { $, day, mon } from './dom.js';
 import { GCOL, GROUP_LABELS } from '../piles.js';
 import { GEO, LIST, ms, PART, SET, THROUGH } from '../state/list.js';
 import { found, near } from './find.js';
+import { hole, sameList } from '../data/list.js';
 import { hoursSince, STALE_HOURS } from '../lib.js';
 import { refresh } from '../load.js';
 import { setArea } from './area.js';
@@ -36,6 +37,14 @@ export function openPage() {
     } catch {
       /* fine: their tabs open the plain map */
     }
+  });
+  const gone = hole(ms);
+  if (gone) notice(`The data has nothing for ${mon(gone)}. That is a gap in our files, not a quiet month.`);
+  // Any part of the page may be the one that finds it out (check, in data/parts.js, and checkFiles).
+  addEventListener('boardstat-newdata', async () => {
+    const same = await sameList().catch(() => false);
+    notice(same ? 'The 311 data is being updated right now. Try again in a few minutes.' : 'New 311 data came in after you opened this page. <a href="">Reload the page</a> to see it.');
+    $('#notice a')?.addEventListener('click', (e) => (e.preventDefault(), location.reload())); // the same address with a # would not load again
   });
   if (hoursSince(LIST.generated_at) > STALE_HOURS)
     notice(`This data was made ${Math.floor(hoursSince(LIST.generated_at) / 24)} days ago and may be out of date.`);

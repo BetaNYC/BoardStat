@@ -36,5 +36,14 @@ export const join = (a, b) => {
   o.set(b, a.length);
   return o;
 };
+/** Where each month is in the list. A month the list does not have stops the page: counted as none, or as another month, it would be wrong. */
+export const monthAt = (ms) => {
+  const at = new Map(ms.map((m, i) => [m, i]));
+  return (m) => {
+    const i = at.get(m);
+    if (i === undefined) throw new Error(`the files have ${m}, and their list does not`);
+    return i;
+  };
+};
 /** The first moment of the month at place i in ms, and of the month after it. */
 export const start = (m, next = 0) => Date.UTC(+m.slice(0, 4), +m.slice(5, 7) - 1 + next, 1);

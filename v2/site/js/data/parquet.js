@@ -14,47 +14,38 @@ const INDEX = 49152, // most indexes fit in this many bytes
   NEAR = 16384, // parts closer than this come in one request
   TIMES = { parsers: { timestampFromMilliseconds: Number, timestampFromMicroseconds: (t) => Number(t / 1000n) } }; // a time is a number: milliseconds since 1970
 const SHARED = LIST_URL.replace('files.json', ''),
-  part = (u, a, b) => readPart(u, a, b, { keep: u.startsWith(SHARED) ? requests : null });
+  part = (u, a, b, size) => readPart(u, a, b, { size, keep: u.startsWith(SHARED) ? requests : null });
 /** The groups of rows in the file at address u, which has `size` bytes: { n: how many rows, stats(column): [lowest, highest], cols: the columns read so far }.
  *  index: how many bytes to ask for first, from the end; the index of rows should fit in them. */
 export async function groupsAt(u, size, index = INDEX) {
-  const go = async (size) => {
-      const at = Math.max(0, size - index),
-        end = await part(u, at, size),
-        file = { byteLength: size, slice: (a, b = size) => (a >= at ? end.slice(a - at, b - at) : part(u, a, b)) },
-        metadata = await parquetMetadataAsync(file, { ...TIMES, initialFetchSize: index }); // else it asks for half a megabyte of every file
-      let row = 0;
-      return metadata.row_groups.map((g) => {
-        const M = Object.fromEntries(g.columns.map((c) => [c.meta_data.path_in_schema[0], c.meta_data])),
-          first = row,
-          n = Number(g.num_rows);
-        row += n;
-        return {
-          u, size, metadata, first, n, cols: {},
-          bytes: async (a, b) => {
-            // the end of the file is here already, from reading the index
-            if (b <= at) return part(u, a, b);
-            if (a >= at) return end.slice(a - at, b - at);
-            return new Blob([await part(u, a, at), end.slice(0, b - at)]).arrayBuffer();
-          },
-          stats: (c) => {
-            const s = M[c]?.statistics;
-            return [s?.min_value ?? s?.min, s?.max_value ?? s?.max, Number(s?.null_count ?? 1)]; // the third: how many rows are empty
-          },
-          where: (c) => {
-            const a = M[c] && Number(M[c].dictionary_page_offset ?? M[c].data_page_offset);
-            return M[c] && [a, a + Number(M[c].total_compressed_size)];
-          },
-        };
-      });
+  const at = Math.max(0, size - index),
+    end = await part(u, at, size, size),
+    file = { byteLength: size, slice: (a, b = size) => (a >= at ? end.slice(a - at, b - at) : part(u, a, b, size)) },
+    metadata = await parquetMetadataAsync(file, { ...TIMES, initialFetchSize: index }); // else it asks for half a megabyte of every file
+  let row = 0;
+  return metadata.row_groups.map((g) => {
+    const M = Object.fromEntries(g.columns.map((c) => [c.meta_data.path_in_schema[0], c.meta_data])),
+      first = row,
+      n = Number(g.num_rows);
+    row += n;
+    return {
+      u, size, metadata, first, n, cols: {},
+      bytes: async (a, b) => {
+        // the end of the file is here already, from reading the index
+        if (b <= at) return part(u, a, b, size);
+        if (a >= at) return end.slice(a - at, b - at);
+        return new Blob([await part(u, a, at, size), end.slice(0, b - at)]).arrayBuffer();
+      },
+      stats: (c) => {
+        const s = M[c]?.statistics;
+        return [s?.min_value ?? s?.min, s?.max_value ?? s?.max, Number(s?.null_count ?? 1)]; // the third: how many rows are empty
+      },
+      where: (c) => {
+        const a = M[c] && Number(M[c].dictionary_page_offset ?? M[c].data_page_offset);
+        return M[c] && [a, a + Number(M[c].total_compressed_size)];
+      },
     };
-  try {
-    return await go(size);
-  } catch (e) {
-    // a file made again since the list was saved has a new size
-    console.info('reading again:', e.message);
-    return go(+(await fetch(u, { method: 'HEAD' })).headers.get('Content-Length'));
-  }
+  });
 }
 export const groupsOf = (path, size) => groupsAt(fileUrl(path), size);
 /** Read columns into their groups. jobs: [[group, [column, ...]], ...]. What is there already is not read again.
