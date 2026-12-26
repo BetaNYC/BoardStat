@@ -110,6 +110,7 @@ def test_the_front_page_is_the_map(page, base_url):
         page.goto(base_url + tail)
         page.wait_for_selector("body[data-ready]", state="attached", timeout=30_000)
         assert urlsplit(page.url).path in ("/", "/index.html")
+        still(page)
         front = [n(page), page.locator("#strip").inner_text()]
         go(page, base_url, "explore.html" + tail.replace("index.html", ""))
         assert [n(page), page.locator("#strip").inner_text()] == front
