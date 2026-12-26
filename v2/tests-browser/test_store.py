@@ -1,6 +1,11 @@
 """The parts of the 311 files a page reads stay in the browser (data311.js), so a second visit asks for almost nothing (2.0, #228)."""
+import base64
 import json
+import struct
+from urllib.parse import unquote, urlsplit
 
+import pytest
+import serve
 from conftest import ADDRESS_PATH, SHARED, wait_for_data
 
 KEPT = "async () => (await (await caches.open('boardstat-311')).keys()).map((r) => r.url)"
@@ -43,6 +48,25 @@ def test_a_second_visit_reads_no_data_again(browser, base_url, network):
     ctx.close()
 
 
+@pytest.mark.parametrize("path", [AREA, ADDRESS_PATH])
+def test_a_page_with_another_versions_scripts_says_so(browser, base_url, network, path):
+    """Right after an undo: the page is the new one, and the script it asks for is the old one, which the browser then keeps under the new one's address."""
+    ctx = browser.new_context()
+    ctx.route("**/*", network.handle)
+    page = ctx.new_page()
+    page.route("**/js/data311.js*", lambda r: r.fulfill(status=200, body="export const old = 1;", content_type="text/javascript", headers={"cache-control": "max-age=10368000"}))
+    page.goto(base_url + path)
+    again = page.get_by_role("button", name="Load it again")
+    again.wait_for()
+    assert "This page did not open." in page.locator("[data-boot]").inner_text()
+    page.unroute("**/js/data311.js*")
+    with page.expect_navigation():
+        again.click()
+    ready(page) if path == AREA else wait_for_data(page)
+    assert again.count() == 0
+    ctx.close()
+
+
 def test_the_address_page_keeps_no_address(browser, base_url, network):
     ctx = browser.new_context()
     ctx.route("**/*", network.handle)
@@ -57,4 +81,76 @@ def test_the_address_page_keeps_no_address(browser, base_url, network):
     page.reload()
     wait_for_data(page)
     assert parts(network) == []
+    ctx.close()
+
+
+# ------------------------------------------------------------------ the street map (data/basemap/), which the server sends with no rule for how long to keep it
+
+
+def tiny_street_map() -> bytes:
+    """A PMTiles v3 file (https://github.com/protomaps/PMTiles/blob/main/spec/v3/spec.md) with one tile for the whole world, and nothing in it."""
+    tile = b"\x1a\x0c" + b"\x78\x02" + b"\x0a\x05earth" + b"\x28\x80\x20"  # one empty layer: version 2, "earth", 4096 wide
+    root = bytes([1, 0, 1, len(tile), 1])  # one entry: tile 0, once, this long, at the start
+    at = [127, 127 + len(root), 127 + len(root) + 2]
+    head = b"PMTiles\x03" + struct.pack("<11Q", at[0], len(root), at[1], 2, at[2], 0, at[2], len(tile), 1, 1, 1)
+    head += struct.pack("<6B", 1, 1, 1, 1, 0, 0) + struct.pack("<4i", -1800000000, -850000000, 1800000000, 850000000) + struct.pack("<Bii", 0, 0, 0)
+    assert len(head) == 127
+    return head + root + b"{}" + tile + bytes(20_000)  # longer than the first look at it, like the real one
+
+
+class Streets:
+    def __init__(self):
+        self.asked, self.built = [], "2026-11-04T12:00:06Z"
+        self.files = {"nyc.pmtiles": tiny_street_map(), "sprites/grayscale.json": b"{}", "sprites/grayscale@2x.json": b"{}",
+                      "png": base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")}
+
+    def __call__(self, route):
+        name = unquote(urlsplit(route.request.url).path.split("/basemap/")[1])
+        asked = serve.RANGE_RE.match(route.request.headers.get("range", ""))
+        self.asked.append((name, asked and asked[0], urlsplit(route.request.url).query))
+        if name == "basemap.json":
+            return route.fulfill(status=200, body=json.dumps({"built": self.built}), content_type="application/json")
+        body = self.files["png"] if name.endswith(".png") else b"\x0a\x0d\x0a\x04Noto\x12\x050-255" if name.endswith(".pbf") else self.files[name]
+        if not asked:
+            return route.fulfill(status=200, body=body)
+        a, b = int(asked[1]), min(int(asked[2]), len(body) - 1)
+        route.fulfill(status=206, body=body[a : b + 1], headers={"content-range": f"bytes {a}-{b}/{len(body)}"})
+
+    def big(self) -> list:
+        """What was asked for beyond the first look at each file."""
+        return [x for x in self.asked if (x[0].endswith((".pmtiles", ".pbf"))) and x[1] != "bytes=0-7"]
+
+
+def test_the_street_map_is_read_once_until_there_is_a_new_one(browser, base_url, network):
+    streets = Streets()
+    ctx = browser.new_context(geolocation={"latitude": 40.7740, "longitude": -73.8730}, permissions=["geolocation"])
+    ctx.route("**/*", network.handle)
+    ctx.route("**/data/basemap/**", streets)
+    page = ctx.new_page()
+    page.goto(base_url + AREA)
+    ready(page)
+    page.wait_for_timeout(500)
+    assert page.locator(".map-error").count() == 0
+    first = streets.big()
+    assert {x[0] for x in first} >= {"nyc.pmtiles"} and all(x[2] == "v=2026-11-04T12%3A00%3A06Z" for x in first)
+    streets.asked.clear()
+    page.reload()
+    ready(page)
+    page.wait_for_timeout(500)
+    assert streets.big() == [] and page.locator(".map-error").count() == 0
+    streets.built = "2027-02-01T00:00:00Z"  # a new street map
+    page.reload()
+    ready(page)
+    page.wait_for_timeout(500)
+    assert streets.big() and all("2027-02-01" in x[2] for x in streets.big())
+    kept = "async () => (await (await caches.open('boardstat-streets')).keys()).map((r) => r.url)"
+    now = page.evaluate(kept)
+    assert now and all("2027-02-01" in u for u in now)
+    # After "Near me", nothing more is kept: the streets around someone say about where they are.
+    page.evaluate("async () => { const c = await caches.open('boardstat-streets'); for (const k of await c.keys()) await c.delete(k); }")
+    page.evaluate("document.querySelector('#near').click()")
+    page.locator("#card h2", has_text="Near you").wait_for()
+    page.wait_for_timeout(800)
+    page.evaluate("fetch('data/basemap/basemap.json')")
+    assert page.evaluate(kept) == []
     ctx.close()

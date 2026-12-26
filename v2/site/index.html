@@ -24,18 +24,38 @@
   <script>window.boardstatNoGoogle = true;</script>
   <script src="js/analytics.js?v=a4473b97ce"></script>
   <script src="js/betanyc-count.js?v=0d0873f802"></script>
+  <!-- Right after an upload or an undo, this page and its scripts can be from two versions, and then nothing would start. Say so, and get them all again:
+       a browser keeps a script for months under its address, also a wrong one. -->
+  <script>
+    addEventListener('error', (e) => {
+      const at = document.querySelector('[data-boot]');
+      if ((e.target !== window && e.target.type !== 'module') || !/^(Loading.*)?$/.test(at?.textContent.trim() ?? 'on')) return;
+      const again = document.createElement('button');
+      again.type = 'button';
+      again.textContent = 'Load it again';
+      again.onclick = async () => {
+        again.disabled = true;
+        const map = JSON.parse(document.querySelector('script[type=importmap]').textContent).imports;
+        const all = [...Object.values(map).filter((u) => u.startsWith('./')), ...[...document.querySelectorAll('script[src]')].map((x) => x.src)];
+        await Promise.all(all.map((u) => fetch(u, { cache: 'reload' }).catch(() => {})));
+        location.reload();
+      };
+      at.replaceChildren('This page did not open. BoardStat may have just been updated. ', again);
+    }, true);
+  </script>
   <!-- importmap:start -->
-  <script type="importmap">{"imports":{"./js/addresssearch.js":"./js/addresssearch.js?v=5c7bcc66a0","./js/columns.js":"./js/columns.js?v=d96df81881","./js/data311.js":"./js/data311.js?v=e56163b21c","./js/explore.js":"./js/explore.js?v=d4ec2dd164","./js/filtersql.js":"./js/filtersql.js?v=df64406479","./js/filterstate.js":"./js/filterstate.js?v=26c6e243c1","./js/lib.js":"./js/lib.js?v=28e14914ab","./js/map.js":"./js/map.js?v=4d2831a890","./js/mapshell.js":"./js/mapshell.js?v=5ec25501aa","./js/piles.js":"./js/piles.js?v=ea17ead25e","./js/place.js":"./js/place.js?v=b56294c924","./js/shapes.js":"./js/shapes.js?v=d89a8cff71","./js/towers.js":"./js/towers.js?v=2eb21d8890","./js/typechanges-data.js":"./js/typechanges-data.js?v=a0f361172d","./js/typechanges.js":"./js/typechanges.js?v=ada2434c50"}}</script>
-  <link rel="modulepreload" href="js/mapshell.js?v=5ec25501aa">
+  <script type="importmap">{"imports":{"./js/addresssearch.js":"./js/addresssearch.js?v=5c7bcc66a0","./js/columns.js":"./js/columns.js?v=d96df81881","./js/data/parts.js":"./js/data/parts.js?v=7fa8490c1f","./js/data311.js":"./js/data311.js?v=2bbc61a1f1","./js/explore.js":"./js/explore.js?v=d4ec2dd164","./js/filtersql.js":"./js/filtersql.js?v=df64406479","./js/filterstate.js":"./js/filterstate.js?v=26c6e243c1","./js/lib.js":"./js/lib.js?v=28e14914ab","./js/map.js":"./js/map.js?v=938a5bac73","./js/mapshell.js":"./js/mapshell.js?v=c1c0d20c4f","./js/piles.js":"./js/piles.js?v=ea17ead25e","./js/place.js":"./js/place.js?v=b56294c924","./js/shapes.js":"./js/shapes.js?v=d89a8cff71","./js/towers.js":"./js/towers.js?v=2eb21d8890","./js/typechanges-data.js":"./js/typechanges-data.js?v=a0f361172d","./js/typechanges.js":"./js/typechanges.js?v=ada2434c50"}}</script>
+  <link rel="modulepreload" href="js/mapshell.js?v=c1c0d20c4f">
   <link rel="modulepreload" href="js/towers.js?v=2eb21d8890">
-  <link rel="modulepreload" href="js/data311.js?v=e56163b21c">
+  <link rel="modulepreload" href="js/data311.js?v=2bbc61a1f1">
   <link rel="modulepreload" href="js/shapes.js?v=d89a8cff71">
   <link rel="modulepreload" href="js/piles.js?v=ea17ead25e">
   <link rel="modulepreload" href="js/filterstate.js?v=26c6e243c1">
   <link rel="modulepreload" href="js/place.js?v=b56294c924">
   <link rel="modulepreload" href="js/lib.js?v=28e14914ab">
   <link rel="modulepreload" href="js/addresssearch.js?v=5c7bcc66a0">
-  <link rel="modulepreload" href="js/map.js?v=4d2831a890">
+  <link rel="modulepreload" href="js/data/parts.js?v=7fa8490c1f">
+  <link rel="modulepreload" href="js/map.js?v=938a5bac73">
   <link rel="modulepreload" href="js/columns.js?v=d96df81881">
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/hyparquet@1.34.3/+esm">
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/fzstd@0.1.1/+esm">
@@ -189,7 +209,7 @@
   </aside>
   <!-- What a screen reader hears when the area, the dates, a filter or the tab changes: once, when it is done. -->
   <p id="say" class="sr" role="status"></p>
-  <p id="boot" role="status">Loading BoardStat…</p>
+  <p id="boot" role="status" data-boot>Loading BoardStat…</p>
   <script type="module" src="js/explore.js?v=d4ec2dd164"></script>
 </body>
 </html>

@@ -21,11 +21,13 @@ What it does, for every site/*.html:
   visitor does not wait for one page to send them to another. Only its <head> has more (FRONT, below).
 
 Safe to run again: it replaces old stamps. Run it before every upload.
-Usage: python3 v2/stamp_assets.py
+Usage: python3 v2/stamp_assets.py            stamp every page
+       python3 v2/stamp_assets.py --check    change nothing; fail if a page is not stamped as it should be
 """
 import hashlib
 import json
 import re
+import sys
 from pathlib import Path
 
 SITE = Path(__file__).resolve().parent / "site"
@@ -78,16 +80,18 @@ def front_page(explore: str) -> str:
     return explore.replace(title, FRONT)
 
 
-def main() -> None:
-    (SITE / "index.html").write_text(front_page((SITE / "explore.html").read_text()))
+def stamped() -> dict[Path, str]:
+    """Every page as it should be."""
+    out = {}
+    texts = {page: page.read_text() for page in sorted(SITE.glob("*.html"))}
+    texts[SITE / "index.html"] = front_page(texts[SITE / "explore.html"])
     versions = {p.relative_to(SITE).as_posix(): short_hash(p) for kind in ("js", "css") for p in sorted((SITE / kind).rglob(f"*.{kind}"))}
     vendor = json.loads(VENDOR_MAP.read_text()) if VENDOR_MAP.exists() else {}
 
     def stamp(m: re.Match) -> str:
         return f'{m[1]}="{m[2]}?v={versions[m[2]]}"' if m[2] in versions else m[0]
 
-    for page in sorted(SITE.glob("*.html")):
-        html = page.read_text()
+    for page, html in texts.items():
         html = re.sub(r'(href|src)="((?:css|js)/[\w./-]+\.(?:css|js))(?:\?v=\w+)?"', stamp, html)
         modules, first = modules_of(html)
         importmap: dict = {"imports": {f"./{name}": f"./{name}?v={versions[name]}" for name in modules}}
@@ -101,9 +105,22 @@ def main() -> None:
             html = re.sub(re.escape(START) + r".*?" + re.escape(END), lambda _: block, html, flags=re.S)
         else:  # first run: the import map must come before any module script
             html = html.replace("</head>", f"  {block}\n</head>", 1)
+        out[page] = html
+    return out
+
+
+def main() -> int:
+    pages = stamped()
+    if "--check" in sys.argv[1:]:
+        old = [page.name for page, html in pages.items() if page.read_text() != html]
+        if old:
+            print(f"not stamped: {', '.join(old)}. Run python3 v2/stamp_assets.py and commit.")
+        return 1 if old else 0
+    for page, html in pages.items():
         page.write_text(html)
-        print(f"stamped {page.name}: {len(modules)} modules")
+    print(f"stamped {len(pages)} pages")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

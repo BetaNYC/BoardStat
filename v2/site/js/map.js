@@ -6,6 +6,7 @@
 // v6 ships as ES modules only; the worker is found from the module URL
 // (https://maplibre.org/maplibre-gl-js/docs/).
 import { MAPLIBRE_URL, PMTILES_URL, BASEMAPS_URL } from './lib.js';
+import { part, whole, streets } from './data/parts.js';
 
 let mlPromise = null;
 export function loadMapLibre() {
@@ -72,9 +73,9 @@ async function firstBytes(r, n) {
 /** Check every self-hosted basemap file the style needs before using it:
  *  basemap.json, the PMTiles header (magic "PMTiles", version 3, per
  *  https://github.com/protomaps/PMTiles/blob/main/spec/v3/spec.md), the sprite,
- *  and one glyph range. Throws on any failure. */
+ *  and one glyph range. Throws on any failure. Gives back when the street map was built. */
 async function checkBasemapFiles(base) {
-  await mustFetch(base + 'basemap.json');
+  const { built } = await (await mustFetch(base + 'basemap.json')).json();
   const [r] = await Promise.all([
     mustFetch(base + 'nyc.pmtiles', [200, 206], { Range: 'bytes=0-7' }),
     mustFetch(base + 'sprites/' + FLAVOR + '.json'),
@@ -82,6 +83,25 @@ async function checkBasemapFiles(base) {
   ]);
   const head = await firstBytes(r, 8);
   if (new TextDecoder().decode(head.slice(0, 7)) !== 'PMTiles' || head[7] !== 3) throw new Error('nyc.pmtiles: not PMTiles v3');
+  return String(built);
+}
+
+/**
+ * The street map's file and letters, kept in this browser under the day the street map was built (basemap.json). The
+ * server says nothing about how long to keep them, so without this every visit reads them again (data/parts.js). A new
+ * street map has a new day, so nobody keeps an old one.
+ */
+function keptStreets(ml, { PMTiles, Protocol }, base, built) {
+  const v = `?v=${encodeURIComponent(built)}`,
+    file = base + 'nyc.pmtiles',
+    pm = new Protocol();
+  streets.tidy(v);
+  pm.add(new PMTiles({
+    getKey: () => file,
+    getBytes: async (offset, length, signal) => ({ data: await part(file + v, offset, offset + length, { keep: streets, signal }) }),
+  }));
+  ml.addProtocol('pmtiles', pm.tile); // https://docs.protomaps.com/pmtiles/maplibre
+  ml.addProtocol('kept', async ({ url }, { signal }) => ({ data: await whole(url.slice('kept://'.length) + v, { keep: streets, signal }) }));
 }
 
 let protocolAdded = false;
@@ -93,7 +113,7 @@ export function prepareBasemap() {
     basemapPrep = Promise.all([
       checkBasemapFiles(base),
       withTimeout(Promise.all([import(PMTILES_URL), import(BASEMAPS_URL)])),
-    ]).then(([, [pm, basemaps]]) => ({ base, pm, basemaps }));
+    ]).then(([built, [pm, basemaps]]) => ({ base, built, pm, basemaps }));
     basemapPrep.catch(() => {});
   }
   return basemapPrep;
@@ -104,9 +124,9 @@ export async function basemapStyle(ml, prep = null) {
   try {
     const p = prep ?? prepareBasemap();
     basemapPrep = null;
-    const { base, pm: { Protocol }, basemaps } = await p;
-    if (!protocolAdded) { // add once per page (https://docs.protomaps.com/pmtiles/maplibre)
-      ml.addProtocol('pmtiles', new Protocol().tile);
+    const { base, built, pm, basemaps } = await p;
+    if (!protocolAdded) { // add once per page
+      keptStreets(ml, pm, base, built);
       protocolAdded = true;
     }
     return {
@@ -114,7 +134,7 @@ export async function basemapStyle(ml, prep = null) {
       base,
       style: {
         version: 8,
-        glyphs: base + 'fonts/{fontstack}/{range}.pbf',
+        glyphs: 'kept://' + base + 'fonts/{fontstack}/{range}.pbf',
         sprite: base + 'sprites/' + FLAVOR,
         sources: {
           protomaps: { type: 'vector', url: 'pmtiles://' + base + 'nyc.pmtiles', attribution: OSM_ATTRIBUTION },
