@@ -18,6 +18,7 @@
 - A test can refuse a URL on purpose (`network.refuse`), to check what the page does
   without it.
 """
+import datetime as dt
 import hashlib
 import json
 import os
@@ -37,6 +38,9 @@ VENDOR = HERE / ".vendor"
 VENDOR_HOSTS = {"cdn.jsdelivr.net", "extensions.duckdb.org"}  # extensions.duckdb.org: DuckDB-WASM loads its Parquet reader from there
 SHARED = FIXTURE / "shared"
 SHARED_URL = "https://data.beta.nyc/311/"
+# What time every page of every test thinks it is: an hour after the practice data was made. On the real clock the pages would say, rightly,
+# that the data is days old, and a test would pass or fail by the day it is run.
+NOW = dt.datetime.fromisoformat(json.loads((SHARED / "files.json").read_text())["generated_at"]) + dt.timedelta(hours=1)
 LOCAL_HOSTS = {"127.0.0.1", "localhost"}
 RECORD = os.environ.get("BOARDSTAT_RECORD_VENDOR") == "1"
 # Chromium's DNS: every name fails except localhost. Routing still answers CDN URLs from
@@ -95,6 +99,13 @@ def base_url():
 def browser():
     with sync_playwright() as p:
         b = p.chromium.launch(args=GPU_ARGS + ([] if RECORD else OFFLINE_ARGS))
+        plain = b.new_context
+
+        def new_context(**kw):
+            ctx = plain(**kw)
+            ctx.clock.set_fixed_time(NOW)  # timers still run
+            return ctx
+        b.new_context = new_context
         yield b
         b.close()
 

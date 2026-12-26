@@ -292,7 +292,7 @@ def release(site: Site, pages: Path, backups: Path, why: str, word: str, yes: bo
     whole(pages)
     changed = changes(site, pages)
     show(changed)
-    if not [p for p in changed if p != VERSION]:
+    if not [p for p in changed if p != VERSION or word == "undo"]:  # a send that was cut off can have sent only that file
         say("The site already has these pages.")
         return
     ask(word, yes)
