@@ -5,7 +5,7 @@
 // thing at a time so a slow phone is not asked for everything at once: the charts' code, where each request is,
 // the year before with older open requests, the tax lot, the districts to compare with, the map, and last the
 // lists in the filter form. If one of them does not load, its section says so and offers to try again.
-import { loadList, checkFiles, yearWithout, getLines, sharesOf } from '../data311.js';
+import { loadList, madeAt, checkFiles, yearWithout, getLines, sharesOf } from '../data311.js';
 import { el, setStatus, fmtInt, fmtDate, renderDataStatus, renderChanges, monthLabel } from '../lib.js';
 import { NOT_CLOSED, filtersFromParams, filtersToParams, describeFilters, keepKnownStatus, isLot, getListOrder } from '../filterstate.js';
 import { createFilterForm, DATE_ORDER_MSG, matchMsg } from '../filterform.js';
@@ -23,13 +23,6 @@ const params = new URLSearchParams(location.search);
 const { geo, id } = parsePlace(params);
 const ADDR = params.get('addr') ?? '';
 
-/** An instant as NYC local time, written the way 311 writes its dates. */
-function nycLocal(iso) {
-  const f = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
-  const p = Object.fromEntries(f.formatToParts(new Date(iso)).map((x) => [x.type, x.value]));
-  return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}:${p.second}`;
-}
-
 /** A page with nothing to show: say why, and no filter panel. */
 function stop(title, ...line) {
   $('title').textContent = title;
@@ -42,8 +35,9 @@ function stop(title, ...line) {
 let LIST, first, end, viewStart, now, newest, store, form;
 // ---- what it shows. s: the applied filters. Only Apply, Reset and the buttons in the panels change them.
 let s, boot = null, all = [], shown = [], total = 0, listPage = 0, chosenType = null, lot = null, mapCtx = null;
-// ---- what has loaded for the current filters
-let turn = 0, failedOnce = false, charts = false, placed = false, before = '', shares = null, listsFor = '';
+// ---- what has loaded for the current filters. turn: the newest choice. drawn: the choice whose numbers are on the page. Every answer
+// that comes in asks if its turn is still the newest, and nothing is drawn while drawn is behind turn (#228).
+let turn = 0, drawn = 0, failedOnce = false, charts = false, placed = false, before = '', shares = null, listsFor = '';
 
 const defaults = () => ({ start: viewStart, end });
 const defaultFilters = () => ({ ...defaults(), agencies: [], types: [], descs: [], descEx: false, status: '', addr: ADDR, bbl: s?.bbl ?? '' });
@@ -70,14 +64,17 @@ function drawTop() {
 }
 const beforeKey = () => `${s.start}|${priorFrom(s, first)}`;
 async function drawMonthly(failed = null) {
-  fresh('monthly');
   const last = lastDay(), to = s.end < last ? s.end : last;
-  const tc = s.types.length ? await import('../typechanges.js').catch(() => null) : null;
+  const n = turn, tc = s.types.length ? await import('../typechanges.js').catch(() => null) : null;
+  if (n !== turn || drawn !== turn) return;
+  fresh('monthly');
   chart.drawMonthly(count.monthly(all, s, { first, newest, end: to, last }), s, { first, end: to, newest, last, waiting: before !== beforeKey(), failed, tc });
 }
 async function drawCharts() {
-  if (!charts) return;
+  if (!charts || drawn !== turn) return;
+  const n = turn;
   await drawMonthly();
+  if (n !== turn) return;
   fresh('agency', 'timeline');
   chart.drawAgency(count.agencyStatus(shown));
   chart.drawTimeline(count.timeline(shown), here());
@@ -92,7 +89,7 @@ const drawBacklog = () => (fresh('backlog'), panel).drawBacklog(count.backlog(al
   applyNow(() => ({ end: panel.dayBefore(s.start), start: first, status: NOT_CLOSED, ...(agency ? { agencies: [agency] } : {}) }));
   $('filters-bar').scrollIntoView({ block: 'start' });
 });
-let sorted = [];
+let sorted = null; // null: the list of this choice is not in yet
 const drawList = () => { fresh('detail', 'page-label'); $('download').disabled = false; panel.drawList(sorted, listPage, now, LIST.generated_at); };
 
 // ---- loading
@@ -100,7 +97,6 @@ const drawList = () => { fresh('detail', 'page-label'); $('download').disabled =
 const NUMBERS = ['kpis', 'top', 'descriptors', 'monthly', 'timeline', 'acmp', 'acmp-note', 'agency-resp', 'agency', 'backlog', 'map', 'map-note', 'detail', 'page-label', 'same-lot'];
 function old() {
   for (const x of NUMBERS) $(x).classList.add('old');
-  $('download').disabled = true; // it saves what the list shows
   shares = null;
 }
 function fresh(...ids) { for (const x of ids) $(x).classList.remove('old'); }
@@ -116,28 +112,38 @@ async function refresh() {
   form.render();
   describeForPrint();
   listPage = 0;
+  sorted = null;
+  for (const x of ['prev', 'next', 'download']) $(x).disabled = true; // they are about the list
   setStatus($('status'), 'Updating…');
   old();
+  const early = boot; // what the page asked for as it opened. It is only for the dates it opened with
+  boot = null;
   try {
     await checkFiles();
+    if (n !== turn) return;
     // A status in a link counts only if the district's requests have it.
     if (keepKnownStatus(s, []) !== s) {
-      s = keepKnownStatus(s, await store.statuses());
+      const has = await store.statuses();
+      if (n !== turn) return;
+      s = keepKnownStatus(s, has);
       form.set(s);
       reportLink();
     }
-    await (boot ?? store.period(s.start, s.end, progress(n)));
-    boot = null;
+    await (early?.start === s.start && early.end === s.end ? early.rows : store.period(s.start, s.end, progress(n)));
     if (n !== turn) return;
     if (!newest) {
       const t = await store.newest();
+      if (n !== turn) return;
       if (t !== null) newest = new Date(t).toISOString().slice(0, 19).replace('T', ' ');
     }
-    all = await store.rows();
+    const rows = await store.rows();
+    if (n !== turn) return;
+    all = rows;
+    drawn = n;
     drawNumbers();
     await drawCharts();
+    if (n !== turn) return;
   } catch (err) {
-    boot = null;
     if (n !== turn) return;
     console.error(err);
     failedOnce = true;
@@ -176,14 +182,17 @@ async function theRest(n) {
   await step(async () => {
     await store.rest(linkedFrom());
     if (n !== turn) return;
+    const rows = await store.rows();
+    if (n !== turn) return;
     before = beforeKey();
-    all = await store.rows();
+    all = rows;
     await store.place(inScope(), shown.length ? WHERE : undefined); // the spot itself is known, from the chosen dates
     if (n !== turn) return;
     drawLinks();
     linked = true;
     drawBacklog();
     await drawMonthly();
+    if (n !== turn) return;
     $('monthly-live').textContent = 'Requests per month now shows the same months a year earlier.';
   }, () => {
     const text = 'The same months a year earlier could not be loaded, so that line is left out. Everything else on this page is complete. Reload the page, or change a filter and press Apply filters, to try again.';
@@ -194,8 +203,9 @@ async function theRest(n) {
   await step(async () => {
     if (!lot) return;
     await store.period(s.start, s.end, null, lot);
+    const rows = await store.rows();
     if (n !== turn) return;
-    all = await store.rows();
+    all = rows;
     fresh('same-lot');
     panel.drawSameLot(count.sameLot(all, s, lot), lot, { geo, id, s, defaults: defaults() });
   }, () => { $('same-lot').hidden = false; again('same-lot', 'The other addresses on this tax lot did not load.')(); });
@@ -204,8 +214,9 @@ async function theRest(n) {
   await step(async () => {
     const key = `${s.start}|${s.end}`;
     if (listsFor === key) return;
-    choices = await store.choices(s.start, s.end);
+    const has = await store.choices(s.start, s.end);
     if (n !== turn) return;
+    choices = has;
     listsFor = key;
     await form.fillLists();
     showChoices(true);
@@ -298,15 +309,17 @@ function trackFilters() {
 
 async function downloadCsv() {
   window.boardstatTrack?.('csv_download', { geo, district_id: id, page_type: 'address' });
-  setStatus($('status'), 'Preparing CSV…');
-  const name = `boardstat-${geo}-${id}-${s.start}-to-${s.end}.csv`;
+  // The file is of what was on the page at the click, and is named for it, whatever is picked by the time its columns are in.
+  const n = turn, picked = shown, name = `boardstat-${geo}-${id}-${s.start}-to-${s.end}.csv`;
+  const say = (text) => { if (n === turn) setStatus($('status'), text); };
+  say('Preparing CSV…');
   let rows;
   try {
-    await store.csv(shown);
-    rows = count.oldestFirst(shown, (r) => cell(r, 'unique_key')).map(csvRow);
+    await store.csv(picked);
+    rows = count.oldestFirst(picked, (r) => cell(r, 'unique_key')).map(csvRow);
   } catch (err) {
     console.error(err);
-    return panel.drawFailed('status', 'The CSV did not load.', downloadCsv);
+    return n === turn ? panel.drawFailed('status', 'The CSV did not load.', downloadCsv) : undefined;
   }
   const quote = (v) => { const t = v == null ? '' : String(v); return /[",\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
   const a = el('a', { href: URL.createObjectURL(new Blob([[CSV_COLUMNS, ...rows].map((r) => `${r.map(quote).join(',')}\r\n`).join('')], { type: 'text/csv;charset=utf-8' })), download: name });
@@ -314,7 +327,7 @@ async function downloadCsv() {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-  setStatus($('status'), `Downloaded ${fmtInt(rows.length)} requests as CSV.`);
+  say(`Downloaded ${fmtInt(rows.length)} requests as CSV.`);
 }
 
 // Draw the charts again (only the charts) when the page gets wider or narrower.
@@ -344,15 +357,15 @@ async function main() {
   if (!ADDR) return stop('No address chosen', el('a', { href: './#addr', text: 'Search for an address.' }));
   const years = LIST.years.toSorted((x, y) => x.year - y.year), read = years.at(-1).source_last_updated, isWholeLot = isLot(params.get('bbl'));
   first = years[0].first_day;
-  const made = nycLocal(LIST.generated_at);
   const gap = yearWithout(area.cds);
-  now = Date.parse(`${made}Z`);
-  end = made.slice(0, 10);
+  now = madeAt();
+  end = new Date(now).toISOString().slice(0, 10);
   viewStart = monthsBefore(end, 12) > first ? monthsBefore(end, 12) : first;
   s = filtersFromParams(params, defaults());
   store = addressRows({ geo, id, cds: area.cds.map(Number), addr: ADDR, lot: s.bbl, first, now });
-  boot = store.period(s.start, s.end, (...x) => progress(turn)(...x)); // it starts now; refresh() waits for it, and says if it failed
-  boot.catch(() => {});
+  // It starts now. refresh() waits for it, and says if it failed.
+  boot = { start: s.start, end: s.end, rows: store.period(s.start, s.end, (...x) => progress(1)(...x)) };
+  boot.rows.catch(() => {});
   if (gap) $('stale').after(el('div', { class: 'banner warn', id: 'gap', role: 'status', text: `Our files have nothing here for ${gap}. That is a gap in our files, not a quiet year, so these numbers are too low.` }));
 
   const label = isWholeLot ? `${ADDR} and its tax lot` : ADDR;
@@ -372,7 +385,7 @@ async function main() {
   renderChanges($('changes'), { geo, ids: [id], label: `in ${area.label}` });
 
   form = createFilterForm({
-    defaults: defaultFilters, lists, onApply: (x) => { s = x; refresh(); }, lastFailed: () => failedOnce, matchText: () => matchMsg(total),
+    defaults: defaultFilters, lists, onApply: (x) => { s = x; refresh(); }, lastFailed: () => failedOnce, matchText: () => (drawn === turn ? matchMsg(total) : 'Updating…'),
     setStatus: (msg) => setStatus($('status'), msg), lockAddress: true,
   });
   showChoices(null);
@@ -382,8 +395,8 @@ async function main() {
   form.openGroups();
   $('print').addEventListener('click', () => { window.boardstatTrack?.('print_page', { geo, district_id: id }); window.print(); });
   addEventListener('beforeprint', describeForPrint);
-  $('prev').addEventListener('click', () => { if (listPage > 0) { listPage--; drawList(); } });
-  $('next').addEventListener('click', () => { if ((listPage + 1) * panel.PAGE < total) { listPage++; drawList(); } });
+  $('prev').addEventListener('click', () => { if (sorted && listPage > 0) { listPage--; drawList(); } });
+  $('next').addEventListener('click', () => { if (sorted && (listPage + 1) * panel.PAGE < sorted.length) { listPage++; drawList(); } });
   $('download').addEventListener('click', downloadCsv);
   watchWidth();
   window.boardstatTrack?.('address_viewed', { geo, district_id: id, page_type: 'address' });

@@ -13,8 +13,27 @@
   <link rel="stylesheet" href="css/style.css?v=6be6c8d294">
   <link rel="stylesheet" href="css/ui-theme.css?v=64bc159e27">
   <link rel="stylesheet" href="css/pickers.css?v=e8c27a2a7e">
+  <!-- Right after an upload or an undo, this page and its scripts can be from two versions, and then nothing would start. Say so, and get them all again:
+       a browser keeps a script for months under its address, also a wrong one. -->
+  <script>
+    addEventListener('error', (e) => {
+      const at = document.querySelector('[data-boot]');
+      if ((e.target !== window && e.target.type !== 'module') || !/^(Loading.*)?$/.test(at?.textContent.trim() ?? 'on')) return;
+      const again = document.createElement('button');
+      again.type = 'button';
+      again.textContent = 'Load it again';
+      again.onclick = async () => {
+        again.disabled = true;
+        const map = JSON.parse(document.querySelector('script[type=importmap]').textContent).imports;
+        const all = [...Object.values(map).filter((u) => u.startsWith('./')), ...[...document.querySelectorAll('script[src]')].map((x) => x.src)];
+        await Promise.all(all.map((u) => fetch(u, { cache: 'reload' }).catch(() => {})));
+        location.reload();
+      };
+      at.replaceChildren('This page did not open. BoardStat may have just been updated. ', again);
+    }, true);
+  </script>
   <!-- importmap:start -->
-  <script type="importmap">{"imports":{"./js/address/charts.js":"./js/address/charts.js?v=babc88292d","./js/address/count.js":"./js/address/count.js?v=03d1633c5b","./js/address/page.js":"./js/address/page.js?v=b4878896bb","./js/address/panels.js":"./js/address/panels.js?v=62280c16bd","./js/address/rows.js":"./js/address/rows.js?v=bc425d8930","./js/core/load.js":"./js/core/load.js?v=e5cab12793","./js/core/report.js":"./js/core/report.js?v=797a04c9ee","./js/data/busy.js":"./js/data/busy.js?v=5618f366e9","./js/data/columns.js":"./js/data/columns.js?v=ee734a6cf2","./js/data/counts.js":"./js/data/counts.js?v=19c0426ce1","./js/data/list.js":"./js/data/list.js?v=3b883a2712","./js/data/parquet.js":"./js/data/parquet.js?v=7cfe8a3a33","./js/data/parts.js":"./js/data/parts.js?v=8a06976930","./js/data/requests.js":"./js/data/requests.js?v=c660de9e38","./js/data/split.js":"./js/data/split.js?v=f39a87c082","./js/data311.js":"./js/data311.js?v=361b085a3b","./js/filterform.js":"./js/filterform.js?v=79dbc346ca","./js/filtersql.js":"./js/filtersql.js?v=df64406479","./js/filterstate.js":"./js/filterstate.js?v=26c6e243c1","./js/lib.js":"./js/lib.js?v=28e14914ab","./js/loadplan.js":"./js/loadplan.js?v=3b8a45c3a4","./js/map.js":"./js/map.js?v=938a5bac73","./js/place.js":"./js/place.js?v=b56294c924","./js/report.js":"./js/report.js?v=986795e33a","./js/requestmap.js":"./js/requestmap.js?v=192ff16c8f","./js/typechanges-data.js":"./js/typechanges-data.js?v=a0f361172d","./js/typechanges.js":"./js/typechanges.js?v=ada2434c50","./js/ui/pickers.js":"./js/ui/pickers.js?v=273091d6a8"}}</script>
+  <script type="importmap">{"imports":{"./js/address/charts.js":"./js/address/charts.js?v=babc88292d","./js/address/count.js":"./js/address/count.js?v=03d1633c5b","./js/address/page.js":"./js/address/page.js?v=6f119e9e6a","./js/address/panels.js":"./js/address/panels.js?v=62280c16bd","./js/address/rows.js":"./js/address/rows.js?v=bc425d8930","./js/core/load.js":"./js/core/load.js?v=e5cab12793","./js/core/report.js":"./js/core/report.js?v=797a04c9ee","./js/data/busy.js":"./js/data/busy.js?v=5618f366e9","./js/data/columns.js":"./js/data/columns.js?v=ee734a6cf2","./js/data/counts.js":"./js/data/counts.js?v=19c0426ce1","./js/data/list.js":"./js/data/list.js?v=aba19ba0c2","./js/data/parquet.js":"./js/data/parquet.js?v=7cfe8a3a33","./js/data/parts.js":"./js/data/parts.js?v=8a06976930","./js/data/requests.js":"./js/data/requests.js?v=e295a441b3","./js/data/split.js":"./js/data/split.js?v=f39a87c082","./js/data311.js":"./js/data311.js?v=361b085a3b","./js/filterform.js":"./js/filterform.js?v=79dbc346ca","./js/filtersql.js":"./js/filtersql.js?v=df64406479","./js/filterstate.js":"./js/filterstate.js?v=26c6e243c1","./js/lib.js":"./js/lib.js?v=28e14914ab","./js/loadplan.js":"./js/loadplan.js?v=3b8a45c3a4","./js/map.js":"./js/map.js?v=938a5bac73","./js/place.js":"./js/place.js?v=b56294c924","./js/report.js":"./js/report.js?v=986795e33a","./js/requestmap.js":"./js/requestmap.js?v=192ff16c8f","./js/typechanges-data.js":"./js/typechanges-data.js?v=a0f361172d","./js/typechanges.js":"./js/typechanges.js?v=ada2434c50","./js/ui/pickers.js":"./js/ui/pickers.js?v=273091d6a8"}}</script>
   <link rel="modulepreload" href="js/data311.js?v=361b085a3b">
   <link rel="modulepreload" href="js/lib.js?v=28e14914ab">
   <link rel="modulepreload" href="js/filterstate.js?v=26c6e243c1">
@@ -27,12 +46,12 @@
   <link rel="modulepreload" href="js/address/count.js?v=03d1633c5b">
   <link rel="modulepreload" href="js/address/panels.js?v=62280c16bd">
   <link rel="modulepreload" href="js/address/charts.js?v=babc88292d">
-  <link rel="modulepreload" href="js/data/list.js?v=3b883a2712">
+  <link rel="modulepreload" href="js/data/list.js?v=aba19ba0c2">
   <link rel="modulepreload" href="js/data/parquet.js?v=7cfe8a3a33">
   <link rel="modulepreload" href="js/data/counts.js?v=19c0426ce1">
   <link rel="modulepreload" href="js/data/split.js?v=f39a87c082">
   <link rel="modulepreload" href="js/data/busy.js?v=5618f366e9">
-  <link rel="modulepreload" href="js/data/requests.js?v=c660de9e38">
+  <link rel="modulepreload" href="js/data/requests.js?v=e295a441b3">
   <link rel="modulepreload" href="js/data/columns.js?v=ee734a6cf2">
   <link rel="modulepreload" href="js/filtersql.js?v=df64406479">
   <link rel="modulepreload" href="js/data/parts.js?v=8a06976930">
@@ -57,7 +76,7 @@
     <p id="addr-links"></p>
     <p class="no-print" id="same-lot" hidden></p>
     <p class="no-print" id="boundaries" hidden></p>
-    <p class="muted" id="as-of"></p>
+    <p class="muted" id="as-of" data-boot></p>
     <p class="muted" id="changes" hidden></p>
     <p class="muted" id="boundary-note"></p>
     <div class="banner warn" id="stale" role="status" hidden></div>
@@ -228,6 +247,6 @@
   </main>
 
   <footer class="site">A <a href="https://beta.nyc">BetaNYC</a> project. Not an official City of New York product. Questions or ideas? <a href="help.html#feedback">Send us feedback</a>. <a href="whats-changed.html">What&rsquo;s changed</a>.</footer>
-  <script type="module" src="js/address/page.js?v=b4878896bb"></script>
+  <script type="module" src="js/address/page.js?v=6f119e9e6a"></script>
 </body>
 </html>

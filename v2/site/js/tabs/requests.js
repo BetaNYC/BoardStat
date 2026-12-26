@@ -1,7 +1,7 @@
 // The Requests tab: the list, and the download of every request in it.
 import * as DB from '../data311.js';
 import { $, day, esc, fmt } from '../ui/dom.js';
-import { ASOF, CAVEAT, LIST, SRC } from '../state/list.js';
+import { ASOF, CAVEAT, SRC } from '../state/list.js';
 import { BIG } from './response.js';
 import { GCOL, groupOf } from '../piles.js';
 import { days, isOpen, ix, none } from '../state/count.js';
@@ -39,7 +39,7 @@ export function requests() {
     said = (i) => {
       const [t, c, o] = ['resolution_description', 'closed_date', 'created_date'].map((x) => R.of(x, i)),
         open = isOpen(i);
-      return `${open ? `Not closed. Open for ${days(DB.dayNumber(ASOF) - view.rows.day[i])}.` : c ? c < o || c > Date.parse(LIST.generated_at) ? `Closed. Its closing date, ${day(stamp(c))}, cannot be right.` : `Closed ${day(stamp(c))}, in ${days((c - o) / 864e5)}.` : 'Closed, with no date.'} 311 number ${R.of('unique_key', i)}.${t ? `<br><b>The agency wrote:</b> ${esc(t)}` : ''}`;
+      return `${open ? `Not closed. Open for ${days(DB.dayNumber(ASOF) - view.rows.day[i])}.` : c ? c < o || c > DB.madeAt() ? `Closed. Its closing date, ${day(stamp(c))}, cannot be right.` : `Closed ${day(stamp(c))}, in ${days((c - o) / 864e5)}.` : 'Closed, with no date.'} 311 number ${R.of('unique_key', i)}.${t ? `<br><b>The agency wrote:</b> ${esc(t)}` : ''}`;
     };
   return `<h2>${view.only ? 'Every request at one address' : 'Every request'}</h2>${showing()}${view.only ? `<p class="flag">Only <b>${esc(at)}</b>. ${view.onlyMore} <button type="button" class="go noprint" data-alladdr>Show every address</button></p>` : ''}<p>${fmt(l.length)} request${l.length === 1 ? '' : 's'}, newest first. ${fmt(Math.min(view.more, l.length))} shown. ${CAVEAT}</p>${
     l.length ? `<button class="go noprint" id="csv">Download all of them (CSV)</button> ${printB}<p class="small" id="csvsay" role="status"></p>` : ''
@@ -77,7 +77,7 @@ export async function bigCsv(say) {
     ...l.map((i) => {
       const t0 = c.of('created_date', i),
         t1 = c.of('closed_date', i);
-      return [...Object.entries(CSV).map(([n, x]) => cut(n, c.of(x, i))), c.of('complaint_type', i), !isOpen(i) && t1 && t1 >= t0 && t1 <= Date.parse(LIST.generated_at) ? ((t1 - t0) / 864e5).toFixed(2) : ''];
+      return [...Object.entries(CSV).map(([n, x]) => cut(n, c.of(x, i))), c.of('complaint_type', i), !isOpen(i) && t1 && t1 >= t0 && t1 <= DB.madeAt() ? ((t1 - t0) / 864e5).toFixed(2) : ''];
     }),
   ]);
   say(`Saved ${fmt(l.length)} requests.`);

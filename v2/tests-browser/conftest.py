@@ -194,3 +194,57 @@ def district(page, base_url) -> Page:
     page.goto(base_url + DISTRICT_PATH)
     wait_for_data(page)
     return page
+
+
+def big(body: bytes, pad: int = 60_000) -> bytes:
+    """The same Parquet file with a gap before its index, so the page has to read its parts one by one, as it does a real one."""
+    at = len(body) - 8 - int.from_bytes(body[-8:-4], "little")
+    return body[:at] + b"\0" * pad + body[at:]
+
+
+@pytest.fixture()
+def server(page):
+    """What data.beta.nyc answers, in the test's hands: .files (path: bytes) goes over the fixture, .hold keeps every answer back (or, if it is
+    words, the answers for paths with those words) until .let_go()."""
+    class Server:
+        def __init__(self):
+            self.files, self.waiting, self.hold = {}, [], False
+
+        def path(self, route):
+            return urlsplit(route.request.url).path.removeprefix("/311/")
+
+        def answer(self, route):
+            fulfill_shared(route, self.files.get(self.path(route)))
+
+        def handle(self, route):
+            held = self.hold in self.path(route) if isinstance(self.hold, str) else self.hold
+            self.waiting.append(route) if held else self.answer(route)
+
+        def let_go(self, fail=False):
+            """Answer what waits, and what it asks for next."""
+            self.hold = fail
+            for _ in range(12):
+                now, self.waiting = self.waiting, []
+                for r in now:
+                    r.abort("connectionrefused") if fail else self.answer(r)
+                page.wait_for_timeout(100)
+            self.hold = False
+
+        def years(self, change):
+            """Change the list of files, in place."""
+            d = json.loads(self.files.get("files.json") or (SHARED / "files.json").read_bytes())
+            change(d)
+            self.files["files.json"] = json.dumps(d).encode()
+
+    s = Server()
+
+    def pad(d):
+        for y in d["years"]:
+            f = y["files"][0]
+            s.files[f["path"]] = big((SHARED / f["path"]).read_bytes())
+            f["bytes"] = len(s.files[f["path"]])
+    s.years(pad)
+    page.route("**/data.beta.nyc/311/**", s.handle)
+    page.allow_console.append("ERR_CONNECTION_REFUSED")
+    yield s
+    page.unroute_all(behavior="ignoreErrors")

@@ -2,71 +2,18 @@
 choice's, not 0 for what is missing, and not one put together from two nights' files."""
 import json
 import re
-from urllib.parse import urlsplit
 
 import pytest
-from conftest import ADDRESS_PATH, FIXTURE, SHARED, fulfill_shared, wait_for_data
+from conftest import ADDRESS_PATH, FIXTURE, SHARED, big, wait_for_data
 from test_explore import AREA, go, n
 
 JANUARY = FIXTURE / "january"
 JUNE = AREA + "&start=2026-06-01&end=2026-06-30"  # needs 2025 and 2026, not 2024
 
 
-def big(body: bytes, pad: int = 60_000) -> bytes:
-    """The same Parquet file with a gap before its index, so the page has to read its parts one by one, as it does a real one."""
-    at = len(body) - 8 - int.from_bytes(body[-8:-4], "little")
-    return body[:at] + b"\0" * pad + body[at:]
-
-
 NUMBERS = """() => ['#total', '#bars .l', '[data-n]', '#names', '.tag', '#card'].flatMap((s) => [...document.querySelectorAll(s)])
   .filter((e) => e.checkVisibility({ visibilityProperty: true })).map((e) => e.innerText).join(' ').match(/\\d[\\d,]*/g) ?? []"""
 ON_PAGE = "() => ['kpis', 'top', 'monthly', 'backlog', 'detail', 'acmp', 'map-note'].filter((i) => document.getElementById(i).checkVisibility({ visibilityProperty: true }))"
-
-
-@pytest.fixture()
-def server(page):
-    """What data.beta.nyc answers, in the test's hands: .files (path: bytes) goes over the fixture, .hold keeps every answer back until .let_go()."""
-    class Server:
-        files: dict = {}
-        hold = False
-        waiting: list = []
-
-        def answer(self, route):
-            path = urlsplit(route.request.url).path.removeprefix("/311/")
-            fulfill_shared(route, self.files.get(path))
-
-        def handle(self, route):
-            self.waiting.append(route) if self.hold else self.answer(route)
-
-        def let_go(self, fail=False):
-            """Answer what waits, and what it asks for next."""
-            self.hold = fail
-            for _ in range(12):
-                now, self.waiting = self.waiting, []
-                for r in now:
-                    r.abort("connectionrefused") if fail else self.answer(r)
-                page.wait_for_timeout(100)
-            self.hold = False
-
-        def years(self, change):
-            """Change the list of files, in place."""
-            d = json.loads(self.files.get("files.json") or (SHARED / "files.json").read_bytes())
-            change(d)
-            self.files["files.json"] = json.dumps(d).encode()
-
-    s = Server()
-    s.files, s.waiting = {}, []
-
-    def pad(d):
-        for y in d["years"]:
-            f = y["files"][0]
-            s.files[f["path"]] = big((SHARED / f["path"]).read_bytes())
-            f["bytes"] = len(s.files[f["path"]])
-    s.years(pad)
-    page.route("**/data.beta.nyc/311/**", s.handle)
-    page.allow_console.append("ERR_CONNECTION_REFUSED")
-    yield s
-    page.unroute_all(behavior="ignoreErrors")
 
 
 def pick_start(page, year):

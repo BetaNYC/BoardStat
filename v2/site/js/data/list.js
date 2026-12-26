@@ -20,6 +20,7 @@ export async function loadList() {
   const early = await globalThis.boardstatList?.catch(() => null);
   LIST = early?.ok ? await early.json() : await get(LIST_URL, { cache: 'no-cache', signal: AbortSignal.timeout(20000) });
   if (!LIST.years?.length) throw new Error('the 311 file list is empty');
+  made = newYork(LIST.generated_at);
   requests.tidy(`?v=${encodeURIComponent(LIST.generated_at)}&`);
   return LIST;
 }
@@ -40,6 +41,16 @@ export function yearWithout(cds) {
   const years = LIST.years.toSorted((x, y) => x.year - y.year);
   for (let i = 1; i < years.length; i++) if (years[i].year !== years[i - 1].year + 1) return years[i - 1].year + 1;
   return years.find((y) => y.finished && !cds.every((cd) => y.files.some((f) => +f.cd === +cd)))?.year ?? null;
+}
+
+/** When the files were made, as a clock in New York shows it: the way 311 writes its dates, and as this code reads them (as if New York were UTC).
+ *  A closing date after it cannot be right. Every page asks here, so every page counts the same (#228). */
+export const madeAt = () => made;
+let made = null;
+function newYork(iso) {
+  const f = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric', hourCycle: 'h23' }),
+    p = Object.fromEntries(f.formatToParts(new Date(iso)).map((x) => [x.type, +x.value]));
+  return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
 }
 
 /** Are the files still the ones this page began with? They are made again every night. */

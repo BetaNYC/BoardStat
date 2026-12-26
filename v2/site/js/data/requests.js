@@ -1,6 +1,6 @@
 // An area's requests: one file for each community district and year.
 import { D0, DAY, four, join, known, places, ROOM, SEC, start, street } from './columns.js';
-import { LIST } from './list.js';
+import { LIST, madeAt } from './list.js';
 import { breathe, groupsOf, read } from './parquet.js';
 
 // ---- requests: one file for each district and year. In a file, each group is one neighborhood, or a few, for part of the year.
@@ -129,7 +129,6 @@ export const loadRequests = (spec, x, y, ms, { closed = false, D = null, note } 
     };
     const o = D ?? { problems: [], status: [], desc: [], agencies: [], addr: [], gs: [] },
       G0 = o.gs.length,
-      made = Date.parse(LIST.generated_at),
       months = ms.map((m) => start(m)),
       t = await col('created_date'),
       codes = o.agencies.map((g) => g[0]),
@@ -156,7 +155,7 @@ export const loadRequests = (spec, x, y, ms, { closed = false, D = null, note } 
     if (closed) {
       // days to close. -1: not closed. -2: closed, but the dates are missing or impossible
       const c = await col(CLOSED);
-      N.d = Float64Array.from(t, (v, i) => (status[i] !== 'Closed' ? -1 : !c[i] || c[i] < v || c[i] > made ? -2 : (c[i] - v) / DAY));
+      N.d = Float64Array.from(t, (v, i) => (status[i] !== 'Closed' ? -1 : !c[i] || c[i] < v || c[i] > madeAt() ? -2 : (c[i] - v) / DAY));
     }
     if (!D) {
       const ad = await col('incident_address', street),
