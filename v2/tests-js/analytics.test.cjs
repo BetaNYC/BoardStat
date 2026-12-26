@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const a = require(path.join(__dirname, '..', 'site', 'js', 'analytics.js'));
+const a = require(path.join(__dirname, '..', 'site', 'js2', 'analytics.js'));
 
 const BASE = 'https://www.beta.nyc/boardstat/';
 const ADDR = '114 NASSAU AVENUE';
@@ -94,8 +94,8 @@ test('GoatCounter path: geo and id are sent only as valid district codes', () =>
 const fs = require('node:fs');
 const vm = require('node:vm');
 const SITE = path.join(__dirname, '..', 'site');
-const ANALYTICS_SRC = fs.readFileSync(path.join(SITE, 'js', 'analytics.js'), 'utf8');
-const COUNT_SRC = fs.readFileSync(path.join(SITE, 'js', 'betanyc-count.js'), 'utf8');
+const ANALYTICS_SRC = fs.readFileSync(path.join(SITE, 'js2', 'analytics.js'), 'utf8');
+const COUNT_SRC = fs.readFileSync(path.join(SITE, 'js2', 'betanyc-count.js'), 'utf8');
 
 function loadPage(href, { title = 'BoardStat', referrer = '', withCounter = true } = {}) {
   const beacons = [];
@@ -161,7 +161,7 @@ test('every page loads the counter right after analytics.js, and never GoatCount
   assert.ok(pages.length >= 8, pages.join(','));
   for (const f of pages) {
     const html = fs.readFileSync(path.join(SITE, f), 'utf8');
-    assert.match(html, /<script src="js\/analytics\.js(\?v=\w+)?"><\/script>\n\s*<script src="js\/betanyc-count\.js(\?v=\w+)?"><\/script>/, f);
+    assert.match(html, /<script src="js2\/analytics\.js(\?v=\w+)?"><\/script>\n\s*<script src="js2\/betanyc-count\.js(\?v=\w+)?"><\/script>/, f);
     assert.ok(!html.includes('gc.zgo.at') && !html.includes('goatcounter.com/count.js'), f);
   }
 });
