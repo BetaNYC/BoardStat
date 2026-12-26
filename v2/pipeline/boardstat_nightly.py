@@ -455,12 +455,12 @@ def write_changes(con: duckdb.DuckDBPyConnection, diff_files: list[Path], out_di
 
 
 def shape_of(con: duckdb.DuckDBPyConnection, out_dir: Path) -> dict[str, dict[str, int]] | None:
-    """How many located requests a build has: in each community district, and in each month. None: there is no whole build here."""
+    """How many located requests a build has: in each community district, and in each month, if its month file is there. None: there is no build here."""
     manifest, months = out_dir / "manifest.json", out_dir / "agg" / "month_type.parquet"
-    if not manifest.exists() or not months.exists():
+    if not manifest.exists():
         return None
     cds = {str(d["id"]): d["rows"] for d in json.loads(manifest.read_text())["districts"]["cd"]}
-    by_month = con.execute(f"SELECT year_month, sum(n)::BIGINT FROM read_parquet({bb.sql_str(str(months))}) WHERE geo_kind = 'city' GROUP BY 1").fetchall()
+    by_month = [] if not months.exists() else con.execute(f"SELECT year_month, sum(n)::BIGINT FROM read_parquet({bb.sql_str(str(months))}) WHERE geo_kind = 'city' GROUP BY 1").fetchall()
     return {"district": cds, "month": dict(by_month)}
 
 
@@ -693,9 +693,9 @@ def run(args: argparse.Namespace) -> int:
             warnings.append(f"Monthly counts differed from the city's for {', '.join(moved)}; re-downloaded those months.")
 
     # 5. Rebuild, then add changes.json.
-    # The build writes over the last one. So what the last good one had is kept in the state file: a build that is
-    # refused must not be what the next try is compared with.
-    if "good" not in state:
+    # The build writes over the last one. So what the last published one had is kept in the state file, and changes only when
+    # a new one is live: a build that was refused, or never got there, must not be what the next one is compared with.
+    if not state.get("good"):
         state["good"] = shape_of(con, args.out)
         save_state(state_path, state)
     rc = bb.main(["--start", start.isoformat(), "--end", end.isoformat(), "--out", str(args.out),
@@ -707,8 +707,6 @@ def run(args: argparse.Namespace) -> int:
     shape = shape_of(con, args.out)
     if not args.accept_smaller:
         check_not_thin(state["good"], shape, start.isoformat())
-    state["good"] = shape
-    save_state(state_path, state)
     pending = sorted(p for p in (nightly / "diffs").glob("*.parquet") if p.stem > state.get("last_publish_run", ""))
     summary = write_changes(con, pending, args.out, state.get("last_publish_at"), now.isoformat(timespec="seconds"))
 
@@ -716,6 +714,7 @@ def run(args: argparse.Namespace) -> int:
     if args.publish:
         publish(args.out)
         verify_live(manifest["generated_at"])
+        state["good"] = shape
         state["last_publish_run"] = run_id
         state["last_publish_at"] = now.isoformat(timespec="seconds")
         save_state(state_path, state)

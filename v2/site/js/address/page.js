@@ -357,7 +357,6 @@ async function main() {
   if (!ADDR) return stop('No address chosen', el('a', { href: './#addr', text: 'Search for an address.' }));
   const years = LIST.years.toSorted((x, y) => x.year - y.year), read = years.at(-1).source_last_updated, isWholeLot = isLot(params.get('bbl'));
   first = years[0].first_day;
-  const gap = yearWithout(area.cds);
   now = madeAt();
   end = new Date(now).toISOString().slice(0, 10);
   viewStart = monthsBefore(end, 12) > first ? monthsBefore(end, 12) : first;
@@ -366,7 +365,6 @@ async function main() {
   // It starts now. refresh() waits for it, and says if it failed.
   boot = { start: s.start, end: s.end, rows: store.period(s.start, s.end, (...x) => progress(1)(...x)) };
   boot.rows.catch(() => {});
-  if (gap) $('stale').after(el('div', { class: 'banner warn', id: 'gap', role: 'status', text: `Our files have nothing here for ${gap}. That is a gap in our files, not a quiet year, so these numbers are too low.` }));
 
   const label = isWholeLot ? `${ADDR} and its tax lot` : ADDR;
   document.title = `${label} · BoardStat`;
@@ -404,6 +402,8 @@ async function main() {
   if (read && Date.parse(m?.sources?.service_requests?.rowsUpdatedAt_iso) === Date.parse(read)) newest = m.window.last_created;
   const status = () => renderDataStatus({ generated_at: LIST.generated_at, sources: { service_requests: { rowsUpdatedAt_iso: read } }, window: { start: first, end, last_created: newest } }, $('as-of'), $('stale'));
   status();
+  const gap = await yearWithout(geo, id, area.cds); // before any number is there
+  if (gap) $('stale').after(el('div', { class: 'banner warn', id: 'gap', role: 'status', text: `Our files have nothing here for ${gap}. That is a gap in our files, not a quiet year, so these numbers are too low.` }));
   const had = newest;
   await refresh();
   if (!had) status();

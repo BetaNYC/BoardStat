@@ -375,9 +375,10 @@ so the nightly job picks up **changed** rows as well as new ones.
 6. `--publish`: uploads to `data-next/` on beta.nyc, then swaps it with `data/`
    in one step (the street map folder moves across). It refuses to publish if
    total requests fell by more than 5%, or one month or one community district with
-   1,000 or more requests fell by more than 20% (#228). It compares with the last good
-   build, kept in the state file, so a second try cannot pass by comparing a thin build
-   with itself. The build also stops when a month that is over has no rows. If the City
+   1,000 or more requests fell by more than 20% (#228). It compares with the last
+   build that went live, kept in the state file. A build that was refused, or was cut off on
+   its way, changes nothing there. The first night with a state file from before 2.0 compares
+   with the build on the disk; without its month file, only the total and the districts. The build also stops when a month that is over has no rows. If the City
    really removed requests, run it once by hand with `--accept-smaller`. Last, it checks the live manifest.
 7. `--notify CHANNEL`: posts failures and warnings (nothing moved for 2 runs,
    a spike over 200,000 rows, count mismatches) to Discord through Rosie, the
@@ -979,10 +980,21 @@ still opens the district page.
   - *One build only.* Every part of a file must come from a file as big as the list says, and with the same version tag as the
     parts before it (`check` in `data/parts.js`). A page open for 5 minutes asks for the list again before it reads more
     (`checkFiles` in `data/list.js`). If the files are new, nothing is mixed: the page says so, with a link to reload.
+  - *What is kept is checked too.* Parts kept in the browser carry the version tag of the file they are from. On the next visit the page
+    asks once for each file which version is on the server (a HEAD request: no data), and reads again what does not match
+    (`current` in `data/parts.js`). **One gap is left:** during an upload, a file that is new, has the same size as the old one, and is
+    the first the page reads, is taken for the old one until the page loads again. The page cannot see it, because `files.json` has no
+    version tag for each file. It ends if the data server puts the build in the files' names, or each file's ETag in `files.json`.
+  - *The last choice wins.* On the address page every answer asks if its choice is still the newest (`turn`), and nothing is drawn,
+    paged or saved until the numbers of that choice are in (`drawn`, `sorted`). A CSV is of what was on the page at the click. On
+    the map, a tab someone picked while the page was opening stays (`ui.taps`).
+  - *One rule for closing dates.* A closing date after the files were made cannot be right, and counts nowhere (`madeAt` in
+    `data/list.js`). It is New York's clock, as the City writes its dates.
   - *While it loads, and when it fails.* The last choice's numbers, bars and circles go away at once (`blank` in `ui/total.js`;
     `old` in `address/page.js`). A slow answer for an older pick is dropped (`view.turn`).
   - *What is missing is said.* A year or month the files leave out, or an area with fewer requests than its monthly counts say,
-    gets a line on the page (`gaps` in `load.js`, `hole` and `yearWithout` in `data/list.js`). On 2026-12-25 the counts and the
+    gets a line on the page (`gaps` in `load.js`, `hole` in `data/list.js`, `yearWithout` in `data/counts.js`: a year that is not over can
+    have no file for a district in its first days, so there the monthly counts decide). On 2026-12-25 the counts and the
     request files agreed to the last request, for every kind of area.
 - **The link.** The words `district.html` uses mean the same here: `geo`, `id`, `start`, `end`, `type`,
   `desc`, `descx`, `agency`, `status`. `geo` also takes `nta`, `pp`, `ad`, `ss` and `draw`; `agency` also takes
@@ -1141,7 +1153,9 @@ uv run pytest                             # every time after: offline
   again"; axe. Also the address box of `choose.html`.
 - `test_contract.py` (#228): dragging the month bars, the strip that stays folded, drawing by hand, About's dates, the list page's map, name-change lines.
 - `test_data_faults.py` (#228): data that is late, broken, half there or newer than the page; and the first two days of January 2027.
-- `test_store.py` (#228): a second visit asks for no data again, new files replace the old parts, and no address is kept.
+- `test_last_choice.py` (#228): someone picks something else while the last thing is still loading.
+- `test_store.py` (#228): a second visit asks for no data again, new files replace the old parts, another build's parts do not stay, and no
+  address is kept. And a page that got another version's scripts says so.
 - `test_explore.py` (#206): the explore map counts what `map.html` counts for the same link; links
   round-trip; a typed address, a drawn shape and a person's location stay out of the link, storage and
   requests; the visit counters never get a spot; one disk is one request; nothing overlaps at six screen

@@ -1,5 +1,5 @@
 // The monthly counts: every kind of area, by month and problem.
-import { fileUrl, LIST, problemName } from './list.js';
+import { fileUrl, LIST, madeAt, problemName } from './list.js';
 import { groupsAt, read } from './parquet.js';
 import { monthAt } from './columns.js';
 
@@ -61,6 +61,20 @@ export async function loadCounts(ys, keys) {
     p.catch(() => need.forEach((k) => got.delete(y + k)));
   }
   await Promise.all(ys.flatMap((y) => keys.map((k) => have(y, k))));
+}
+/** A year this area's requests are missing from: the list leaves the year out, or has no file for one of the area's districts. Null: none, as
+ *  it should be. In a year that is over every district has requests. In the first days of a new one a district can have none, so there the
+ *  monthly counts decide; if they do not come either, the file counts as missing. */
+export async function yearWithout(k, id, cds) {
+  const years = LIST.years.toSorted((x, y) => x.year - y.year),
+    due = new Date(madeAt() - 7 * 864e5).getUTCFullYear(); // the City's data can be a few days behind
+  for (let i = 1; i < years.length; i++) if (years[i].year !== years[i - 1].year + 1) return years[i - 1].year + 1;
+  if (years.at(-1).year < due) return years.at(-1).year + 1;
+  for (const y of years) {
+    if (cds.every((cd) => y.files.some((f) => +f.cd === +cd))) continue;
+    if (y.finished || (await sharesOf([[k, id]], `${y.year}-01`, `${y.year}-12`).then((o) => o[k].some((x) => x.n), () => true))) return y.year;
+  }
+  return null;
 }
 /** How many requests each problem has in some areas, from month a to month b ('YYYY-MM'): { kind: [{ t: problem, n }] }.
  *  areas: [[kind, id], ...]. */

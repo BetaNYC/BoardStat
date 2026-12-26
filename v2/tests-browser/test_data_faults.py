@@ -134,8 +134,19 @@ def test_a_missing_year_or_file_is_said_out_loud(page, base_url, server):
     server.years(lambda d: d["years"][-1].update(files=[]))
     go(page, base_url)
     said = page.locator("#notice").inner_text()
+    page.goto(base_url + ADDRESS_PATH)  # this year is not over, but the monthly counts have requests here
+    assert "nothing here for 2026" in page.locator("#gap").inner_text()
+    server.years(lambda d: d["years"][-1].update({k: d["years"][1][k] for k in ("counts", "counts_bytes")}))  # counts with nothing in 2026
+    page.goto(base_url + ADDRESS_PATH)
+    wait_for_data(page)
+    assert page.locator("#gap").count() == 0
     want, have = (int(x.replace(",", "")) for x in re.search(r"counts say ([\d,]+) here, and the files have ([\d,]+)", said).groups())
     assert want > have
+
+    server.files = {}
+    server.years(lambda d: d["years"].pop())  # the newest year is not in the list at all
+    page.goto(base_url + ADDRESS_PATH)
+    assert "nothing here for 2026" in page.locator("#gap").inner_text()
 
     server.files = {}
     server.years(lambda d: d["years"][1].update(files=[], finished=True))

@@ -35,14 +35,6 @@ export function hole(ms) {
   return null;
 }
 
-/** A year the list leaves out, or one that is over and has no file for one of these districts: every one has requests in every
- *  whole year. Null: none, as it should be. */
-export function yearWithout(cds) {
-  const years = LIST.years.toSorted((x, y) => x.year - y.year);
-  for (let i = 1; i < years.length; i++) if (years[i].year !== years[i - 1].year + 1) return years[i - 1].year + 1;
-  return years.find((y) => y.finished && !cds.every((cd) => y.files.some((f) => +f.cd === +cd)))?.year ?? null;
-}
-
 /** When the files were made, as a clock in New York shows it: the way 311 writes its dates, and as this code reads them (as if New York were UTC).
  *  A closing date after it cannot be right. Every page asks here, so every page counts the same (#228). */
 export const madeAt = () => made;

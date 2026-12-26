@@ -42,6 +42,7 @@ export async function groupsIn(spec, t0, t1) {
     look = gs.filter((g) => !g.ready);
   const p = lookAt(spec, look);
   for (const g of look) g.ready = p; // someone else may ask for the same groups before this is done
+  p.catch(() => look.forEach((g) => (g.ready = null))); // look again next time
   await Promise.all(gs.map((g) => g.ready));
   return gs.filter((g) => g.keep.length);
 }
@@ -72,14 +73,13 @@ async function lookAt(spec, look) {
     for (const c of by) if (p) g.cols[c] = Array.from(g.keep, (i) => g.cols[c][i]);
   }
 }
-/** If something went wrong, what we know about the files may be too: forget it and start over, once. */
+/** If something went wrong, try once more. What did come stays: a newer choice may be counting it already. */
 export async function fresh(spec, f) {
   try {
     return await f();
   } catch (e) {
     if (e.name === 'DataChangedError') throw e; // starting over would mix old files with new ones
-    console.info('starting over:', e.message);
-    spec.files = null;
+    console.info('trying again:', e.message);
     return f();
   }
 }

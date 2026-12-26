@@ -112,7 +112,7 @@ class Network:
     def handle(self, route):
         url = route.request.url
         host = urlsplit(url).hostname or ""
-        self.asked.append(url + (route.request.post_data or ""))
+        self.asked.append(("HEAD " if route.request.method == "HEAD" else "") + url + (route.request.post_data or ""))
         if any(part in url for part in self.refuse):
             self.refused.append(url)
             return route.abort("connectionrefused")

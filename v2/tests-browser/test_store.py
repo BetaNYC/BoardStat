@@ -6,7 +6,7 @@ from urllib.parse import unquote, urlsplit
 
 import pytest
 import serve
-from conftest import ADDRESS_PATH, SHARED, wait_for_data
+from conftest import ADDRESS_PATH, SHARED, big, fulfill_shared, wait_for_data
 
 KEPT = "async () => (await (await caches.open('boardstat-311')).keys()).map((r) => r.url)"
 AREA = "explore.html?geo=cd&id=480"
@@ -18,7 +18,8 @@ def ready(page):
 
 
 def parts(network):
-    return [u for u in network.asked if ".parquet" in u and "data.beta.nyc" in u]
+    """The parts of files the page read. On a second visit it also asks which version of each file is on the server (HEAD), which reads nothing."""
+    return [u for u in network.asked if ".parquet" in u and "data.beta.nyc" in u and not u.startswith("HEAD ")]
 
 
 def test_a_second_visit_reads_no_data_again(browser, base_url, network):
@@ -34,6 +35,8 @@ def test_a_second_visit_reads_no_data_again(browser, base_url, network):
     page.reload()
     ready(page)
     assert parts(network) == [] and page.locator("#total").inner_text() == total
+    asked = [u for u in network.asked if u.startswith("HEAD ")]
+    assert 0 < len(asked) == len(set(asked)) <= 6  # once for each file
     # The names of what is kept say which file and which bytes, and nothing else.
     kept = page.evaluate(KEPT)
     assert len(kept) >= first and all(u.startswith("https://data.beta.nyc/311/20") and "&bytes=" in u for u in kept)
@@ -45,6 +48,32 @@ def test_a_second_visit_reads_no_data_again(browser, base_url, network):
     ready(page)
     assert parts(network) and all("2099-01-02" in u for u in parts(network))
     page.wait_for_function("async () => (await (await caches.open('boardstat-311')).keys()).every((r) => r.url.includes('2099-01-02'))")
+    ctx.close()
+
+
+def test_another_builds_bytes_do_not_stay(browser, base_url, network):
+    """During an upload a file can be the next night's while the list is still the last one's, and have the same size. What was read then must not
+    be what the page shows once the right file is there (it cannot see that the first time: the list has no version for each file)."""
+    right, other = ((SHARED / f"{y}/nyc-311-{y}-monthly-counts.parquet").read_bytes() for y in (2026, 2025))
+    size = max(len(right), len(other)) + 40_000
+    right, other = (big(b, size - len(b)) for b in (right, other))
+    doc = json.loads((SHARED / "files.json").read_text())
+    doc["years"][-1]["counts_bytes"] = size
+    now = {"files.json": json.dumps(doc).encode(), "2026/nyc-311-2026-monthly-counts.parquet": other}
+    ctx = browser.new_context()
+    ctx.route("**/*", network.handle)
+    ctx.route("**/data.beta.nyc/311/**", lambda r: fulfill_shared(r, now.get(urlsplit(r.request.url).path.removeprefix("/311/"))))
+    page = ctx.new_page()
+    page.goto(base_url + "explore.html?start=2026-06-01&end=2026-06-30")
+    page.wait_for_function("async () => (await (await caches.open('boardstat-311')).keys()).some((r) => r.url.includes('2026-monthly-counts'))")
+    page.wait_for_timeout(500)
+    wrong = page.locator("#total").inner_text()
+    now["2026/nyc-311-2026-monthly-counts.parquet"] = right
+    page.reload()
+    ready(page)
+    page.wait_for_timeout(300)
+    n = page.evaluate("boardstatMap.n")
+    assert n > 1000 and f"{n:,}" in page.locator("#total").inner_text() and f"{n:,}" not in wrong
     ctx.close()
 
 

@@ -404,10 +404,10 @@ def nights(tmp_path, monkeypatch):
             (out / "manifest.json").write_text(json.dumps({"generated_at": "x", "districts": {"cd": [{"id": k, "rows": n} for k, n in districts.items()]}}))
             return 0
         monkeypatch.setattr(nightly.bb, "main", build)
-        monkeypatch.setattr(nightly, "publish", lambda o: night.sent.append((dict(months), dict(districts))))
+        monkeypatch.setattr(nightly, "publish", night.publish or (lambda o: night.sent.append((dict(months), dict(districts)))))
         monkeypatch.setattr(nightly, "verify_live", lambda g: None)
         return nightly.main(["--publish", "--check-counts", "no", "--today", "2026-11-13", "--cache", str(tmp_path / "cache"), "--out", str(out), *flags])
-    night.sent = []
+    night.sent, night.publish = [], None
     return night
 
 
@@ -421,6 +421,35 @@ def test_thin_data_never_goes_out_not_even_on_the_second_try(nights):
     assert nights(FULL[0], thin) == 2  # 8:30: compared with the last good build, not with the one that was refused
     assert nights(*FULL) == 0
     assert nights.sent == [FULL, FULL]
+
+
+def test_only_what_went_live_is_what_the_next_night_is_compared_with(nights, monkeypatch):
+    """A build that is made and never gets to the site, of whatever size, changes nothing."""
+    def times(x):
+        return {k: int(n * x) for k, n in FULL[0].items()}, {k: int(n * x) for k, n in FULL[1].items()}
+
+    def cut(out):
+        raise nightly.bb.PipelineError("the connection was cut")
+    assert nights(*FULL) == 0
+    for x in (0.995, 0.85, 1.5):  # a little less, then a little less than that; and far too much
+        nights.publish = cut
+        assert nights(*times(x)) == 2
+        nights.publish = None
+        assert nights(*times(x * 0.7 if x < 1 else 0.5)) == 2, x
+        assert nights(*FULL) == 0, x
+
+
+@pytest.mark.parametrize("state", [{}, {"good": None}])
+def test_the_first_night_with_an_old_state_file_still_checks_the_total(nights, tmp_path, state):
+    """Before 2.0 only the manifest was compared, and the month file may not be there: the total still is."""
+    (tmp_path / "out").mkdir()
+    (tmp_path / "cache" / "nightly").mkdir(parents=True)
+    (tmp_path / "cache" / "nightly" / "state.json").write_text(json.dumps({"watermark": "2026-11-12T00:00:00", **state}))
+    (tmp_path / "out" / "manifest.json").write_text(json.dumps({"districts": {"cd": [{"id": k, "rows": n} for k, n in FULL[1].items()]}}))
+    half = {k: n // 2 for k, n in FULL[1].items()}
+    assert nights(FULL[0], half) == 2
+    assert nights(FULL[0], half) == 2
+    assert nights(*FULL) == 0
 
 
 def test_one_missing_month_or_district_stops_the_night(nights):
