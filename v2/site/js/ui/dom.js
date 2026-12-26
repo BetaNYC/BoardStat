@@ -18,7 +18,7 @@ export const sheet = matchMedia('(max-width:767px)'),
   chartRoom = matchMedia('(min-width:1200px) and (min-height:700px)');
 export const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 export const isSheet = () => sheet.matches;
-/** How much of the right edge Safari's own buttons cover: 84 on a closed iPhone Duo with the toolbar shrunk, else 0 (--r in explore.css). */
+/** How much of the right edge Safari's own buttons cover: 84 on a closed iPhone Duo with the toolbar shrunk, else 0 (--r in css/map/notes.css). */
 export const edge = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--r')) || 0;
 
 /** Is the last month in the data still going on? d is the last day in the data. */

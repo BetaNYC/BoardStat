@@ -1,0 +1,253 @@
+/* The explore map (#206), in the shape BetaNYC's maps share. Only explore.html (and index.html, made from it) loads this folder, in the order its <head> says. Colors are BoardStat's (style.css). */
+:root {
+  --blue: #2359a8;
+  --ink: #414141;
+  --soft: #eef4ff;
+  --sky: #b8d6ff;
+  --line: #949494;
+  --body: Poppins, system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+  --head: Roboto, system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+  --h: 32px;
+  --r: 0px;
+}
+body {
+  --p: #fff;
+  --pt: var(--ink);
+  --pl: #c9ced6;
+  --bar: var(--blue);
+  --bar-off: #b9c4d6;
+}
+@media (pointer: coarse) {
+  :root {
+    --h: 44px;
+  }
+}
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+body {
+  position: fixed;
+  inset: 0;
+  height: 100dvh;
+  display: flex;
+  font: 400 15px/1.4 var(--body);
+  color: var(--ink);
+  background: #fff;
+}
+h1,
+h2,
+h3 {
+  font-family: var(--head);
+  color: var(--blue);
+  line-height: 1.25;
+  margin: 0;
+}
+a {
+  color: var(--blue);
+}
+button,
+select,
+input {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+}
+:focus-visible {
+  outline: 3px solid #f59e0b;
+  outline-offset: 2px;
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.skip {
+  position: absolute;
+  left: -9999px;
+  z-index: 50;
+  background: var(--blue);
+  color: #fff;
+  padding: 12px;
+}
+.skip:focus {
+  left: 8px;
+  top: 8px;
+}
+.small {
+  font-size: 13px;
+}
+#main {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+#stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  isolation: isolate;
+}
+#map {
+  position: absolute;
+  inset: 0;
+  background: #e8eef4;
+  font: inherit;
+}
+
+/* title and tabs, top left */
+#head {
+  background: #fff;
+  z-index: 6;
+  box-shadow: 0 1px 5px #0004;
+}
+#head {
+  padding-right: var(--r);
+}
+#head .row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px 0;
+  min-height: 34px;
+}
+#head .brand {
+  height: 22px;
+  display: block;
+}
+#head h1 {
+  font-size: 18px;
+}
+#where {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#all {
+  border: 0;
+  background: none;
+  color: var(--blue);
+  text-decoration: underline;
+  white-space: nowrap;
+  min-height: 44px;
+  margin: -6px 0 -2px auto;
+  padding: 0 4px;
+}
+#tabs {
+  display: flex;
+  padding: 0 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+#tabs button,
+#tabs a {
+  border: 0;
+  background: none;
+  min-height: max(40px, var(--h));
+  padding: 0 9px;
+  color: var(--blue);
+  border-bottom: 3px solid transparent;
+  font-size: 14px;
+  white-space: nowrap;
+}
+/* About is its own page, so it is a link that looks like the tabs beside it */
+#tabs a {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+#tabs button[aria-current] {
+  font-weight: 700;
+  border-color: var(--blue);
+}
+#tabs button:focus-visible,
+#tabs a:focus-visible {
+  outline-offset: -3px;
+}
+
+/* zoom and 3D */
+#tools {
+  position: absolute;
+  z-index: 3;
+  top: 10px;
+  right: calc(10px + var(--r));
+  display: grid;
+  gap: 6px;
+}
+#tools button,
+.x {
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: #fff;
+  color: var(--blue);
+  font-weight: 700;
+  font-size: 20px;
+  line-height: 1;
+  padding: 0;
+}
+#tools #tilt {
+  font-size: 15px;
+}
+#tools svg {
+  display: block;
+  margin: auto;
+}
+#tools button[aria-pressed="true"] {
+  background: var(--blue);
+  color: #fff;
+}
+/* number tags on the tallest 3D columns */
+.tag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 2;
+  background: #1b1b1b;
+  color: #fff;
+  font: 700 13px/1 var(--body);
+  border: 0;
+  min-width: 28px;
+  height: 26px;
+  padding: 0 7px;
+  border-radius: 4px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.tag[hidden],
+#tower[hidden] {
+  display: none;
+}
+#tower {
+  position: absolute;
+  z-index: 3;
+  left: 10px;
+  bottom: 44px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 22px;
+  border: 2px solid var(--blue);
+  background: #fff;
+  color: var(--blue);
+  font-weight: 700;
+  box-shadow: 0 2px 8px #0006;
+}
+

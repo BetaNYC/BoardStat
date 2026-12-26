@@ -921,6 +921,9 @@ still opens the district page.
   | `js/address/` | The address page. | `page.js` |
   | `js/core/` | Shared by BetaNYC's maps. **Not changed here** (see below). | `CORE.json` |
 
+  The looks are in `css/map/`, one file for each part of the screen. **Their order in `explore.html` counts:** a later file
+  wins over an earlier one.
+
   `js/load.js` says what to read for a view, and `js/render.js` draws it. The rest comes from the modules the other
   pages use: `map.js` (street map), `piles.js` (agency groups, circles), `shapes.js`, `addresssearch.js`,
   `filterstate.js`, `typechanges.js`, `place.js`, `report.js`.
@@ -981,7 +984,7 @@ still opens the district page.
   Districts are never shaded or raised in 3D: they get outlines only, black in 3D and flat, because white got lost
   in the white roads. Lines get thinner from far away, neighborhoods most, so they don't run together on a phone.
 - **One blue bar.** The place's name and the tabs sit in one bar, `#2359a8`, the same as SLAM's: one row on a computer,
-  two on a phone. It is only CSS (the end of `css/explore.css`; `.tabbed` in `css/style.css` for the reading pages).
+  two on a phone. It is only CSS (`css/map/bar.css`; `.tabbed` in `css/style.css` for the reading pages).
   The name is plain text, because it is a label, not a menu. Map options stays white.
 - **About.** `about.html` is its own page, with a table of contents that also leads to Help, the report form,
   Glossary and What's changed. Those four reading pages have the map's tabs. The tabs go back
@@ -992,7 +995,7 @@ still opens the district page.
   changes several times on the way. When a button goes away or a page is drawn again, focus moves to a sensible place.
   Checked with the browser's accessibility tree and a keyboard, **not yet by a person using a screen reader**.
 - **iPhone Duo, closed.** When Safari shrinks its toolbar the page is 466x678 and Safari's own buttons sit on its
-  right 84 pixels. `--r` in `css/explore.css` keeps every button and line of text clear of them.
+  right 84 pixels. `--r` in `css/map/notes.css` keeps every button and line of text clear of them.
 
 Tests: `tests-browser/test_explore.py` (its data: `make_shared_fixture.py`) and `tests-js/explore.test.mjs`.
 

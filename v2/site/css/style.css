@@ -59,7 +59,7 @@ header.site.tabbed { display: block; background: var(--bnyc-blue); color: var(--
 .tabbed :focus-visible { outline-color: var(--bnyc-white); box-shadow: none; }
 .tabbed p { margin: 0; padding: 0 0.75rem; }
 header.site.tabbed a { color: var(--bnyc-white); }
-/* iPhone Duo, closed: Safari's own buttons sit on the right 84px (see css/explore.css) */
+/* iPhone Duo, closed: Safari's own buttons sit on the right 84px (see css/map/notes.css) */
 @media (device-width: 466px) and (min-width: 450px) and (max-width: 500px) { body { padding-right: 84px; } }
 .tabbed .tag { border: 1px solid var(--bnyc-blue); }
 .tabbed nav { display: flex; overflow-x: auto; scrollbar-width: none; padding: 0 0.25rem; }
