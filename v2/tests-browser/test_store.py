@@ -4,6 +4,7 @@ import json
 import struct
 from urllib.parse import unquote, urlsplit
 
+import pytest
 import serve
 from conftest import ADDRESS_PATH, SHARED, wait_for_data
 
@@ -44,6 +45,25 @@ def test_a_second_visit_reads_no_data_again(browser, base_url, network):
     ready(page)
     assert parts(network) and all("2099-01-02" in u for u in parts(network))
     page.wait_for_function("async () => (await (await caches.open('boardstat-311')).keys()).every((r) => r.url.includes('2099-01-02'))")
+    ctx.close()
+
+
+@pytest.mark.parametrize("path", [AREA, ADDRESS_PATH])
+def test_a_page_with_another_versions_scripts_says_so(browser, base_url, network, path):
+    """Right after an undo: the page is the new one, and the script it asks for is the old one, which the browser then keeps under the new one's address."""
+    ctx = browser.new_context()
+    ctx.route("**/*", network.handle)
+    page = ctx.new_page()
+    page.route("**/js/data311.js*", lambda r: r.fulfill(status=200, body="export const old = 1;", content_type="text/javascript", headers={"cache-control": "max-age=10368000"}))
+    page.goto(base_url + path)
+    again = page.get_by_role("button", name="Load it again")
+    again.wait_for()
+    assert "This page did not open." in page.locator("[data-boot]").inner_text()
+    page.unroute("**/js/data311.js*")
+    with page.expect_navigation():
+        again.click()
+    ready(page) if path == AREA else wait_for_data(page)
+    assert again.count() == 0
     ctx.close()
 
 

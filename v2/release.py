@@ -121,14 +121,20 @@ def stage(ref: str, into: Path) -> str:
 
 
 def unpack(name: str, backups: Path, into: Path) -> Path:
-    """The folder with the pages of a saved version: its name in the backups folder, a folder, a .tar.gz, or a commit."""
+    """A copy of the pages of a saved version: its name in the backups folder, a folder, a .tar.gz, or a commit."""
+    site = into / "site"
     for p in (backups / name, Path(name).expanduser()):
         if p.is_dir():
-            return p
-        if p.is_file() and p.name.endswith((".tar.gz", ".tgz")):
+            shutil.copytree(p, site, ignore=lambda at, names: [d.strip("/") for d in DATA] if Path(at) == p else [])
+        elif p.is_file() and p.name.endswith((".tar.gz", ".tgz")):
             with tarfile.open(p) as t:
-                t.extractall(into, filter="data")
-            return into
+                t.extractall(site, filter="data")
+        else:
+            continue
+        # Version 1.x has no version file, and nothing is deleted on the server: without this the one of the version that is undone stays.
+        if not (site / VERSION).is_file():
+            (site / VERSION).write_text(f"BoardStat from before version 2.0\nput back from {p.name}\n")
+        return site
     try:
         stage(name, into)
     except Stop:
