@@ -581,6 +581,7 @@ $('#card').addEventListener('click', (e) => {
 });
 /** The Requests tab, for one address. From a borough's map it goes to that address's community district first. */
 async function onlyHere(key) {
+  const taps = ui.taps();
   let more = '';
   if (!D) {
     // The dot's place is rounded, so next to a line it can be on the wrong side: try each district it touches until the count is the same.
@@ -601,6 +602,7 @@ async function onlyHere(key) {
     if (best !== id && (!(await showArea('cd', best)) || !D)) return;
     if (most < p.n && !exact()) more = `Another ${fmt(p.n - most)} at this address ${p.n - most === 1 ? 'is' : 'are'} across the district line.`;
   }
+  if (taps !== ui.taps()) return; // someone has picked another tab since
   only = key;
   onlyMore = more;
   ui.setTab('requests');
@@ -1825,7 +1827,7 @@ function requests() {
     said = (i) => {
       const [t, c, o] = ['resolution_description', 'closed_date', 'created_date'].map((x) => R.of(x, i)),
         open = isOpen(i);
-      return `${open ? `Not closed. Open for ${days(DB.dayNumber(ASOF) - D.day[i])}.` : c ? c < o || c > Date.parse(LIST.generated_at) ? `Closed. Its closing date, ${day(stamp(c))}, cannot be right.` : `Closed ${day(stamp(c))}, in ${days((c - o) / 864e5)}.` : 'Closed, with no date.'} 311 number ${R.of('unique_key', i)}.${t ? `<br><b>The agency wrote:</b> ${esc(t)}` : ''}`;
+      return `${open ? `Not closed. Open for ${days(DB.dayNumber(ASOF) - D.day[i])}.` : c ? c < o || c > DB.madeAt() ? `Closed. Its closing date, ${day(stamp(c))}, cannot be right.` : `Closed ${day(stamp(c))}, in ${days((c - o) / 864e5)}.` : 'Closed, with no date.'} 311 number ${R.of('unique_key', i)}.${t ? `<br><b>The agency wrote:</b> ${esc(t)}` : ''}`;
     };
   return `<h2>${only ? 'Every request at one address' : 'Every request'}</h2>${showing()}${only ? `<p class="flag">Only <b>${esc(at)}</b>. ${onlyMore} <button type="button" class="go noprint" data-alladdr>Show every address</button></p>` : ''}<p>${fmt(l.length)} request${l.length === 1 ? '' : 's'}, newest first. ${fmt(Math.min(more, l.length))} shown. ${CAVEAT}</p>${
     l.length ? `<button class="go noprint" id="csv">Download all of them (CSV)</button> ${printB}<p class="small" id="csvsay" role="status"></p>` : ''
@@ -1863,7 +1865,7 @@ async function bigCsv(say) {
     ...l.map((i) => {
       const t0 = c.of('created_date', i),
         t1 = c.of('closed_date', i);
-      return [...Object.entries(CSV).map(([n, x]) => cut(n, c.of(x, i))), c.of('complaint_type', i), !isOpen(i) && t1 && t1 >= t0 && t1 <= Date.parse(LIST.generated_at) ? ((t1 - t0) / 864e5).toFixed(2) : ''];
+      return [...Object.entries(CSV).map(([n, x]) => cut(n, c.of(x, i))), c.of('complaint_type', i), !isOpen(i) && t1 && t1 >= t0 && t1 <= DB.madeAt() ? ((t1 - t0) / 864e5).toFixed(2) : ''];
     }),
   ]);
   say(`Saved ${fmt(l.length)} requests.`);
@@ -2037,7 +2039,7 @@ function setMonth(ev) {
   url({ month: rm === LAST ? null : ms[rm] });
   refresh().then(() => {
     $('#' + el)?.focus({ preventScroll: true });
-    if (say) {
+    if (say && $('#rsay')) { // else another tab was picked
       $('#rsay').hidden = false;
       $('#rsay').textContent = say;
       $('#rm').classList.add('moved');
@@ -2219,7 +2221,7 @@ PG.addEventListener('click', (e) => {
 columns();
 ui.setTab('map');
 await setArea(K, I, false, true);
-if (K === 'draw' && r0) {
+if (K === 'draw' && r0 && kind === K && !pen) {
   startPen();
   pen = r0;
   await endPen();
@@ -2232,10 +2234,11 @@ if (S || (kind === K && id === I)) {
   columns();
   if (q0.get('card')) {
     if (canDot() && !dots()) await busiest(); // a borough's addresses come after its totals
-    reopen(q0.get('card'));
+    if (!ui.taps() && kind === K && id === I) reopen(q0.get('card'));
   }
 }
-if (['changes', 'response', 'requests', 'report'].includes(t0)) {
+if (!ui.taps() && ['changes', 'response', 'requests', 'report'].includes(t0)) {
+  // unless someone has already picked another tab
   ui.setTab(t0);
   await refresh();
 }
