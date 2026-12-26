@@ -16,7 +16,9 @@
 // MapLibre GL JS 6.16.0 style spec: fill-extrusion-base and -height are data-driven, in
 // meters, on Polygons; symbol-height-offset (layout, meters) lifts a label above a column
 // (https://maplibre.org/maplibre-style-spec/layers/).
+import { chipView } from './core/piles.js';
 import { lit } from './filtersql.js';
+export { chipView, TILT_OFF, TILT_ON } from './core/piles.js';
 
 /** The agencies with a color of their own, in legend order; every other agency is gray. */
 export const GROUP_AGENCIES = ['HPD', 'NYPD', 'DSNY', 'DEP', 'DOT', 'DOB', 'DOHMH', 'DPR'];
@@ -93,15 +95,7 @@ export function chipGroups(c, cap = PILE_CAP) {
   return n.flatMap((v, g) => Array(v).fill(g));
 }
 
-// ---- tilt (SLAM c311Display.js)
-export const TILT_ON = 10;
-export const TILT_OFF = 5;
-/** '3d' or 'flat' for a pitch, given what is shown now; two numbers so a map near the line does not flicker. */
-export function chipView(pitch, now = 'flat') {
-  if (pitch >= TILT_ON) return '3d';
-  if (pitch <= TILT_OFF) return 'flat';
-  return now;
-}
+// ---- tilt: when chips stand up (the shared core's rule)
 /** 'circles', 'flat' or '3d' for a zoom and pitch, given the view shown now. */
 export function pickView(zoom, pitch, now = 'circles') {
   if (zoom < CHIP_ZOOM) return 'circles';

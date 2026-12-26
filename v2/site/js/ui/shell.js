@@ -3,6 +3,7 @@ import {
   autocompleteUrl, countMessage, DEBOUNCE_MS, FETCH_OPTS, nextActive, searchUrl, shouldQuery, toSuggestions,
 } from '../addresssearch.js';
 import { $, chartRoom, esc, mon, roomy, sheet } from './dom.js';
+import { findMe } from '../core/near.js';
 import { NO } from './near.js';
 import { streets } from '../data/parts.js';
 import { url } from '../state/url.js';
@@ -319,23 +320,19 @@ export function shell({ tabs, hint, months, onDates, onTab, onAll, onFind, onNea
     const n = ++ask;
     nearSay('Finding you…');
     streets.stop(); // the streets around someone would say about where they are, and we say their location is not saved
-    if (!navigator.geolocation) return sayNo(NO[2]);
-    navigator.geolocation.getCurrentPosition(
-      async ({ coords: c }) => {
-        if (n !== ask) return;
-        const no = await onNear({ lon: c.longitude, lat: c.latitude, m: c.accuracy }).catch(
-          () => 'That did not load. Try again.',
-        );
-        if (n !== ask) return;
-        if (no) return sayNo(no);
-        nearSay('');
-        card.focus({ preventScroll: true });
-      },
-      (e) => {
-        if (n === ask) sayNo(NO[e.code] ?? NO[2]);
-      },
-      { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 },
-    );
+    let me;
+    try {
+      me = await findMe();
+    } catch (e) {
+      if (n === ask) sayNo(NO[e.code] ?? NO[2]);
+      return;
+    }
+    if (n !== ask) return;
+    const no = await onNear(me).catch(() => 'That did not load. Try again.');
+    if (n !== ask) return;
+    if (no) return sayNo(no);
+    nearSay('');
+    card.focus({ preventScroll: true });
   }
   $('#near', find).onclick = near;
   $('#renear').onclick = () => {

@@ -137,5 +137,5 @@ export function render() {
   $('#key').insertAdjacentHTML('beforeend', `<li class="note">${CAVEAT}</li>`);
   columns();
   if (ui.tab() !== 'map') page(ui.tab());
-  window.boardstatMap = { map, setArea, columns: TW.layer, piles: view.piles, kind: view.kind, id: view.id, from: firstDay(), to: lastDay(), n, shade: (i) => cut(view.counts.shade[i]), ready: full() ? !!view.rows && (!canCompare() || compared()) : !canDot() || dots() }; // for the browser tests
+  window.boardstatMap = { map, setArea, columns: TW.probe, piles: view.piles, kind: view.kind, id: view.id, from: firstDay(), to: lastDay(), n, shade: (i) => cut(view.counts.shade[i]), ready: full() ? !!view.rows && (!canCompare() || compared()) : !canDot() || dots() }; // for the browser tests
 }

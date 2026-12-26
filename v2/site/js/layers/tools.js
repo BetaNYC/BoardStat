@@ -1,7 +1,7 @@
 // Making the map, and what every layer needs from it. No page state in here.
 import { $, calm, edge, isSheet } from '../ui/dom.js';
 import { basemapStyle, isBasemapError, loadMapLibre, prepareBasemap, showBasemapError } from '../map.js';
-import { distanceM } from '../shapes.js';
+import { privateSpots } from '../core/near.js';
 import { TILT } from '../state/url.js';
 
 // ---- the map
@@ -74,13 +74,15 @@ export const fit = (map, g, o = {}) => {
   map.once('moveend', () => (map.home = { center: map.getCenter(), zoom: map.getZoom() }));
   map.fitBounds(bbox(g), { padding: pad(), duration: calm ? 0 : 700, pitch: map.getPitch(), bearing: map.getBearing(), ...o });
 };
+// A link never says the map is within a kilometer of a person (Near me), or of an address someone typed, or a shape they
+// drew, unless they press Copy. Both last as long as the page: a place is not less private because its card is
+// closed, or because the map is on its way somewhere else.
+export const you = privateSpots(),
+  typed = privateSpots();
 /** Where the map is, for the link, in live SLAM's words: v (zoom/lat/lon), pitch, bearing. Each is null until someone moves, tilts or turns the map. up: the 3D view is on. */
 export function spot(map, up, copying) {
-  // A link never says the map is within a kilometer of a person (Near me), or of an address someone typed
-  // (map.typed) unless they press Copy. Both lists last as long as the page: a place is not less private
-  // because its card is closed, or because the map is on its way somewhere else.
   const c = map.getCenter();
-  const near = [...(map.you ?? []), ...(copying ? [] : (map.typed ?? []))].some((p) => distanceM(c.lng, c.lat, ...p) < 1000);
+  const near = you.hides(c.lng, c.lat) || (!copying && typed.hides(c.lng, c.lat));
   return { ...where(map, up), ...(near && { v: null }) };
 }
 function where(map, up) {

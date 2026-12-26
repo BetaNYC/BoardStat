@@ -1,20 +1,20 @@
 // Where someone is, after "Near me": a dot and a circle. It stays in this page's memory.
 import { $, edge, isSheet } from '../ui/dom.js';
-import { NEAR_FT, ROUGH_FT } from '../ui/near.js';
-import { bbox, fc, ml } from './tools.js';
+import { isRough, NEAR_FT } from '../core/near.js';
+import { bbox, fc, ml, you } from './tools.js';
 import { circle, FT_TO_M } from '../shapes.js';
 import { glide } from './pick.js';
 
 /** Draw where someone is: a dot, and a circle if the reading is rough. Gives back something to remove it with, like a pin.
- *  It stays in this page's memory. map.you keeps every place found so far out of the link (see spot). */
+ *  It stays in this page's memory, and `you` keeps every place found so far out of the link (see spot in tools.js). */
 export function hereAt(map, o) {
   const at = [o.lon, o.lat];
-  (map.you ??= []).push(at);
+  you.add(...at);
   const el = document.createElement('div'),
     s = map.getSource('you'),
     ft = o.m / FT_TO_M,
     d = fc(
-      ft > ROUGH_FT
+      isRough(o)
         ? [{ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [circle(at, ft)] } }]
         : [],
     );

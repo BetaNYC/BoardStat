@@ -5,14 +5,15 @@ import { areaAt, distanceM, FT_TO_M } from '../shapes.js';
 import { areaCard, openPile, pileCard, pileName, showAt } from './cards.js';
 import { bar, filterWords } from '../state/link.js';
 import { by } from '../state/count.js';
-import { canSay, crosses, NEAR_FT, NEAR_WORDS, NOT_KEPT, OUTSIDE, TOO_ROUGH, youAre } from './near.js';
+import { canCount, crosses, NEAR_FT } from '../core/near.js';
+import { NEAR_WORDS, NOT_KEPT, OUTSIDE, TOO_ROUGH, youAre } from './near.js';
 import { cdsAt, setArea } from './area.js';
 import { covers, need, refresh } from '../load.js';
 import { esc, fmt } from './dom.js';
 import { exact, full, nm, shape, when } from '../state/pick.js';
 import { goHere, hereAt } from '../layers/you.js';
 import { map } from '../layers/map.js';
-import { inView, ml } from '../layers/tools.js';
+import { inView, ml, typed } from '../layers/tools.js';
 import { nearNY } from '../state/url.js';
 import { ring } from '../layers/pick.js';
 import { ui } from './page.js';
@@ -64,7 +65,7 @@ export async function found(o) {
 }
 /** An address someone looked up: a pin, and what is there. */
 function address(o, outside, z) {
-  (map.typed ??= []).push([o.lon, o.lat]);
+  typed.add(o.lon, o.lat);
   view.pin?.remove();
   view.pin = new ml.Marker({ color: '#c2410c' }).setLngLat([o.lon, o.lat]).addTo(map);
   const show = (html, far) =>
@@ -111,7 +112,7 @@ export async function near(o) {
     all = l.flatMap((x) => x.p.l);
   const body = !view.rows
     ? areaCard().replace(/^<h2>.*?<\/h2>/, '')
-    : !canSay(o)
+    : !canCount(o)
       ? TOO_ROUGH
       : `<p>${NEAR_WORDS}, ${when()}:</p><p><b>${fmt(all.length)}</b> 311 request${all.length === 1 ? '' : 's'}${filterWords().length ? ` (${esc(filterWords().join('; '))})` : ''}</p>${
           all.length

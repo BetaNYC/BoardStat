@@ -5,11 +5,10 @@ import { M } from '../state/pick.js';
 import { TILT } from '../state/url.js';
 import { an, KN } from '../state/list.js';
 import { bar } from '../state/link.js';
-import { chipGroups, chipView, GCOL } from '../piles.js';
-import { columnLayer } from '../columns.js';
+import { chipView, GCOL } from '../piles.js';
+import { columnLayer, diskSize, tooTall as isTooTall } from '../core/columns.js';
 import { fade, NEAR } from './areas.js';
 import { map } from './map.js';
-import { ml } from './tools.js';
 import { openPile } from '../ui/cards.js';
 import { view } from '../state/state.js';
 
@@ -45,9 +44,14 @@ export function columns() {
     bar();
   }
   if (up && view.built !== view.piles) {
-    // A borough is seen from far away, where only the tops show: its main agency goes on top.
-    const top = (c) => ((g) => (view.kind === 'boro' ? [...c.filter((x) => x !== g), ...c.filter((x) => x === g)] : c));
-    TW.set(view.piles.map((p) => ({ x: p.x, y: p.y, n: p.n, c: top(chipGroups(p.c, Infinity))(p.c.indexOf(Math.max(...p.c))) })));
+    // Each column lists its colors from the bottom up, as [color, how many]. A borough is seen from far away, where only
+    // the tops show, so there its main agency goes on top.
+    const runsOf = (c) => {
+      const runs = c.map((n, color) => [color, n]).filter((r) => r[1]);
+      if (view.kind === 'boro') runs.push(...runs.splice(runs.findIndex((r) => r[1] === Math.max(...c)), 1));
+      return runs;
+    };
+    TW.set(view.piles.map((p, i) => ({ lon: p.x, lat: p.y, n: p.n, runs: runsOf(p.c), i })));
     view.built = view.piles;
   }
   // Make room for the tallest column once for each area, not again when more months or a filter come in.
@@ -72,41 +76,41 @@ export function columns() {
 const TAGS = 5;
 
 /** colors: one per kind of disk. name(i): what a tag says to a screen reader. open(i): a tag was tapped. pressed(): the button was.
- *  The columns go in with set([{ x, y, n, c }]), where c is one color number per disk, bottom first. Add .layer to the map. */
+ *  The columns go in with set([{ lon, lat, n, runs, i }]): i is its place in the list. Add .layer to the map. */
 function towers(map, { colors, name, open, pressed }) {
   let list = [],
-    big = 0,
     tops = [],
     up = false,
     sq = 1,
-    sqAt = 0;
-  const canvas = map.getCanvas(),
-    disk = (h) => Math.min(5, Math.max(2.5, h / 160));
-  // T.whole squeezes every disk alike until the tallest column (big) is 0.3 of the map's height. sq slides from 0, big disks, to 1, squeezed.
-  const layer = columnLayer(ml, 'discs', colors, () => {
-    const h = canvas.clientHeight,
-      step = disk(h),
-      t = performance.now(),
-      dt = Math.min(50, t - sqAt),
-      to = T.whole ? 1 : 0;
-    sqAt = t;
-    if (sq !== to) {
-      sq = calm ? to : T.whole ? Math.min(1, sq + dt / 600) : Math.max(0, sq - dt / 600);
-      map.triggerRepaint();
-    }
-    return {
-      r: Math.min(7, Math.max(5, h / 110)),
-      step: step * Math.min(1, (0.3 * h) / (big * step || 1)) ** (sq * sq * (3 - 2 * sq)),
-    };
+    sqAt = 0,
+    now = null; // a disk's size in the last frame, for the tests
+  const canvas = map.getCanvas();
+  // T.whole squeezes every disk alike until the tallest column fits. sq slides from 0, big disks, to 1, squeezed.
+  const layer = columnLayer({
+    id: 'discs',
+    colors,
+    size: (most, h) => {
+      const t = performance.now(),
+        dt = Math.min(50, t - sqAt),
+        to = T.whole ? 1 : 0;
+      sqAt = t;
+      if (sq !== to) {
+        sq = calm ? to : T.whole ? Math.min(1, sq + dt / 600) : Math.max(0, sq - dt / 600);
+        map.triggerRepaint();
+      }
+      return (now = diskSize(most, h, sq));
+    },
   });
   const T = {
     whole: true,
     layer,
-    hit: layer.hit,
+    /** The place in the list of the column at a point of the screen, or -1. */
+    hit: (x, y, slop) => layer.hit(x, y, slop)?.i ?? -1,
+    /** For the browser tests. */
+    probe: { last: () => ({ px: now }), drawn: () => (up ? list.length : 0), count: () => list.length, disks: () => list.reduce((s, c) => s + c.runs.reduce((t, r) => t + r[1], 0), 0) },
     set(l) {
       list = l;
       layer.set(l);
-      big = l.reduce((m, p) => Math.max(m, p.n), 0);
       tops = l
         .map((p, i) => i)
         .filter((i) => l[i].n > 50)
@@ -124,10 +128,7 @@ function towers(map, { colors, name, open, pressed }) {
     words: (one) =>
       `One disk is one ${one}. ${T.whole && tooTall() ? 'Disks are squeezed so the tallest column fits.' : '↑ means the column goes on past the screen.'}`,
   };
-  const tooTall = () => {
-    const h = canvas.clientHeight;
-    return big * disk(h) > 0.3 * h;
-  };
+  const tooTall = () => isTooTall(layer.most, canvas.clientHeight);
   const button = $('#tower');
   map.on('resize', () => T.show(up));
   button.onclick = () => {
@@ -142,18 +143,18 @@ function towers(map, { colors, name, open, pressed }) {
   function toTower(go) {
     if (map.isMoving()) return void map.once('moveend', () => T.whole && toTower(go));
     if (!up || !tooTall()) return;
-    const p = list.find((x) => x.n === big),
+    const p = list.find((x) => x.n === layer.most),
       W = canvas.clientWidth,
       H = canvas.clientHeight,
       m = $('#map').getBoundingClientRect(),
       hd = $('#head').getBoundingClientRect(),
-      q = map.project([p.x, p.y]),
+      q = map.project([p.lon, p.lat]),
       side = W / 4; // clear of the zoom buttons, as tall columns lean outward
     if (!go && (q.x < 0 || q.x > W || q.y < 0 || q.y > H)) return;
     const x = Math.max(side, Math.min(W - side, q.x)),
       y = Math.max(Math.max(0, hd.bottom - m.top) + 36 + 0.33 * H, Math.min(H - 70, q.y));
     if (Math.hypot(x - q.x, y - q.y) > 2)
-      map.easeTo({ center: [p.x, p.y], offset: [x - W / 2, y - H / 2], duration: calm ? 0 : 600 });
+      map.easeTo({ center: [p.lon, p.lat], offset: [x - W / 2, y - H / 2], duration: calm ? 0 : 600 });
   }
   // A tag sits at its column's top, or at the top edge of the map (with ↑) when the column goes on past it.
   const tags = Array.from({ length: TAGS }, () => {
@@ -172,11 +173,13 @@ function towers(map, { colors, name, open, pressed }) {
       tb = $('#tools').getBoundingClientRect(),
       put = [];
     let k = 0;
-    if (up && layer.last())
+    if (up)
       for (const i of tops) {
         if (k === TAGS) break;
-        const [f, t] = layer.ends(i);
-        if (!f || f[1] < 0 || f[0] < -40 || f[0] > W + 40) continue;
+        const at = layer.ends(list[i]);
+        if (!at) continue;
+        const { foot: f, top: t } = at;
+        if (f[1] < 0 || f[0] < -40 || f[0] > W + 40) continue;
         const [fx, fy] = f,
           [tx, ty] = t,
           xAt = (y) => fx + ((tx - fx) * (fy - y)) / Math.max(1, fy - ty);
