@@ -119,9 +119,9 @@ function gaps(w) {
   const d = view.rows;
   if (!d || shape() || view.id === null) return;
   const v = DB.monthsBy(view.kind, [], ms)[view.id] ?? [],
-    want = v.slice(d.x, d.y + 1).reduce((s, x) => s + x, 0);
+    want = v.slice(d.lo, d.y + 1).reduce((s, x) => s + x, 0); // with the year before, when it is in
   let have = 0;
-  for (const m of d.m) if (m >= d.x && m <= d.y) have++;
+  for (const m of d.m) if (m >= d.lo && m <= d.y) have++;
   if (have !== want) notice(`Some requests are missing from our files: the monthly counts say ${fmt(want)} here, and the files have ${fmt(have)}.`);
 }
 /** Put the year before behind the requests that are here, then show the change. */
@@ -131,6 +131,7 @@ async function yearBefore(n, d, lo) {
   view.sets = view.sets.map((x) => (x === d ? e : x));
   if (view.rows !== d) return;
   view.rows = e;
+  gaps(need());
   render();
 }
 document.addEventListener('click', (e) => {

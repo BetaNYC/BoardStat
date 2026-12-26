@@ -525,6 +525,21 @@ def verify_live(generated_at: str) -> None:
     raise bb.PipelineError(f"Published, but {PUBLIC_MANIFEST} does not show generated_at {generated_at}")
 
 
+def live_build() -> str:
+    """When the build that is on the site now was made. No answer: stop, because a guess could let a thin build out."""
+    import requests
+
+    for attempt in range(1, 6):
+        try:
+            r = requests.get(PUBLIC_MANIFEST, params={"nocache": str(time.time())}, timeout=60)
+            if r.ok:
+                return r.json()["generated_at"]
+        except (*bb.RETRYABLE, ValueError, KeyError) as exc:
+            log("http_retry", path=PUBLIC_MANIFEST, attempt=attempt, status=None, wait_s=10, error=str(exc)[:200])
+        time.sleep(10)
+    raise bb.PipelineError(f"The last night stopped while it published, and {PUBLIC_MANIFEST} does not say which build is live")
+
+
 # --------------------------------------------------------------------------- 2010-2019 check (#166)
 
 
@@ -657,6 +672,11 @@ def run(args: argparse.Namespace) -> int:
     nightly.mkdir(parents=True, exist_ok=True)
     state_path = nightly / "state.json"
     state = load_state(state_path)
+    if sent := state.get("sent"):  # a night stopped between the upload and its last save. Did its build go live?
+        if live_build() == sent["generated_at"]:
+            state.update(sent["then"])
+        del state["sent"]
+        save_state(state_path, state)
     cache_311 = args.cache / "311"
     since = state.get("watermark") or initial_watermark(cache_311)
     log("start", start=start, end=end, since=since, publish=args.publish, notify=args.notify, app_token="set")
@@ -712,11 +732,14 @@ def run(args: argparse.Namespace) -> int:
 
     # 6. Publish.
     if args.publish:
+        # What to remember once it is live, written down before: the swap and this file cannot change at the same moment.
+        then = {"good": shape, "last_publish_run": run_id, "last_publish_at": now.isoformat(timespec="seconds")}
+        state["sent"] = {"generated_at": manifest["generated_at"], "then": then}
+        save_state(state_path, state)
         publish(args.out)
         verify_live(manifest["generated_at"])
-        state["good"] = shape
-        state["last_publish_run"] = run_id
-        state["last_publish_at"] = now.isoformat(timespec="seconds")
+        state.update(then)
+        del state["sent"]
         save_state(state_path, state)
 
     # 7. Weekly: did the City change the 2010-2019 data? After publishing, never fatal.

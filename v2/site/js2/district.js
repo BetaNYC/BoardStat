@@ -335,7 +335,7 @@ const defaultDates = () => ({ start: viewStart, end: manifest.window.end });
 
 function readState() {
   const s = filtersFromParams(params, defaultDates());
-  // Only the address page (js/address/) reads the bbl column; here a bbl in a link is ignored, as on the map.
+  // Only the address page (js2/address/) reads the bbl column; here a bbl in a link is ignored, as on the map.
   return { ...s, bbl: '' };
 }
 

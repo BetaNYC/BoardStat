@@ -7,7 +7,7 @@ import { canCompare, exact, finer, nm, picked, shape, someAgencies, TWO, wide, X
 import { chg, empty, less, num, page, pb0, printB, showing, T, tr } from './page.js';
 import { compared } from '../load.js';
 import { kindBox } from '../ui/filters.js';
-import { progress } from '../ui/total.js';
+import { plainCounts, progress } from '../ui/total.js';
 import { ui } from '../ui/page.js';
 import { view } from '../state/state.js';
 
@@ -104,9 +104,9 @@ export function changes() {
   let n, p, l;
   if (view.rows) {
     const x = ix(view.m0, view.m1, 'p'),
-      y = compared()
+      y = compared() && !plainCounts()
         ? by(ix(view.m0 - 12, view.m1 - 12, 'p'), 'p').map(([q, k]) => [view.rows.problems[q], k])
-        : view.top.map((t) => [t.p, t.w]), // its requests are still loading. The monthly counts have the same numbers (load.js)
+        : view.top.map((t) => [t.p, t.w]), // the monthly counts have the same numbers, before its requests are in, and also when a file of them is missing
       pm = new Map(y);
     n = x.length;
     p = sum(y.map((t) => t[1]));

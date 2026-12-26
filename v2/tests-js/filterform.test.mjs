@@ -1,11 +1,11 @@
-// Tests for site/js/filterform.js, the filter form the district, address and full-page
+// Tests for site/js2/filterform.js, the filter form the district, address and full-page
 // map pages share (#149), and for the round trip district page -> map -> back.
 // Run: node --test v2/tests-js/   (also run by `uv run pytest` in v2/pipeline)
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { applyCheck, findChoice, pendingSummary, matchMsg, DATE_ORDER_MSG, PENDING_MSG } from '../site/js/filterform.js';
-import { filtersFromParams, filtersToParams, copyFilters, patchBoth, keepKnownStatus } from '../site/js/filterstate.js';
-import { whereSql } from '../site/js/filtersql.js';
+import { applyCheck, findChoice, pendingSummary, matchMsg, DATE_ORDER_MSG, PENDING_MSG } from '../site/js2/filterform.js';
+import { filtersFromParams, filtersToParams, copyFilters, patchBoth, keepKnownStatus } from '../site/js2/filterstate.js';
+import { whereSql } from '../site/js2/filtersql.js';
 
 const defaults = { start: '2025-11-01', end: '2026-11-13' };
 const base = { ...defaults, types: [], descs: [], descEx: false, agencies: [], status: '', addr: '', bbl: '' };
@@ -100,7 +100,7 @@ test('status=Closed is kept even when no Closed rows are loaded (#149 QA: a shor
 });
 
 test('a status the data does not have (status=Bogus) is dropped: checked against the data list, never the menu', async () => {
-  const { statusChoices } = await import('../site/js/filterform.js');
+  const { statusChoices } = await import('../site/js2/filterform.js');
   const known = ['In Progress', 'Open', 'Closed']; // what lists.statuses() returns
   const link = { ...base, status: 'Bogus' };
   assert.equal(keepKnownStatus(link, statusChoices(known)).status, '');
@@ -109,7 +109,7 @@ test('a status the data does not have (status=Bogus) is dropped: checked against
 });
 
 test('the lists offer rows in the applied dates or not yet closed, most requests in those dates first', async () => {
-  const { listScopeSql, listOrderSql, tableLists } = await import('../site/js/filterform.js');
+  const { listScopeSql, listOrderSql, tableLists } = await import('../site/js2/filterform.js');
   const s = { ...base, start: '2026-06-01', end: '2026-11-13' };
   const scope = listScopeSql(s);
   assert.match(scope, /created_date >= CAST\('2026-06-01' AS DATE\)/);
@@ -124,7 +124,7 @@ test('the lists offer rows in the applied dates or not yet closed, most requests
 });
 
 test('Problem lists only the chosen agencies\' problems; Description follows both (#192)', async () => {
-  const { tableLists } = await import('../site/js/filterform.js');
+  const { tableLists } = await import('../site/js2/filterform.js');
   const seen = [];
   const lists = tableLists(async (sql) => { seen.push(sql); return []; }, () => ({ ...base }));
   await lists.problems();
@@ -138,7 +138,7 @@ test('Problem lists only the chosen agencies\' problems; Description follows bot
 });
 
 test('the Agency box lists code and name; typing either picks the code (#192)', async () => {
-  const { agencyItems, findItem, chipNames } = await import('../site/js/filterform.js');
+  const { agencyItems, findItem, chipNames } = await import('../site/js2/filterform.js');
   const items = agencyItems([{ agency: 'NYPD', label: 'New York City Police Department' }, { agency: 'DOT', label: null }]);
   assert.deepEqual(items, [{ value: 'NYPD', label: 'NYPD (New York City Police Department)' }, { value: 'DOT', label: 'DOT' }]);
   assert.equal(findItem(items, ' nypd '), 'NYPD');
@@ -151,7 +151,7 @@ test('the Agency box lists code and name; typing either picks the code (#192)', 
 });
 
 test('the filter panel: open on a wide district page, closed on a phone and always on the map', async () => {
-  const { panelStartsOpen, panelClosesAfterApply, toggleLabel } = await import('../site/js/filterform.js');
+  const { panelStartsOpen, panelClosesAfterApply, toggleLabel } = await import('../site/js2/filterform.js');
   assert.equal(panelStartsOpen({ mapPage: false, phone: false }), true);
   assert.equal(panelStartsOpen({ mapPage: false, phone: true }), false);
   assert.equal(panelStartsOpen({ mapPage: true, phone: false }), false);
@@ -171,14 +171,14 @@ test('the status line says "1 request matches." and "N requests match." (#180)',
 });
 
 test('map note: one request reads singular (#180)', async () => {
-  const { mapNoteText } = await import('../site/js/requestmap.js');
+  const { mapNoteText } = await import('../site/js2/requestmap.js');
   assert.match(mapNoteText(1, 1), /^Showing the 1 matching request\. /);
   assert.match(mapNoteText(2, 2), /^Showing all 2 matching requests\. /);
 });
 
 test('Sort suggestions: A to Z (case-insensitive) by default, as queried for Most requests (#199)', async () => {
-  const { tableLists } = await import('../site/js/filterform.js');
-  const { setListOrder } = await import('../site/js/filterstate.js');
+  const { tableLists } = await import('../site/js2/filterform.js');
+  const { setListOrder } = await import('../site/js2/filterstate.js');
   const s = { start: '2026-06-01', end: '2026-11-13', agencies: [], types: [], descs: [], descEx: false, status: '', addr: '' };
   const lists = tableLists(async (sql) => (sql.includes('agency_name')
     ? [{ agency: 'NYPD' }, { agency: 'DOT' }, { agency: 'HPD' }]

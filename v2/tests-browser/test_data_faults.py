@@ -178,6 +178,31 @@ def test_the_first_days_of_january(page, base_url, server):
     assert page.errors == []
 
 
+def test_a_quiet_board_in_january_is_not_a_gap(page, base_url, server):
+    """A council district with requests in one of its districts and none yet in the other, which has no file for the new year."""
+    server.files = {str(f.relative_to(JANUARY)): f.read_bytes() for f in JANUARY.rglob("*") if f.is_file()}
+
+    def two(d):
+        d["areas"]["cc"]["ids"]["21"]["cds"] = [480, 481]
+        for y in d["years"][:-1]:
+            y["files"].append({**y["files"][0], "cd": 481})
+    server.years(two)
+    page.goto(base_url + ADDRESS_PATH.replace("geo=cd&id=480", "geo=cc&id=21"))
+    wait_for_data(page)
+    assert page.locator("#gap").count() == 0
+
+
+def test_changes_with_a_file_of_the_year_before_missing(page, base_url, server):
+    """The monthly counts still have those numbers, and the page says that requests are missing."""
+    go(page, base_url, JUNE + "&tab=changes")
+    want = page.locator("#page table").nth(1).inner_text()
+    assert not page.locator("#notice").is_visible()
+    server.years(lambda d: d["years"][1].update(files=[]))
+    go(page, base_url, JUNE + "&tab=changes")
+    page.locator("#notice", has_text="Some requests are missing from our files").wait_for()
+    assert page.locator("#page table").nth(1).inner_text() == want
+
+
 @pytest.mark.parametrize("what", ["maplibre-gl.mjs", "files.json", "cd.geojson"])
 def test_a_page_that_cannot_open_says_so_and_shows_nothing_else(page, base_url, network, what):
     """The map's code, the list of files or the districts' lines do not come: one sentence and one button, and no tabs or search box that do nothing."""

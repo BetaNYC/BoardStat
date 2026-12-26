@@ -3,8 +3,8 @@
 // Run: node --test v2/tests-js/   (also run by `uv run pytest` in v2/pipeline)
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { filtersFromParams, filtersToParams, describeFilters, keepKnownStatus, isIsoDate, NOT_CLOSED } from '../site/js/filterstate.js';
-import { whereSql, lit } from '../site/js/filtersql.js';
+import { filtersFromParams, filtersToParams, describeFilters, keepKnownStatus, isIsoDate, NOT_CLOSED } from '../site/js2/filterstate.js';
+import { whereSql, lit } from '../site/js2/filtersql.js';
 
 const defaults = { start: '2025-11-01', end: '2026-11-04' };
 const fmt = (d) => d; // dates as written, so the test does not depend on the locale

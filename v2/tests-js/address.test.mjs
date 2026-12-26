@@ -1,10 +1,10 @@
-// The address page's counting (site/js/address/count.js, 2.0, #228). tests-same/address_same.py compares it with the SQL it
+// The address page's counting (site/js2/address/count.js, 2.0, #228). tests-same/address_same.py compares it with the SQL it
 // replaced, on real data; these are the rules in it, one by one.
 // Run: node --test v2/tests-js/
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as count from '../site/js/address/count.js';
-import { csvSafe } from '../site/js/lib.js';
+import * as count from '../site/js2/address/count.js';
+import { csvSafe } from '../site/js2/lib.js';
 
 const at = (t) => Date.parse(`${t.replace(' ', 'T')}Z`);
 const row = (created, o = {}) => ({ created: at(created), type: 'Noise', desc: null, agency: 'NYPD', agencyName: 'Police', status: 'Closed', days: 1, addr: '1 MAIN STREET', lot: null, ...o,

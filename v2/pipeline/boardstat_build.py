@@ -173,7 +173,7 @@ def check_borough_files(out_dir: Path, borough_files: dict[str, dict[str, Any]],
 
 
 def borough_slug(name: str) -> str:
-    """The slug site/js/place.js uses in borough links: 'Staten Island' -> 'staten-island'."""
+    """The slug site/js2/place.js uses in borough links: 'Staten Island' -> 'staten-island'."""
     return name.lower().replace(" ", "-")
 BOROUGH_CODE_BY_NAME = {v.upper(): k for k, v in BOROUGHS.items()}
 # Highest real community district number per borough. Any boro_cd above this is a
@@ -1011,7 +1011,7 @@ def build(
     # Per-borough slim files (#151). The same rows as the borough's district files
     # (cd // 100 = the borough's code, Joint Interest Areas included: the rule the
     # borough page and the 'borough' agg rows use), in the same order and row groups, so
-    # the page range-loads them the same way (site/js/loadplan.js). New files only;
+    # the page range-loads them the same way (site/js2/loadplan.js). New files only;
     # nothing above changes.
     t_slim = time.time()
     (out_dir / "borough").mkdir(parents=True, exist_ok=True)
@@ -1094,7 +1094,7 @@ def build(
         "complaint_types": {"groups": len(merged), "unreviewed": unreviewed},
         "districts": districts,
         "boroughs": list(BOROUGHS.values()),
-        # #151: per-borough slim files, by the slug site/js/place.js uses.
+        # #151: per-borough slim files, by the slug site/js2/place.js uses.
         "borough_files": {"columns": BOROUGH_SLIM_COLUMNS, "files": borough_files},
         "notes": [
             "Every located request is assigned to a Community District and a Council District by our own point-in-polygon join against the current DCP boundaries listed in sources.",

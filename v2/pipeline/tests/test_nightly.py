@@ -3,6 +3,7 @@
 import csv
 import datetime as dt
 import gzip
+import itertools
 import json
 import subprocess
 
@@ -394,20 +395,24 @@ def nights(tmp_path, monkeypatch):
         con.execute("CREATE OR REPLACE TABLE chg (updated_at VARCHAR)")
         con.execute("CREATE OR REPLACE TABLE diff (unique_key VARCHAR, created_date VARCHAR, kind VARCHAR, old_status VARCHAR, new_status VARCHAR)")
     monkeypatch.setattr(nightly, "patch_cache", patch_cache)
-    out = tmp_path / "out"
+    out, builds = tmp_path / "out", itertools.count()
+
+    def go_live(o):
+        night.live = json.loads((o / "manifest.json").read_text())["generated_at"]
 
     def night(months, districts, *flags):
         def build(argv):
             (out / "agg").mkdir(parents=True, exist_ok=True)
             values = ", ".join(f"('city', 'nyc', '{m}', 'Noise', {n})" for m, n in months.items())
             duckdb.sql(f"COPY (SELECT * FROM (VALUES {values}) t(geo_kind, geo_id, year_month, complaint_type, n)) TO '{out / 'agg' / 'month_type.parquet'}' (FORMAT parquet)")
-            (out / "manifest.json").write_text(json.dumps({"generated_at": "x", "districts": {"cd": [{"id": k, "rows": n} for k, n in districts.items()]}}))
+            (out / "manifest.json").write_text(json.dumps({"generated_at": f"build {next(builds)}", "districts": {"cd": [{"id": k, "rows": n} for k, n in districts.items()]}}))
             return 0
         monkeypatch.setattr(nightly.bb, "main", build)
-        monkeypatch.setattr(nightly, "publish", night.publish or (lambda o: night.sent.append((dict(months), dict(districts)))))
+        monkeypatch.setattr(nightly, "publish", night.publish or (lambda o: night.go_live(o) or night.sent.append((dict(months), dict(districts)))))
         monkeypatch.setattr(nightly, "verify_live", lambda g: None)
+        monkeypatch.setattr(nightly, "live_build", lambda: night.live)
         return nightly.main(["--publish", "--check-counts", "no", "--today", "2026-11-13", "--cache", str(tmp_path / "cache"), "--out", str(out), *flags])
-    night.sent, night.publish = [], None
+    night.sent, night.publish, night.live, night.go_live = [], None, None, go_live
     return night
 
 
@@ -437,6 +442,35 @@ def test_only_what_went_live_is_what_the_next_night_is_compared_with(nights, mon
         nights.publish = None
         assert nights(*times(x * 0.7 if x < 1 else 0.5)) == 2, x
         assert nights(*FULL) == 0, x
+
+
+def test_a_stop_after_the_swap_still_counts_as_live(nights, monkeypatch):
+    """The new build is on the site, and the computer stops before that is written down. The next night asks the site."""
+    def stop(out):
+        nights.go_live(out)
+        raise nightly.bb.PipelineError("the power went out")
+    small = {k: n // 2 for k, n in FULL[1].items()}
+    assert nights(FULL[0], small) == 0
+    nights.publish = stop
+    assert nights(*FULL) == 2  # and yet it is live
+    nights.publish = None
+    assert nights(FULL[0], small) == 2  # thin, next to what is live
+    nights.publish = stop
+    assert nights(FULL[0], small, "--accept-smaller") == 2  # someone said yes to this one, and it is live
+    nights.publish = None
+    assert nights(FULL[0], small) == 0  # not refused again and again
+
+
+def test_it_never_guesses_which_build_is_live(monkeypatch):
+    """No answer from the site stops the night. The next try asks again."""
+    import requests
+    ask = nightly.live_build
+    monkeypatch.setattr(nightly.time, "sleep", lambda s: None)
+    monkeypatch.setattr(requests, "get", lambda *a, **k: (_ for _ in ()).throw(requests.ConnectionError("no answer")))
+    with pytest.raises(nightly.bb.PipelineError, match="which build is live"):
+        ask()
+    monkeypatch.setattr(requests, "get", lambda *a, **k: type("R", (), {"ok": True, "json": lambda self: {"generated_at": "now"}})())
+    assert ask() == "now"
 
 
 @pytest.mark.parametrize("state", [{}, {"good": None}])

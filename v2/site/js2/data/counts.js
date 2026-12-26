@@ -64,15 +64,15 @@ export async function loadCounts(ys, keys) {
 }
 /** A year this area's requests are missing from: the list leaves the year out, or has no file for one of the area's districts. Null: none, as
  *  it should be. In a year that is over every district has requests. In the first days of a new one a district can have none, so there the
- *  monthly counts decide; if they do not come either, the file counts as missing. */
-export async function yearWithout(k, id, cds) {
+ *  monthly counts of the districts with no file decide; if they do not come either, the file counts as missing. */
+export async function yearWithout(cds) {
   const years = LIST.years.toSorted((x, y) => x.year - y.year),
     due = new Date(madeAt() - 7 * 864e5).getUTCFullYear(); // the City's data can be a few days behind
   for (let i = 1; i < years.length; i++) if (years[i].year !== years[i - 1].year + 1) return years[i - 1].year + 1;
   if (years.at(-1).year < due) return years.at(-1).year + 1;
   for (const y of years) {
-    if (cds.every((cd) => y.files.some((f) => +f.cd === +cd))) continue;
-    if (y.finished || (await sharesOf([[k, id]], `${y.year}-01`, `${y.year}-12`).then((o) => o[k].some((x) => x.n), () => true))) return y.year;
+    const none = cds.filter((cd) => !y.files.some((f) => +f.cd === +cd)).map((cd) => ['cd', cd]);
+    if (none.length && (y.finished || (await sharesOf(none, `${y.year}-01`, `${y.year}-12`).then((o) => o.cd.some((x) => x.n), () => true)))) return y.year;
   }
   return null;
 }

@@ -415,7 +415,7 @@ async function main() {
   if (read && Date.parse(m?.sources?.service_requests?.rowsUpdatedAt_iso) === Date.parse(read)) newest = m.window.last_created;
   const status = () => renderDataStatus({ generated_at: LIST.generated_at, sources: { service_requests: { rowsUpdatedAt_iso: read } }, window: { start: first, end, last_created: newest } }, $('as-of'), $('stale'));
   status();
-  const gap = await yearWithout(geo, id, area.cds); // before any number is there
+  const gap = await yearWithout(area.cds); // before any number is there
   if (gap) $('stale').after(el('div', { class: 'banner warn', id: 'gap', role: 'status', text: `Our files have nothing here for ${gap}. That is a gap in our files, not a quiet year, so these numbers are too low.` }));
   const had = newest;
   await refresh();

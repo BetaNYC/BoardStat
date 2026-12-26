@@ -1,6 +1,6 @@
 // Full-page map (#143) in BetaNYC's shared map layout (#193, #194): the map fills the
 // window, the district page's filter form sits in a blue panel on the right, and a white
-// stats bar runs along the bottom; both hide. Requests are piled by address (js/piles.js):
+// stats bar runs along the bottom; both hide. Requests are piled by address (js2/piles.js):
 // circles zoomed out, a chip per request zoomed in, discs in 3D. A pile's popup lists its
 // problems and latest requests with the agency's resolution text.
 //

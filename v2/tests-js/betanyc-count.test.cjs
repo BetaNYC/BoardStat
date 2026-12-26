@@ -1,4 +1,4 @@
-// Tests for site/js/betanyc-count.js, BetaNYC's shared GoatCounter counter. Copied from the canonical
+// Tests for site/js2/betanyc-count.js, BetaNYC's shared GoatCounter counter. Copied from the canonical
 // tests in BetaNYC/betanyc-ai-workspace (team/engineering/goatcounter/betanyc-count.test.js),
 // with only this header and the require path changed. Run: node --test v2/tests-js/
 const test = require('node:test');

@@ -156,7 +156,7 @@ def network():
     return Network()
 
 
-# Every page a test opens is a first visit: the parts of the 311 files a page keeps in the browser (js/data/parts.js) are off,
+# Every page a test opens is a first visit: the parts of the 311 files a page keeps in the browser (js2/data/parts.js) are off,
 # so a test can count on the page asking for them. test_store.py turns them on.
 FIRST_VISIT = "Object.defineProperty(window, 'caches', { value: undefined })"
 

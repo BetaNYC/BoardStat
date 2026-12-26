@@ -1,4 +1,4 @@
-// Tests for site/js/analytics.js: no address, search or coordinates ever reaches the Google tag.
+// Tests for site/js2/analytics.js: no address, search or coordinates ever reaches the Google tag.
 // Run: node --test v2/tests-js/   (also run by `uv run pytest` in v2/pipeline)
 const test = require('node:test');
 const assert = require('node:assert/strict');

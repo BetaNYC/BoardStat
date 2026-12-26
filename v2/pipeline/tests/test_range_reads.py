@@ -5,7 +5,7 @@ from pathlib import Path
 
 import duckdb
 
-SITE_JS = Path(__file__).resolve().parents[2] / "site" / "js"
+SITE_JS = Path(__file__).resolve().parents[2] / "site" / "js2"
 
 
 def test_duckdb_wasm_reads_byte_ranges():

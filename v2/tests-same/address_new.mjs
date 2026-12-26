@@ -4,10 +4,10 @@ import { serveShared } from './node-page.mjs';
 import { readFileSync } from 'node:fs';
 
 serveShared(`${process.argv[2]}/shared`);
-const { loadList, sharesOf } = await import('../site/js/data311.js');
-const { addressRows, cell, csvRow } = await import('../site/js/address/rows.js');
-const count = await import('../site/js/address/count.js');
-const { whereSql } = await import('../site/js/filtersql.js');
+const { loadList, sharesOf } = await import('../site/js2/data311.js');
+const { addressRows, cell, csvRow } = await import('../site/js2/address/rows.js');
+const count = await import('../site/js2/address/count.js');
+const { whereSql } = await import('../site/js2/filtersql.js');
 
 const { mixes, first, end, newest, now } = JSON.parse(readFileSync(0, 'utf8'));
 const LIST = await loadList(), stores = new Map();

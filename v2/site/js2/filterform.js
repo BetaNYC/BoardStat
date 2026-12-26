@@ -15,7 +15,7 @@
 // chips (#187; Agency in #192), and each list follows the one before it: Problem lists
 // the chosen agencies' problems, Description the chosen problems' descriptions.
 // Exclude is a UI SDK checkbox, and Apply and Reset are UI SDK buttons (#187;
-// js/uisdk.js loads them). The form follows their change events (valuechange,
+// js2/uisdk.js loads them). The form follows their change events (valuechange,
 // checkedchange, action) into `draft`, and still applies nothing until Apply.
 import { el, fmtDate, fmtInt } from './lib.js';
 import { whereSql, DESC_SQL, NOT_CLOSED_SQL, lit } from './filtersql.js';
@@ -38,7 +38,7 @@ export function applyCheck({ draft, applied, typed = false, lastFailed = false }
 }
 
 /**
- * Wait until the UI SDK parts the form uses are defined (js/uisdk.js), so their
+ * Wait until the UI SDK parts the form uses are defined (js2/uisdk.js), so their
  * properties (value, items, checked) are set on the real elements. Resolves false if
  * they have not loaded after `ms` (a dropped connection); the page then says so.
  */

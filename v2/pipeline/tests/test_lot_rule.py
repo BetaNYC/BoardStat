@@ -1,5 +1,5 @@
-"""The tax-lot rule is written twice: isLot() in site/js/filterstate.js (for links) and
-LOT_SQL in site/js/filtersql.js (for queries). Check they agree on the same values."""
+"""The tax-lot rule is written twice: isLot() in site/js2/filterstate.js (for links) and
+LOT_SQL in site/js2/filtersql.js (for queries). Check they agree on the same values."""
 
 import json
 import shutil
@@ -9,7 +9,7 @@ from pathlib import Path
 import duckdb
 import pytest
 
-SITE_JS = Path(__file__).resolve().parents[2] / "site" / "js"
+SITE_JS = Path(__file__).resolve().parents[2] / "site" / "js2"
 VALUES = [
     "1001220001", "5079990100", "3000680001", "2025490001",  # real lots
     "0000000000", "1000000001", "1001220000", "6001220001", "0001220001",  # not lots

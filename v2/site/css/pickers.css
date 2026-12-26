@@ -1,4 +1,4 @@
-/* The address page's own form parts (js/ui/pickers.js). Their colors and sizes are in ui-theme.css, which the
+/* The address page's own form parts (js2/ui/pickers.js). Their colors and sizes are in ui-theme.css, which the
    older pages use too; this file has only what UI SDK's stylesheet (web.css) adds to that on those pages. */
 #filters ui-combobox { position: relative; }
 #filters ui-combobox-label { font-size: 0.9375rem; line-height: 1.5rem; }

@@ -18,7 +18,7 @@
 // - Our own events carry only fixed names and short codes (TRACK_PARAMS), never
 //   free text, never an address.
 //
-// GoatCounter (2026-12-04), next to the Google tag, not instead of it: js/betanyc-count.js
+// GoatCounter (2026-12-04), next to the Google tag, not instead of it: js2/betanyc-count.js
 // (BetaNYC's shared counter; it never sends the ?query or the #hash) is loaded right after
 // this file. This file sets betanycCountManual, so the counter does not count by itself,
 // and calls betanycCount() once per page view with the same cleaned title as Google gets

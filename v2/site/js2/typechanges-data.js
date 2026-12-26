@@ -8,7 +8,7 @@
 // Annotations only: they change no count. Not every row has been reviewed by BetaNYC staff.
 // Source: timeline.csv (file dated 2026-12-16, sha256 54792d94f506)
 // Rows from 2020-01 on; type_changes.csv also keeps 2010-2019.
-// Read by js/typechanges.js; n is the requests under the name over its whole life.
+// Read by js2/typechanges.js; n is the requests under the name over its whole life.
 export const TYPE_CHANGES = [
   {"level": "type", "agency": "DHS", "type": "Encampment", "desc": "", "month": "2020-01", "event": "started", "n": 66348},
   {"level": "detail", "agency": "DHS", "type": "Encampment", "desc": "N/A", "month": "2020-01", "event": "started", "n": 66347},

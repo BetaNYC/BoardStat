@@ -1,4 +1,4 @@
-"""The address page (address.html, js/address/) and the address box of choose.html, on the shared 311 files (2.0, #228)."""
+"""The address page (address.html, js2/address/) and the address box of choose.html, on the shared 311 files (2.0, #228)."""
 import csv
 import re
 from pathlib import Path

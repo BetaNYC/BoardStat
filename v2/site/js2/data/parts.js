@@ -53,7 +53,7 @@ function check(u, r, all, size) {
  *  files are new and the list is still the old one. So ask, once for each file. No answer, or no ETag: they are read again. */
 async function current(u, had, size) {
   if (!tags.has(u) && !heads.has(u))
-    heads.set(u, fetch(u, { method: 'HEAD' }).then((r) => r.ok && check(u, r, +r.headers.get('Content-Length'), size), () => heads.delete(u)));
+    heads.set(u, fetch(u, { method: 'HEAD', signal: AbortSignal.timeout?.(5000) }).then((r) => r.ok && check(u, r, +r.headers.get('Content-Length'), size), () => heads.delete(u)));
   await heads.get(u);
   return tags.has(u) && had.headers.get('ETag') === tags.get(u);
 }

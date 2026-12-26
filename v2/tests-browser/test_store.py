@@ -1,4 +1,4 @@
-"""The parts of the 311 files a page reads stay in the browser (js/data/parts.js), so a second visit asks for almost nothing (2.0, #228)."""
+"""The parts of the 311 files a page reads stay in the browser (js2/data/parts.js), so a second visit asks for almost nothing (2.0, #228)."""
 import base64
 import json
 import struct
@@ -51,6 +51,19 @@ def test_a_second_visit_reads_no_data_again(browser, base_url, network):
     ctx.close()
 
 
+def test_a_version_check_with_no_answer_does_not_hold_the_page(browser, base_url, network):
+    ctx = browser.new_context()
+    ctx.route("**/*", lambda r: None if r.request.method == "HEAD" else network.handle(r))
+    page = ctx.new_page()
+    for _ in range(2):  # the second time there is something kept, so it asks
+        page.goto(base_url + AREA)
+        page.wait_for_selector("body[data-ready]", state="attached", timeout=15_000)
+        page.wait_for_function("() => boardstatMap.ready", timeout=15_000)
+        page.wait_for_timeout(500)
+    assert page.evaluate("boardstatMap.n") > 1000
+    ctx.close()
+
+
 def test_another_builds_bytes_do_not_stay(browser, base_url, network):
     """During an upload a file can be the next night's while the list is still the last one's, and have the same size. What was read then must not
     be what the page shows once the right file is there (it cannot see that the first time: the list has no version for each file)."""
@@ -83,12 +96,12 @@ def test_a_page_with_another_versions_scripts_says_so(browser, base_url, network
     ctx = browser.new_context()
     ctx.route("**/*", network.handle)
     page = ctx.new_page()
-    page.route("**/js/data311.js*", lambda r: r.fulfill(status=200, body="export const old = 1;", content_type="text/javascript", headers={"cache-control": "max-age=10368000"}))
+    page.route("**/js2/data311.js*", lambda r: r.fulfill(status=200, body="export const old = 1;", content_type="text/javascript", headers={"cache-control": "max-age=10368000"}))
     page.goto(base_url + path)
     again = page.get_by_role("button", name="Load it again")
     again.wait_for()
     assert "This page did not open." in page.locator("[data-boot]").inner_text()
-    page.unroute("**/js/data311.js*")
+    page.unroute("**/js2/data311.js*")
     with page.expect_navigation():
         again.click()
     ready(page) if path == AREA else wait_for_data(page)
