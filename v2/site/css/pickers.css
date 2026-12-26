@@ -23,3 +23,7 @@
 #filters label.choice:has(ui-checkbox) { font-size: 1rem; line-height: 1.5; }
 #filters ui-button { display: contents; }
 #filters ui-button > button { display: block; min-height: 44px; }
+/* What UI SDK's stylesheet did outside the form: a gray underline, a little lower, and no gray flash on a tap. */
+a { text-decoration-color: var(--bnyc-border-gray); text-underline-offset: 0.1875rem; }
+a:hover { text-decoration-color: currentColor; }
+:where(a, button, input, select, label, summary) { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }

@@ -1,8 +1,8 @@
 # BoardStat
 
-Live at https://www.beta.nyc/boardstat/. The front page (`site/index.html`) opens the
-map, `explore.html`; the page that was there, a list to pick from, is `choose.html`
-(December 2026). The original BoardStat's files are at the repository root, and
+Live at https://www.beta.nyc/boardstat/. The front page (`site/index.html`) is the
+map, the same page as `explore.html` (`stamp_assets.py` makes one from the other); the page
+that was there, a list to pick from, is `choose.html` (December 2026). The original BoardStat's files are at the repository root, and
 boardstat.beta.nyc, served from `gh-pages`, sends visitors here. In this file,
 "BoardStat 2.0" is this rebuild.
 
@@ -36,9 +36,11 @@ internal reports, in Noel's private vault).
    agg/month_type.parquet · addresses.parquet · borough/<slug>.parquet (#151) · build-log.md
                 │  plain HTTP, any static host
                 ▼
- v2/site/  index.html (opens explore.html) + choose.html + the rest (ES modules, no build step)
-   DuckDB-WASM ── queries ONE district's Parquet file in the browser, loading only
-                  the dates the view needs (see "Loading only what the view needs")
+ v2/site/  index.html (the map) + choose.html + the rest (ES modules, no build step)
+   hyparquet ── the map and the address page read BetaNYC's shared 311 files, not this
+                  build (see "Explore map" and "Address page"); choose.html reads its address list
+   DuckDB-WASM ── only the older pages (?old=1, #223): queries ONE district's Parquet file,
+                  loading only the dates the view needs (see "Loading only what the view needs")
    MapLibre GL ── self-hosted Protomaps street map, district boundaries, clustered points
    Observable Plot ── monthly line, agency × status, compare chart
    Page features: filters (dates, status incl. "not yet closed", agency, problem,
@@ -236,7 +238,7 @@ address pages, under the data date at the foot of the map). The link hands the p
 explicitly: `help.html?from=<page>&<parameters>#report-h`, where the parameters are the
 page's applied place, dates and filters, made by the same `filtersToParams` as its other
 links and rewritten whenever they are (`reportLinkHref` in `js/report.js`; `writeUrl` in
-`js/district.js`, which also runs on the address page, and `writeLinks` in
+`js/district.js`, `reportLink` in `js/address/page.js`, and `writeLinks` in
 `js/fullmap.js`). **The link never carries an address**: `filtersToParams` never writes
 `addr`, and `reportLinkHref` keeps only the parameters listed below. Its plain
 `href="help.html#report-h"` still works without JavaScript. `page_url` is, in order: the
@@ -296,8 +298,9 @@ python3 v2/whats_changed.py render WHATS-CHANGED.md --format fragment \
 #   the What's changed page (site/whats-changed.html) is built from WHATS-CHANGED.md at the
 #   top of the repository. CI (.github/workflows/whats-changed.yml) fails if it is stale.
 python3 v2/stamp_assets.py
-#   adds ?v=<hash> to CSS/JS links and writes an import map. beta.nyc tells browsers
-#   to keep .js/.css for 120 days, so without this visitors keep old code.
+#   adds ?v=<hash> to CSS/JS links, writes an import map and asks ahead for the code each page
+#   starts with, and makes index.html from explore.html. beta.nyc tells browsers to keep .js/.css for
+#   120 days, so without this visitors keep old code. A test fails if it was not run.
 ```
 
 ### Upload to the live site
@@ -544,7 +547,7 @@ one Parquet file per year (2010 onward; 2020 onward copied from the nightly's ca
 
 With six years of data, the largest district (Council District 11, about one
 million requests) would take about 700 MB of browser memory if loaded whole. So
-the district and address pages load only:
+the district pages (and, before 2.0, the address page) load only:
 
 - every request **not yet Closed**, of any age (the "Still open from before this
   period" panel and the "not yet closed" filter need them all), and
@@ -727,8 +730,8 @@ read-ahead grows fourfold on each contiguous read up to 16 MB
 (`lib/include/duckdb/web/io/readahead_buffer.h` in duckdb-wasm 1.32.0), so it
 runs on to the end of each file and fetches the first step's bytes again, with
 the unselected columns. Two steps cost about the one-step bytes plus the first
-step's. That is worth it for a borough and not for a district, so district,
-council district and address pages keep the one-step load (`TWO_STEP` in
+step's. That is worth it for a borough and not for a district, so district
+and council district pages keep the one-step load (`TWO_STEP` in
 `district.js`). Any page now appends only the missing older rows when the From
 date moves earlier, instead of reloading the whole table.
 
@@ -810,7 +813,7 @@ second table, `rows`, through the same loader (`js/loadplan.js`, from the From d
 on), and every opened panel then follows the filters. An address filter needs
 `rows` for every panel; the page loads it and says so in a note under the filters.
 If the manifest has no `borough_files` (a build from before #151), the page loads
-the district files as before. District, council district and address pages, and the
+the district files as before. District and council district pages, and the
 full-page map, are unchanged.
 
 **Measured 2026-11-13** (same data for before and after; before is 881cdcf). WebKit:
@@ -848,6 +851,42 @@ everything else. Until then the live manifest has no `borough_files`, and the ne
 site code loads borough pages the old way, so the site can go up before or after
 that run. Rolling back the site code alone is safe too; the extra files are ignored.
 
+## Address page (2.0, #228)
+
+`address.html` shows every 311 request at one address, or on its whole tax lot. Until version 2.0 it ran on
+DuckDB-WASM and UI SDK: 15 MB and 82 seconds to the first number on a slow phone. Now it reads the same shared
+311 files as the map, with the same small reader. The numbers, words, links and look are the same.
+
+| File | What it does |
+|---|---|
+| `js/address/page.js` | Connects the parts: what loads when, the link, Apply, the CSV |
+| `js/address/rows.js` | Reads the address's requests |
+| `js/address/count.js` | Every number. No page and no network in it |
+| `js/address/panels.js`, `js/address/charts.js` | Draw the tables, links and list; the four charts |
+| `js/ui/pickers.js`, `css/pickers.css` | The form's own parts, under UI SDK's element names, so the form's markup, `filterform.js` and `ui-theme.css` are one copy for every page |
+
+- **Finding an address.** The files have one group of rows for each neighborhood and half year. The page reads the
+  address column of the groups with the chosen dates (0.05 MB each), finds the ones that have this address, and reads the
+  other columns only there. For older years it looks at the street column first, a fifth of the size: an address always ends
+  with its street when the City filled in the street, and the file's index says if any row lacks one.
+- **The order.** The chosen dates' own requests come first, so every number at the top is there early. Then, one at a time:
+  the charts' code, where each request is, the year before with older open requests, the tax lot, the two districts to
+  compare with, the map, and last the choices for the filter lists. A part that does not load says so in its own section and has
+  a "Try again" button.
+- **What still comes from the nightly build:** `changes.json` ("What changed since …"), and `manifest.json` for the
+  second the newest request was made. The page works without both. `choose.html` still needs `manifest.json`, the
+  boundaries and `addresses.parquet`, its list of addresses, which it now reads a small part at a time (`js/addresslist.js`).
+- **Same numbers.** `tests-same/address_same.py` compares the page's counting with the SQL it replaced, on real data. On
+  2026-12-25: 2,400 random mixes of address, dates and filters, 30,323 sets of numbers, none different.
+- **Two differences, on purpose.** "Days open" is counted to when the shared files were made, about five hours before the
+  nightly build. And with Status set to "Not yet closed" and an early From date, the old page left closed requests out of
+  "Compare with its districts" and of the filter lists; now they are in, as the page's own words say.
+
+**What stays in the browser** (`part` and `tidy` in `js/data311.js`; the map too). Each part of a data file a page read is kept
+in the browser's Cache Storage until the files are made again the next night, so a second visit downloads almost nothing. The browser's
+own cache does not do that: Chrome keeps one part of a file at a time, and Safari and Firefox keep none. The name of what is
+kept says which file and which bytes, never an address.
+
 ## Explore map (#206)
 
 `site/explore.html` is one map for every kind of area: Citywide, Borough, Community Board, City
@@ -867,7 +906,7 @@ still opens the district page.
   `https://data.beta.nyc/311/files.json`: one Parquet file for each community district and year, with
   the area ids already in it, and monthly counts for every kind of area. They are made again every night
   from the same City dataset, 2020 to today ([what is in them](https://data.beta.nyc/dataset/311)).
-  Read with [hyparquet](https://github.com/hyparam/hyparquet) (0.1 MB) instead of DuckDB-WASM (7.7 MB).
+  Read with [hyparquet](https://github.com/hyparam/hyparquet) (25 KB with its one unpacker) instead of DuckDB-WASM (7.7 MB).
   A link that starts before 2020 says so.
 - **Totals or every request.** The city and the boroughs show totals, from the monthly counts. Description, status and
   agency are not in those, so for them the page reads `details`: the same counts split finer, for each community
@@ -882,6 +921,9 @@ still opens the district page.
   Phones should pick a smaller area, and the page says that too.
 - **The rest of a request.** The list shows the 311 number, the closing date and what the agency wrote. Those columns are
   read only for the parts of the files the 60 requests on screen are in (`cells`). The CSV reads 23 of the City's columns.
+- **The total comes first (2.0, #228).** It needs only the monthly counts of the one area that is picked, or of the city: 0.1 MB. It is on the
+  screen before the map is (`firstTotal` in `explore.js`), with its change from the year before. The counts of the other
+  areas come last, for the shades. The map does not wait for its streets (`style.load`, not `load`).
 - **Slow phones.** `data311.js` reads a file's index, then only the months, neighborhoods and columns the screen
   needs, and keeps them while the area stays picked. The total comes first (from the counts), then the map,
   then the change from the year before. Closing dates load only for the Response and Report tabs. A bar shows
@@ -983,7 +1025,13 @@ Actions tab ("BoardStat data freshness" → Run workflow). The script is
 scheduled workflows after 60 days with no repository activity; re-enable it
 from the Actions tab if that happens.
 
-Tests (offline except for the one-time DuckDB spatial extension download):
+Tests (offline except for the one-time DuckDB spatial extension download). Everything, in parts that run side by side:
+
+```sh
+bash v2/run_tests.sh                      # PARTS=3 on a busy computer
+```
+
+Only the pipeline and the page markup:
 
 ```sh
 cd v2/pipeline && uv run pytest
@@ -1034,6 +1082,10 @@ uv run pytest                             # every time after: offline
   come back and the map takes the room; Enter on a month applies it through the form; 3D
   tilts the map; at phone width the panel is a sheet behind "« Filters" that closes after
   Reset.
+- `test_address.py` (#228): every section of the address page; its numbers come before what needs more data; tax lots, the CSV, old
+  links; the form's own parts by keyboard, in forced colors and at seven screen sizes; each data file refused in turn, with "Try
+  again"; axe. Also the address box of `choose.html`.
+- `test_store.py` (#228): a second visit asks for no data again, new files replace the old parts, and no address is kept.
 - `test_explore.py` (#206): the explore map counts what `map.html` counts for the same link; links
   round-trip; a typed address, a drawn shape and a person's location stay out of the link, storage and
   requests; the visit counters never get a spot; one disk is one request; nothing overlaps at six screen
@@ -1261,10 +1313,10 @@ Run on office-mac, 2026-11-04, with an app token, default window.
 | DuckDB [spatial extension](https://duckdb.org/docs/stable/core_extensions/spatial/overview) | matches DuckDB | MIT (bundles GDAL, GEOS, PROJ under their own open licenses) | Boundary reading, point-in-polygon, simplification |
 | [requests](https://requests.readthedocs.io) | >=2.32,<3 | Apache-2.0 | HTTP to the portal |
 | [pytest](https://pytest.org) | >=8.3,<10 (dev) | MIT | Tests |
-| [@duckdb/duckdb-wasm](https://github.com/duckdb/duckdb-wasm) | 1.32.0 | MIT | In-browser queries |
+| [@duckdb/duckdb-wasm](https://github.com/duckdb/duckdb-wasm) | 1.32.0 | MIT | In-browser queries on the older pages (#223) |
 | [maplibre-gl](https://maplibre.org) | 6.16.0 | BSD-3-Clause | Map |
-| [hyparquet](https://github.com/hyparam/hyparquet), [hyparquet-compressors](https://github.com/hyparam/hyparquet-compressors) | 1.34.3, 1.1.1 | MIT | Reads the explore map's data files (#206) |
-| [@observablehq/plot](https://observablehq.com/plot/) | 0.6.18 | ISC | Charts (pulls in D3, ISC) |
+| [hyparquet](https://github.com/hyparam/hyparquet), [fzstd](https://github.com/101arrowz/fzstd) | 1.34.3, 0.1.1 | MIT | Reads the data files of the map, the address page and the address box (#206, #228) |
+| [@observablehq/plot](https://observablehq.com/plot/) | 0.6.18 | ISC | Charts, with [D3](https://d3js.org) 7.9.2 (ISC) |
 | [pmtiles](https://docs.protomaps.com/pmtiles/) | 4.5.0 (JS), CLI 1.31.2 | BSD-3-Clause | Reading / extracting the street map file |
 | [@protomaps/basemaps](https://docs.protomaps.com/basemaps/maplibre) | 5.7.2 | BSD-3-Clause | Street map style |
 | [basemaps-assets](https://github.com/protomaps/basemaps-assets) | main | Noto Sans: SIL OFL 1.1 | Map labels' fonts and icons |

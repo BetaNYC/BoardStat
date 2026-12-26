@@ -161,7 +161,9 @@ const initLo = initCanCompare ? a - 12 : a;
 const initYs = YEARS.map((z) => z.year).filter((z) => z >= yr(initLo) && z <= yr(b));
 // The total goes first: the counts of the one area someone asked for, or of the city. It is on the screen before the map
 // is (firstTotal). The addresses, and the counts of every other area, start as soon as it is in.
-const totalsIn = DB.loadCounts(initYs, [I === null ? 'city' : initKeys[0], ...(probs.length ? ['city'] : [])]).catch(() => {});
+/** The counts of one area alone, or of the city: enough for its total. A picked problem also needs the city's, to know if its name changed. */
+const firstCounts = (k, i, ys) => DB.loadCounts(ys, [i === null ? 'city' : `${k}:${i}`, ...(probs.length ? ['city'] : [])]);
+const totalsIn = firstCounts(K, I, initYs).catch(() => {});
 totalsIn.then(() => DB.loadCounts(initYs, initKeys)).catch(() => {});
 if (probs.length) loadTypeChanges().catch(() => {});
 if (initWide && initFiner) DB.loadSplit(initYs, ms).catch(() => {});
@@ -383,13 +385,15 @@ const plainCounts = () => !shape() && !finer() && !exact();
 /** The total and its change (c: from change(), or null). k and i: the kind of area and which one. late: the year before is still loading. */
 const totalHtml = (n, c, k = kind, i = id, late = false) =>
   `<b>${fmt(n)}</b> requests${c ? ` <strong>${c.broken ? '' : c.t.replace(/^[▲▼]/, '<span aria-hidden="true">$&</span>')}</strong>` : ''} <span class="small">${when()}. ${S ? 'Inside your shape. ' : i !== null ? `${esc(label(k, i))}. ` : k !== 'city' ? 'All of New York City. ' : ''}${c && !c.broken ? '<span class="more">Change is from a year before. </span>' : ''}${late ? 'Loading the year before… <span class="loading"></span> ' : ''}${c?.broken ? `Not compared: ${c.t}. ` : ''}${b > LAST ? `${mon(ms.at(-1))} is not finished. ` : ''}${unused() ? `${unused()} ` : ''}${i === null && !S ? '<span class="more">Requests with no usable location are not counted.</span>' : ''}</span>${filterWords().length ? `<span class="small"><strong>${esc(filterWords().join('; '))}</strong></span>` : ''}`;
-totalsIn.then(() => {
-  const v = DB.monthsBy(I === null ? 'city' : K, probs, ms)[I ?? 'nyc'];
-  if (shown || !v || K === 'draw' || !plainCounts()) return; // refresh() is already there, or has to say it
+/** Put the total and its change on the screen, from firstCounts alone. The rest of the page comes when it can. */
+function firstTotal(k, i) {
+  const v = DB.monthsBy(i === null ? 'city' : k, probs, ms)[i ?? 'nyc'];
+  if (!v) return;
   NAMES = DB.problemMonths();
   const n = cut(v);
-  $('#total').innerHTML = totalHtml(n, initCanCompare ? change(n, cut(v, a - 12, b - 12), probs) : null, K, I);
-});
+  $('#total').innerHTML = `${totalHtml(n, canCompare() ? change(n, cut(v, a - 12, b - 12), probs) : null, k, i)} <span class="small">Loading the rest… <span class="loading"></span></span>`;
+}
+totalsIn.then(() => !shown && K !== 'draw' && plainCounts() && firstTotal(K, I)); // else refresh() is already there, or has to say it
 
 const initView = linkView(q0, up0);
 const map = await makeMap(
@@ -1213,7 +1217,13 @@ async function refresh() {
     columns();
   }
   if (ui.tab() !== 'map') PG.innerHTML = '<h2>Loading…</h2><p class="loading"></p>';
+  let before = null;
   try {
+    if (wait && plainCounts()) {
+      await firstCounts(kind, id, w.ys);
+      if (n !== busy) return;
+      firstTotal(kind, id);
+    }
     await Promise.all([DB.loadCounts(w.ys, keys), probs.length && !typeChanges ? loadTypeChanges() : null]);
     if (n !== busy) return;
     NAMES = DB.problemMonths();
@@ -1251,8 +1261,8 @@ async function refresh() {
         DS = [...DS.slice(-2), d];
       }
       if (d.lo > w.lo) {
-        const before = yearBefore(n, d, w.lo);
-        if (ui.tab() === 'map') before.catch((e) => failed(n, e)); // the map does not wait for it
+        before = yearBefore(n, d, w.lo);
+        if (['map', 'response'].includes(ui.tab())) before.catch((e) => failed(n, e)); // these do not wait for it
         else await before;
         if (n !== busy) return;
       }
@@ -1264,6 +1274,8 @@ async function refresh() {
     return failed(n, e);
   }
   render();
+  // Last, the counts of every other area of this kind, for the shades when someone goes back to all of them.
+  if (id !== null) Promise.resolve(before).then(() => n === busy && DB.loadCounts(w.ys, [kind])).catch(() => {});
 }
 /** Description, status and agency: shown once there is something to pick from. */
 const SMALLER = $('#broad').textContent;
@@ -1704,7 +1716,7 @@ function response() {
   if (none()) return empty('Is the City responding?');
   if (a > 0) older(a, false);
   const l = ix(a, b, 'status'),
-    pv = canCompare() && ix(a - 12, b - 12, 'status'),
+    pv = compared() && ix(a - 12, b - 12, 'status'), // it can come a little after the rest
     rows = by(l, 'g').filter((x) => x[1] >= 50),
     each = by(l, 'p').filter((x) => x[1] >= 50).slice(0, 15),
     all = in14(l);
@@ -1734,6 +1746,8 @@ function response() {
       : '<p class="flag">No agency has 50 or more requests for these choices.</p>'
   }
    <p class="small">Agencies with 50 or more requests. “Closed in 14 days” is a share of all requests. ${PART ? `${mon(ms.at(-1))} is too new to count there. ` : ''}“Half closed within” and “Average” count closed requests only. A few very slow ones pull the average up. ${CAVEAT}</p>${
+    canCompare() && !compared() ? '<p class="small">Loading the year before… <span class="loading"></span></p>' : ''
+  }${
     each.length
       ? `<h3>By problem</h3>${T(
           ['Problem', 'Requests', 'Closed in 14 days', 'Half closed within', 'Average', 'Still open'],
@@ -2228,4 +2242,3 @@ if (['changes', 'response', 'requests', 'report'].includes(t0)) {
 ready = true;
 bar();
 document.body.dataset.ready = '1'; // the browser tests wait for this
-if (I !== null) DB.loadCounts(initYs, [K]).catch(() => {}); // the other areas' counts, for the shades when someone goes back to all of them
