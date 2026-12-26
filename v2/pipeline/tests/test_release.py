@@ -111,6 +111,17 @@ def test_undo_to_a_saved_site_file_or_a_commit(live, new):
     assert {k: tree(live.site)[k] for k in new} == new
 
 
+def test_undo_after_only_the_version_file_went_up(live, new, monkeypatch):
+    """A send that is cut off can leave the new version.txt beside the old pages. An undo puts that right too."""
+    old = tree(live.site)
+    with monkeypatch.context() as m:
+        m.setattr(release, "put", lambda site, pages: (live.site / "version.txt").write_bytes(new["version.txt"]))
+        assert live.run("send") == 1
+    assert live.run("undo") == 0
+    now = tree(live.site)
+    assert now.pop("version.txt").startswith(b"BoardStat from before version 2.0") and now == old
+
+
 def test_scripts_go_before_pages_and_never_data(live, monkeypatch):
     calls, real = [], release.Site.rsync
     monkeypatch.setattr(release.Site, "rsync", lambda self, *a: (calls.append(a), real(self, *a))[1])
