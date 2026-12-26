@@ -5,6 +5,7 @@ import { GEO, LIST, ms, PART, SET, THROUGH } from '../state/list.js';
 import { found, near } from './find.js';
 import { hole, sameList } from '../data/list.js';
 import { hoursSince, STALE_HOURS } from '../lib.js';
+import { map } from '../layers/map.js';
 import { refresh } from '../load.js';
 import { setArea } from './area.js';
 import { setDates } from './filters.js';
@@ -20,7 +21,7 @@ export function openPage() {
     hint: 'Type an address, or tap a district on the map.',
     months: ms,
     onDates: (x, y) => setDates(x, y),
-    onTab: () => refresh(),
+    onTab: () => map ? refresh() : ($('#page').innerHTML = '<h2>Loading…</h2>'), // the map is still on its way: setArea draws the tab
     onAll: () => setArea('city'),
     onFind: found,
     onNear: near,

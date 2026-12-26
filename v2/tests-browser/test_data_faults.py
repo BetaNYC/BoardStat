@@ -176,3 +176,77 @@ def test_the_first_days_of_january(page, base_url, server):
     wait_for_data(page)
     assert "Jan 1, 2026 to Jan 3, 2027" in page.locator("#filters-summary").inner_text() and page.locator("#gap").count() == 0
     assert page.errors == []
+
+
+@pytest.mark.parametrize("what", ["maplibre-gl.mjs", "files.json", "cd.geojson"])
+def test_a_page_that_cannot_open_says_so_and_shows_nothing_else(page, base_url, network, what):
+    """The map's code, the list of files or the districts' lines do not come: one sentence and one button, and no tabs or search box that do nothing."""
+    network.refuse.append(what)
+    page.allow_console.append("ERR_CONNECTION_REFUSED")
+    page.goto(base_url + AREA)
+    again = page.get_by_role("button", name="Try again")
+    again.wait_for()
+    assert page.locator("body").inner_text().split() == "BoardStat did not load. Check your connection. Try again".split()
+    assert page.evaluate("[...document.querySelectorAll('button, a, input, select')].filter((e) => e.checkVisibility()).length") == 1
+    page.wait_for_timeout(300)
+    assert not [e for e in page.errors if "TypeError" in e], page.errors
+    network.refuse.clear()
+    with page.expect_navigation():
+        again.click()
+    page.wait_for_selector("body[data-ready]", state="attached")
+    assert n(page) > 0
+
+
+def test_a_tab_picked_before_the_map_is_there(page, base_url, network):
+    """The map's code is slow. A tab works once the map is in, and stays the one that was picked."""
+    late, there = [], []
+    page.route("**/maplibre-gl.mjs", lambda r: network.handle(r) if there else late.append(r))
+    page.goto(base_url + AREA)
+    page.wait_for_function("document.querySelector('#total')?.textContent.includes('requests')")
+    page.locator("#tabs [data-t=requests]").click()
+    assert "Loading" in page.locator("#page").inner_text()
+    there.append(True)
+    for r in late:
+        network.handle(r)
+    page.wait_for_selector("body[data-ready]", state="attached")
+    assert page.locator("#tabs [aria-current]").get_attribute("data-t") == "requests"
+    assert "Every request" in page.locator("#page").inner_text() and page.errors == []
+
+
+def test_changes_does_not_wait_for_the_year_before(page, base_url, server):
+    """The monthly counts have those numbers already. The requests, when they are in, say the same."""
+    go(page, base_url, JUNE + "&tab=changes")
+    want = page.locator("#page").inner_text()
+    server.hold = "2025/requests"
+    page.goto("about:blank")
+    page.goto(base_url + JUNE + "&tab=changes")
+    page.locator("#page h2", has_text="going up or down").wait_for()
+    page.wait_for_function("document.querySelector('#page').innerText.includes('Year before')")
+    assert server.waiting and page.locator("#page").inner_text() == want
+    page.locator("#page details.said summary").first.click()
+    server.let_go()
+    page.wait_for_function("() => boardstatMap.ready")
+    assert page.locator("#page details.said").first.evaluate("(d) => d.open")
+    page.locator("#page details.said summary").first.click()
+    assert page.locator("#page").inner_text() == want
+
+
+@pytest.mark.parametrize("save", [False, True])
+def test_older_years_come_quietly_after_the_address_page_is_done(page, base_url, server, save):
+    """So an earlier From date is quick. Not when the browser is asked to save data."""
+    page.add_init_script(f"Object.defineProperty(navigator, 'connection', {{ value: {{ saveData: {str(save).lower()} }} }})")
+    path = next(p for p in server.files if p.startswith("2024/requests/"))
+    server.files[path] = big((FIXTURE / "halves-2024.parquet").read_bytes())  # as the real files are: a group of rows for each half of the year
+    server.years(lambda d: d["years"][0]["files"][0].update(bytes=len(server.files[path])))
+    page.goto(base_url + ADDRESS_PATH)
+    page.locator("#acmp svg").first.wait_for()
+    page.wait_for_function("document.getElementById('f-type').items?.length > 0")
+    page.wait_for_timeout(1500)
+    server.hold = True
+    page.fill("#f-start", "2024-01-01")
+    page.click("#apply")
+    page.wait_for_timeout(800)
+    assert page.locator("#kpis .value").first.is_visible() != save  # nothing had to come for it, or it waits
+    server.let_go()
+    wait_for_data(page)
+    assert page.locator("#kpis .value").first.inner_text() == "2,945"

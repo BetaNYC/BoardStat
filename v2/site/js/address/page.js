@@ -6,13 +6,14 @@
 // the year before with older open requests, the tax lot, the districts to compare with, the map, and last the
 // lists in the filter form. If one of them does not load, its section says so and offers to try again.
 import { loadList, madeAt, checkFiles, yearWithout, getLines, sharesOf } from '../data311.js';
-import { el, setStatus, fmtInt, fmtDate, renderDataStatus, renderChanges, monthLabel } from '../lib.js';
+import { csvSafe, el, setStatus, fmtInt, fmtDate, renderDataStatus, renderChanges, monthLabel } from '../lib.js';
 import { NOT_CLOSED, filtersFromParams, filtersToParams, describeFilters, keepKnownStatus, isLot, getListOrder } from '../filterstate.js';
 import { createFilterForm, DATE_ORDER_MSG, matchMsg } from '../filterform.js';
 import { parsePlace } from '../place.js';
 import { priorFrom, monthsBefore, loadFailedText } from '../loadplan.js';
 import { reportLinkHref } from '../report.js';
 import '../ui/pickers.js';
+import '../tabs.js'; // the links to the map go back to it as it was left. It never had this page's address
 import { addressRows, cell, csvRow, CSV_COLUMNS, WHERE } from './rows.js';
 import * as count from './count.js';
 import * as panel from './panels.js';
@@ -221,6 +222,18 @@ async function theRest(n) {
     await form.fillLists();
     showChoices(true);
   }, () => showChoices(false));
+  await olderYears(n);
+}
+/** The page is done. Read the older years too, half a year at a time, newest first, so an earlier From date is quick. It stops when someone picks
+ *  something else (what is on its way then is finished, and shared: most picks here are for older dates), and is off when the browser saves data. */
+async function olderYears(n) {
+  if (navigator.connection?.saveData) return;
+  try {
+    for (let y = +end.slice(0, 4); y >= +first.slice(0, 4); y--)
+      for (const [a, b] of [['07-01', '12-31'], ['01-01', '06-30']]) if (n === turn) await store.period(`${y}-${a}`, `${y}-${b}`);
+  } catch (err) {
+    console.info('older years:', err.message); // nobody asked for them yet
+  }
 }
 
 /** The requests that say where the address is: every open one, and closed ones since a year before the From date
@@ -321,7 +334,7 @@ async function downloadCsv() {
     console.error(err);
     return n === turn ? panel.drawFailed('status', 'The CSV did not load.', downloadCsv) : undefined;
   }
-  const quote = (v) => { const t = v == null ? '' : String(v); return /[",\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
+  const quote = (v) => { const t = csvSafe(v == null ? '' : String(v)); return /[",\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
   const a = el('a', { href: URL.createObjectURL(new Blob([[CSV_COLUMNS, ...rows].map((r) => `${r.map(quote).join(',')}\r\n`).join('')], { type: 'text/csv;charset=utf-8' })), download: name });
   document.body.append(a);
   a.click();

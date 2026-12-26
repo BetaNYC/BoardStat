@@ -94,7 +94,7 @@ export async function refresh() {
       }
       if (d.lo > w.lo) {
         before = yearBefore(n, d, w.lo);
-        if (['map', 'response'].includes(ui.tab())) before.catch((e) => failed(n, e)); // these do not wait for it
+        if (['map', 'response'].includes(ui.tab()) || (ui.tab() === 'changes' && plainCounts())) before.catch((e) => failed(n, e)); // these do not wait for it
         else await before;
         if (n !== view.turn) return;
       }

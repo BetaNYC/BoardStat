@@ -94,6 +94,13 @@ select.moved {
   margin: auto;
   font-size: 17px;
 }
+.broken > :not(#boot) {
+  display: none !important;
+}
+.broken #boot {
+  padding: 16px;
+  text-align: center;
+}
 .prog {
   white-space: nowrap;
   font-size: 12.5px;

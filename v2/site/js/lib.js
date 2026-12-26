@@ -217,6 +217,9 @@ export function chartWithTable(container, chartNode, rows, columns, caption) {
   );
 }
 
+/** A cell of a CSV. A spreadsheet would run one that starts with = + - or @ as a formula; a longitude is only a number. */
+export const csvSafe = (v) => (/^[=+\-@]/.test(v) && isNaN(v) ? `'${v}` : v);
+
 export function setStatus(node, msg) {
   if (node) node.textContent = msg || '';
 }

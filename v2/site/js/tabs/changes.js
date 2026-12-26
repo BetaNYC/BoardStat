@@ -5,6 +5,7 @@ import { A, CAVEAT, LAST, ms, SRC } from '../state/list.js';
 import { by, change, cut, ix, ixHere, none } from '../state/count.js';
 import { canCompare, exact, finer, nm, picked, shape, someAgencies, TWO, wide, X, yearAgo, yearsPicked } from '../state/pick.js';
 import { chg, empty, less, num, page, pb0, printB, showing, T, tr } from './page.js';
+import { compared } from '../load.js';
 import { kindBox } from '../ui/filters.js';
 import { progress } from '../ui/total.js';
 import { ui } from '../ui/page.js';
@@ -103,13 +104,15 @@ export function changes() {
   let n, p, l;
   if (view.rows) {
     const x = ix(view.m0, view.m1, 'p'),
-      y = ix(view.m0 - 12, view.m1 - 12, 'p'),
-      pm = new Map(by(y, 'p'));
+      y = compared()
+        ? by(ix(view.m0 - 12, view.m1 - 12, 'p'), 'p').map(([q, k]) => [view.rows.problems[q], k])
+        : view.top.map((t) => [t.p, t.w]), // its requests are still loading. The monthly counts have the same numbers (load.js)
+      pm = new Map(y);
     n = x.length;
-    p = y.length;
+    p = sum(y.map((t) => t[1]));
     l = by(x, 'p')
       .slice(0, 10)
-      .map(([q, k]) => ({ p: view.rows.problems[q], n: k, w: pm.get(q) || 0 }));
+      .map(([q, k]) => ({ p: view.rows.problems[q], n: k, w: pm.get(view.rows.problems[q]) || 0 }));
   } else {
     n = sum(view.top.map((x) => x.n));
     p = sum(view.top.map((x) => x.w));

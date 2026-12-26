@@ -24,6 +24,7 @@ import * as drawing from './ui/draw.js';
 import { reopen } from './ui/find.js';
 import { openPage, ui } from './ui/page.js';
 import * as taps from './ui/taps.js';
+import { noData } from './ui/dom.js';
 import { firstTotal, plainCounts } from './ui/total.js';
 
 fromLink(q0);
@@ -32,7 +33,7 @@ openPage();
 if (I !== null || K !== 'city') ui.greetOff();
 totalsIn.then(() => !view.shown && K !== 'draw' && plainCounts() && firstTotal(K, I)); // else refresh() is already there, or has to say it
 
-await openMap();
+await openMap().catch(noData);
 // In this order, bottom to top.
 for (const layer of [areas, shapes, circles, columns3d]) layer.add();
 shapes.addPoints();
@@ -43,7 +44,7 @@ map.on('moveend', bar);
 
 // ---- open the page where its address says
 columns3d.columns();
-ui.setTab('map');
+if (!ui.taps()) ui.setTab('map');
 await setArea(K, I, false, true);
 if (K === 'draw' && r0 && view.kind === K && !view.pen) {
   drawing.startPen();

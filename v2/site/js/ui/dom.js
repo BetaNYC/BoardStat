@@ -8,9 +8,14 @@ const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct
 export const mon = (m) => MON[+m.slice(5, 7) - 1] + ' ' + m.slice(0, 4);
 export const day = (d) =>
   /^\d{4}-\d\d-\d\d/.test(d ?? '') ? `${MON[+d.slice(5, 7) - 1]} ${+d.slice(8, 10)}, ${d.slice(0, 4)}` : '';
-/** The first file did not come: say so instead of "Loading" for ever. */
+/** The page cannot open without this (the list of files, the districts' lines, the map's code): say so, and nothing else. The rest of the page
+ *  is hidden (panel.css), because nothing on it would work. */
 export const noData = (e) => {
-  $('#boot').textContent = 'The data did not load. Reload the page to try again.';
+  const p = $('#boot') ?? document.body.appendChild(Object.assign(document.createElement('p'), { id: 'boot' })); // openPage takes it away
+  p.setAttribute('role', 'alert');
+  p.innerHTML = 'BoardStat did not load. Check your connection. <button type="button" class="go">Try again</button>';
+  $('button', p).onclick = () => location.reload();
+  document.body.classList.add('broken');
   throw e;
 };
 export const sheet = matchMedia('(max-width:767px)'),

@@ -22,8 +22,9 @@ export function drawTop(rows, chosen, onPick) {
   $('top').replaceChildren(
     el('ol', { class: 'barlist', 'aria-label': 'Top 10 request types by number of requests' },
       rows.map((r) => el('li', {}, el('button', {
-        type: 'button', 'aria-pressed': String(chosen === r.t), 'aria-label': `${r.t}: ${fmtInt(r.n)} requests. Show descriptions.`, onclick: () => onPick(r.t),
-      }, el('span', { text: r.t }), el('span', { class: 'bar', style: `width:${(100 * r.n) / max}%`, 'aria-hidden': 'true' }), el('span', { class: 'num', text: fmtInt(r.n) }))))),
+        type: 'button', 'aria-pressed': String(chosen === r.t), onclick: () => onPick(r.t),
+      }, el('span', { text: r.t }), el('span', { class: 'bar', style: `width:${(100 * r.n) / max}%`, 'aria-hidden': 'true' }),
+      el('span', { class: 'num' }, fmtInt(r.n), el('span', { class: 'sr-only', text: ' requests. Show descriptions.' })))))),
     el('details', { class: 'as-table' }, el('summary', { text: 'Show as table' }), table(rows, [
       { key: 't', label: 'Problem' }, { key: 'n', label: 'Requests', num: true, fmt: fmtInt }, { key: 'med', label: 'Median time to close', num: true, fmt: fmtDays },
     ], 'Top 10 request types')));

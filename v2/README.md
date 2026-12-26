@@ -988,6 +988,11 @@ still opens the district page.
   - *The last choice wins.* On the address page every answer asks if its choice is still the newest (`turn`), and nothing is drawn,
     paged or saved until the numbers of that choice are in (`drawn`, `sorted`). A CSV is of what was on the page at the click. On
     the map, a tab someone picked while the page was opening stays (`ui.taps`).
+  - *When it cannot open at all.* Without the map's code, the list of files or the districts' lines, the map page is one sentence and "Try
+    again", with nothing on it that would do nothing (`noData` in `ui/dom.js`).
+  - *Older years come quietly.* When an address page is done, it reads the older years, half a year at a time, newest first, so an earlier
+    From date is quick (`olderYears` in `address/page.js`). It starts nothing new once someone picks something else, and is off when the
+    browser is asked to save data. The Changes tab does not wait for the year before's requests: the monthly counts have the same numbers.
   - *One rule for closing dates.* A closing date after the files were made cannot be right, and counts nowhere (`madeAt` in
     `data/list.js`). It is New York's clock, as the City writes its dates.
   - *While it loads, and when it fails.* The last choice's numbers, bars and circles go away at once (`blank` in `ui/total.js`;
@@ -1152,7 +1157,8 @@ uv run pytest                             # every time after: offline
   links; the form's own parts by keyboard, in forced colors and at seven screen sizes; each data file refused in turn, with "Try
   again"; axe. Also the address box of `choose.html`.
 - `test_contract.py` (#228): dragging the month bars, the strip that stays folded, drawing by hand, About's dates, the list page's map, name-change lines.
-- `test_data_faults.py` (#228): data that is late, broken, half there or newer than the page; and the first two days of January 2027.
+- `test_data_faults.py` (#228): data that is late, broken, half there or newer than the page (`make_halves_fixture.py` cuts one file as the
+  real ones are cut); a page that cannot open; and the first two days of January 2027.
 - `test_last_choice.py` (#228): someone picks something else while the last thing is still loading.
 - `test_store.py` (#228): a second visit asks for no data again, new files replace the old parts, another build's parts do not stay, and no
   address is kept. And a page that got another version's scripts says so.

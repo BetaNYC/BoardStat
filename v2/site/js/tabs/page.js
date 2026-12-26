@@ -46,8 +46,11 @@ export function page(t) {
     mark = (e) => [e.id, e.matches('button, a') && e.textContent, e.closest('.tw')?.getAttribute('aria-label')].join('|'),
     was = at && mark(at),
     same = () => [...PG.querySelectorAll(at.tagName)].filter((e) => mark(e) === was), // every row has a button "Map"
-    nth = at && same().indexOf(at);
+    nth = at && same().indexOf(at),
+    title = (d) => $('summary', d)?.firstChild.textContent,
+    open = [...PG.querySelectorAll('details[open]')].map(title);
   fill(t);
+  for (const d of PG.querySelectorAll('details')) if (open.includes(title(d))) d.open = true;
   if (at) (same()[nth] ?? same()[0] ?? PG).focus({ preventScroll: true });
   const h = $('h2', PG),
     more = $('.show', PG)?.textContent.startsWith('Showing') ? [$('.show', PG)] : $('.two', PG) ? [...PG.querySelectorAll('.two p')] : [$('.big', PG)?.parentNode ?? $('h2 ~ p', PG)];

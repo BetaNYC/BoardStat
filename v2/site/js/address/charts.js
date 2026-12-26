@@ -33,7 +33,11 @@ export async function loadPlot() {
 }
 /** The chart and its table; without the charts' code, the table, open, with a line that says so. */
 function put(id, chart, rows, columns, caption) {
-  if (Plot) return chartWithTable($(id), chart(), rows, columns, caption);
+  if (Plot) {
+    const c = chart();
+    for (const g of c.querySelectorAll('g[aria-label]')) g.removeAttribute('aria-label'); // Plot names its layers "rule", "dot": that says nothing. The chart has a name, and a table
+    return chartWithTable($(id), c, rows, columns, caption);
+  }
   $(id).replaceChildren(el('p', { class: 'section-error', text: 'The chart could not load. Its numbers are in the table. Reload the page to try again.' }), table(rows, columns, caption));
 }
 
