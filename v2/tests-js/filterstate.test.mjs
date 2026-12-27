@@ -1,9 +1,9 @@
-// Tests for site/js/filterstate.js: the form's draft filters vs. the applied filters (#142).
+// Tests for site/js2/filterstate.js: the form's draft filters vs. the applied filters (#142).
 // Run: node --test v2/tests-js/   (also run by `uv run pytest` in v2/pipeline)
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fullMapLink, copyFilters, changedFields, patchBoth, sectionCount, filtersFromParams, filtersToParams, describeFilters, listOrderFromParams, setListOrder } from '../site/js/filterstate.js';
-import { whereSql } from '../site/js/filtersql.js';
+import { fullMapLink, copyFilters, changedFields, patchBoth, sectionCount, filtersFromParams, filtersToParams, describeFilters, listOrderFromParams, setListOrder } from '../site/js2/filterstate.js';
+import { whereSql } from '../site/js2/filtersql.js';
 
 const base = { start: '2025-11-01', end: '2026-11-04', types: [], descs: [], descEx: false, agencies: [], status: '', addr: '' };
 

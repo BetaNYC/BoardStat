@@ -33,6 +33,6 @@ def test_help_glossary_and_about_use_the_same_caveat():
 
 
 def test_no_page_calls_the_list_top_problems():
-    for path in [*SITE.glob("*.html"), *(SITE / "js").glob("*.js")]:
+    for path in [*SITE.glob("*.html"), *(SITE / "js2").glob("*.js")]:
         text = path.read_text().lower()
         assert "top 10 problems" not in text and "top problems" not in text, path.name

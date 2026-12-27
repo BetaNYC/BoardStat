@@ -1,7 +1,6 @@
 /* BoardStat 2.0 prototype styles.
-   Colors from archive/betanyc/brand.md (BetaNYC brand tokens). Fonts: Poppins (body)
-   and Roboto (headings) when installed locally; no font CDN is loaded, so most
-   visitors get the system sans-serif fallback. */
+   Colors from archive/betanyc/brand.md (BetaNYC brand tokens). Fonts: Poppins (text and
+   h1) and Roboto (the other headings), from css/fonts.css. */
 :root {
   --bnyc-blue: #2359a8;
   --bnyc-blue-secondary: #b8d6ff;
@@ -12,7 +11,7 @@
   --bnyc-light-gray: #f1f1f1;
   --bnyc-border-gray: #949494;
   --warn-bg: #fff4d6; /* exception: stale-data banner; text stays #414141 (contrast > 9:1) */
-  --font-body: "Poppins", system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+  --font-body: Poppins, "Poppins soon", system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
   --font-head: "Roboto", system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
 }
 
@@ -27,7 +26,7 @@ body {
   background: var(--bnyc-white);
 }
 h1, h2, h3 { font-family: var(--font-head); font-weight: 700; color: var(--bnyc-blue); line-height: 1.25; }
-h1 { font-size: 2rem; margin: 0.25rem 0; }
+h1 { font-family: var(--font-body); font-size: 2rem; margin: 0.25rem 0; }
 h2 { font-size: 1.375rem; margin: 0 0 0.5rem; }
 h3 { font-size: 1.125rem; margin: 0.75rem 0 0.5rem; }
 a { color: var(--bnyc-blue); }
@@ -46,11 +45,11 @@ header.site {
 header.site a { color: var(--bnyc-white); }
 header.site { display: flex; align-items: center; flex-wrap: wrap; gap: 0.25rem 0; }
 header.site .site-nav { margin-left: auto; display: flex; gap: 1rem; }
-header.site .site-nav a { text-decoration: none; font-weight: 600; }
+header.site .site-nav a { text-decoration: none; font-weight: 700; }
 header.site .site-nav a:hover, header.site .site-nav a:focus, header.site .site-nav a[aria-current="page"] { text-decoration: underline; }
 .toc ul { margin: 0; padding-left: 1.25rem; columns: 2; }
 section h3 { margin-top: 1.25rem; }
-header.site .brand { font-family: var(--font-head); font-weight: 700; font-size: 1.25rem; text-decoration: none; }
+header.site .brand { font-family: var(--font-body); font-weight: 700; font-size: 1.25rem; text-decoration: none; }
 header.site .tag { margin-left: 0.5rem; font-size: 0.875rem; background: var(--bnyc-white); color: var(--bnyc-blue); padding: 0.1rem 0.5rem; border-radius: 3px; }
 
 /* About, Glossary, Help and What's changed: the map's own title and tabs (explore.html), and the site menu at the bottom */
@@ -59,7 +58,7 @@ header.site.tabbed { display: block; background: var(--bnyc-blue); color: var(--
 .tabbed :focus-visible { outline-color: var(--bnyc-white); box-shadow: none; }
 .tabbed p { margin: 0; padding: 0 0.75rem; }
 header.site.tabbed a { color: var(--bnyc-white); }
-/* iPhone Duo, closed: Safari's own buttons sit on the right 84px (see css/explore.css) */
+/* iPhone Duo, closed: Safari's own buttons sit on the right 84px (see css/map/notes.css) */
 @media (device-width: 466px) and (min-width: 450px) and (max-width: 500px) { body { padding-right: 84px; } }
 .tabbed .tag { border: 1px solid var(--bnyc-blue); }
 .tabbed nav { display: flex; overflow-x: auto; scrollbar-width: none; padding: 0 0.25rem; }
@@ -67,12 +66,19 @@ header.site.tabbed a { color: var(--bnyc-white); }
 .tabbed nav a[aria-current] { font-weight: 700; border-bottom-color: var(--bnyc-white); }
 .tabbed nav a:focus-visible { outline-offset: -3px; }
 @media (max-width: 767px) { .tabbed nav a { padding: 0 8px; } }
-@media (max-width: 480px) { .tabbed nav a { padding: 0 5px; } }
+@media (max-width: 480px) { .tabbed nav a { padding: 0 4px; } }
+@media (max-width: 376px) { .tabbed nav a { font-size: 0.8125rem; } }
 footer.site .site-nav { display: flex; flex-wrap: wrap; gap: 0 1rem; }
 footer.site .site-nav a { display: inline-flex; align-items: center; min-height: 44px; }
 .toc .pages { padding-left: 0; list-style: none; }
 .toc .pages li { break-inside: avoid; padding-bottom: 0.5rem; }
-.toc .pages a { font-weight: 600; }
+/* About: the list of what is on the page, and the way back to it after every section */
+.contents:focus { outline: none; box-shadow: none; }
+.contents:focus-visible .toc { outline: 3px solid var(--bnyc-blue); outline-offset: 2px; }
+.contents li { break-inside: avoid; }
+.contents ul ul { columns: 1; }
+@media screen { .contents a, .up a { display: inline-flex; align-items: center; min-height: 44px; line-height: 1.3; } }
+.up { margin: 0.5rem 0 0; }
 
 main { max-width: 1200px; margin: 0 auto; padding: 1rem 1.25rem 3rem; overflow-wrap: break-word; }
 .panel, .fg-body > div { min-width: 0; }
@@ -121,7 +127,7 @@ select, input[type="text"], input[type="search"], input[type="date"] {
   min-height: 2.25rem;
   max-width: 100%;
 }
-label { font-weight: 600; display: block; margin-bottom: 0.2rem; }
+label { font-weight: 700; display: block; margin-bottom: 0.2rem; }
 /* min-width: 0 stops a fieldset from growing wider than the screen (its default is min-content). */
 fieldset { border: 1px solid var(--bnyc-border-gray); border-radius: 6px; padding: 0.75rem 1rem; min-width: 0; margin: 0 0 1rem; }
 legend { font-weight: 700; color: var(--bnyc-blue); padding: 0 0.25rem; }
@@ -151,7 +157,7 @@ legend { font-weight: 700; color: var(--bnyc-blue); padding: 0 0.25rem; }
 .fg-body input[type="text"], .fg-body select, .fg-body input[type="date"] { width: 100%; }
 .addr-filter { margin: 0.75rem 0 0; }
 .filter-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-top: 0.75rem; }
-.filter-actions .pending { margin: 0; font-weight: 600; flex-basis: 100%; }
+.filter-actions .pending { margin: 0; font-weight: 700; flex-basis: 100%; }
 button#apply.is-pending { box-shadow: 0 0 0 3px var(--bnyc-blue-secondary); }
 .top-wrap { display: grid; gap: 0 1.5rem; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); }
 #descriptors:empty { display: none; }
@@ -179,13 +185,14 @@ th, td { text-align: left; padding: 0.3rem 0.5rem; border-bottom: 1px solid var(
 th { border-bottom: 2px solid var(--bnyc-border-gray); }
 td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .table-wrap { overflow-x: auto; }
-caption { text-align: left; font-weight: 600; padding-bottom: 0.25rem; }
+caption { text-align: left; font-weight: 700; padding-bottom: 0.25rem; }
 .pager { display: flex; gap: 0.75rem; align-items: center; margin-top: 0.5rem; flex-wrap: wrap; }
 
 details.as-table { margin-top: 0.5rem; }
-details.as-table summary { cursor: pointer; color: var(--bnyc-blue); font-weight: 600; }
+details.as-table summary { cursor: pointer; color: var(--bnyc-blue); font-weight: 700; }
 figure { margin: 0; }
 figure svg { max-width: 100%; height: auto; }
+figure svg, figure [class*="swatches"], .maplibregl-map { font-family: var(--font-body); } /* Plot and MapLibre name fonts of their own */
 
 /* Map height follows the screen: 70% of its height, at least 420px and at most 720px.
    Below 70% so a finger can still reach the page around the map to scroll past it. */
@@ -247,16 +254,40 @@ button.link[aria-pressed="true"] { font-weight: 700; text-decoration-thickness: 
 .fg-body .choice { margin-top: 0.35rem; }
 /* "Sort suggestions": a two-way switch above Agency, Problem and Description. */
 .list-order { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.6rem; margin: 0; padding: 0; border: 0; font-size: 0.875rem; }
-.list-order legend { float: left; padding: 0; font-weight: 600; }
+.list-order legend { float: left; padding: 0; font-weight: 700; }
 .list-order .seg { display: inline-flex; border: 1px solid var(--bnyc-blue); border-radius: 999px; overflow: hidden; }
 .list-order label { position: relative; display: flex; align-items: center; margin: 0; padding: 0.15rem 0.75rem; line-height: 1.4; cursor: pointer; color: var(--bnyc-blue); background: #fff; }
 .list-order label + label { border-left: 1px solid var(--bnyc-blue); }
 .list-order input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
-.list-order label:has(input:checked) { background: var(--bnyc-blue); color: #fff; font-weight: 600; }
+.list-order label:has(input:checked) { background: var(--bnyc-blue); color: #fff; font-weight: 700; }
 .list-order label:has(input:focus-visible) { outline: 3px solid var(--bnyc-blue-secondary); outline-offset: 1px; z-index: 1; }
 
 /* Links to the About and Glossary pages at the bottom of each page. */
 .more-links { display: flex; flex-wrap: wrap; gap: 0.5rem 0.75rem; margin: 0.5rem 0 0; padding: 0; list-style: none; }
+
+/* The reading pages (About, Glossary, Help, What's changed) in the sizes of BetaNYC's style guide. Buttons and boxes keep the site's. */
+@media screen {
+  .read, .read .whats-changed { line-height: calc(30 / 17); }
+  .read :is(button, .button, input, textarea) { line-height: 1.6; }
+  .read h1 { font-size: 3.1875rem; line-height: calc(71 / 51); } /* 51px */
+  .read h2, .read .whats-changed .wc-entry h2 { font-size: 2rem; line-height: calc(46 / 32); }
+  .read h3 { font-size: 1.375rem; line-height: calc(30 / 22); }
+}
+@media screen and (max-width: 767px) {
+  .read h1 { font-size: 2.125rem; line-height: 1.25; }
+  .read h2, .read .whats-changed .wc-entry h2 { font-size: 1.625rem; line-height: 1.3; }
+  .read h3 { font-size: 1.25rem; }
+}
+
+/* A wide and tall screen: About's contents stay in view beside the text */
+@media screen and (min-width: 64rem) and (min-height: 48rem) {
+  main:has(> .contents) { display: grid; grid-template-columns: min(18rem, 28%) minmax(0, 1fr); column-gap: 1.5rem; align-items: start; }
+  main:has(> .contents) > * { grid-column: 2; }
+  main:has(> .contents) > .contents { grid-column: 1; grid-row: 1 / span 40; align-self: stretch; }
+  .contents .toc { position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow-y: auto; }
+  .contents .toc ul { columns: 1; }
+  .contents a { min-height: 32px; }
+}
 
 /* Glossary */
 dl.glossary dt { font-weight: 700; color: var(--bnyc-blue); margin-top: 1rem; scroll-margin-top: 1rem; }
@@ -274,7 +305,7 @@ dl.glossary dd p { margin: 0.3rem 0; }
   table.stack tr { border: 1px solid var(--bnyc-light-gray); border-radius: 4px; padding: 0.35rem 0.5rem; margin-bottom: 0.5rem; }
   table.stack td { border: none; padding: 0.1rem 0; display: grid; grid-template-columns: minmax(0, 42%) minmax(0, 1fr); gap: 0.5rem; text-align: left; }
   table.stack td.num { text-align: left; }
-  table.stack td::before { content: attr(data-label); font-weight: 600; }
+  table.stack td::before { content: attr(data-label); font-weight: 700; }
   table.stack td:empty { display: none; }
 }
 
@@ -286,9 +317,12 @@ header.site .site-nav a { white-space: nowrap; }
 .field-hint { margin: 0 0 0.25rem; font-size: 0.875rem; color: var(--bnyc-dark-gray); }
 
 /* A section whose data could not load says so inside itself (#151). */
-.section-error { margin: 0.5rem 0; font-weight: 600; }
+.section-error { margin: 0.5rem 0; font-weight: 700; }
+/* The last filters' numbers, while the new ones load (address page). What is here already takes less than the wait, so it does not blink. */
+.old { animation: gone 0s 0.15s forwards; }
+@keyframes gone { to { visibility: hidden; } }
 
-/* "Report a data problem" form on the Help page (js/report.js). The textarea matches the
+/* "Report a data problem" form on the Help page (js2/report.js). The textarea matches the
    other text boxes; boxes and the button are at least 44px tall for fingers. */
 textarea {
   font: inherit; color: var(--bnyc-dark-gray); background: var(--bnyc-white);
@@ -301,7 +335,7 @@ textarea {
 .report [aria-invalid="true"] { border: 2px solid var(--bnyc-dark-gray); }
 .report-actions { margin: 0.5rem 0 0; }
 .report-actions button { min-height: 44px; }
-.field-error { margin: 0.25rem 0 0; font-weight: 600; }
+.field-error { margin: 0.25rem 0 0; font-weight: 700; }
 /* "Report a data problem" on the district, address and map pages: the link is 44px tall for fingers. */
 .report-link { margin: 0 0 0.5rem; }
 .report-link a { display: inline-flex; align-items: center; min-height: 44px; }

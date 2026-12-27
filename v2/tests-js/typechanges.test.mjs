@@ -1,11 +1,11 @@
-// Tests for site/js/typechanges.js: which 311 name changes the Requests per month chart
+// Tests for site/js2/typechanges.js: which 311 name changes the Requests per month chart
 // marks (#108 plan step 1). Markers are notes only; no names are joined.
 // Run: node --test v2/tests-js/   (also run by `uv run pytest` in v2/pipeline)
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { TYPE_CHANGES } from '../site/js/typechanges-data.js';
-import { NAME_CHANGES_HELP, nameKey, longMonth, changesFor, changeText, markerMonths } from '../site/js/typechanges.js';
+import { TYPE_CHANGES } from '../site/js2/typechanges-data.js';
+import { NAME_CHANGES_HELP, nameKey, longMonth, changesFor, changeText, markerMonths } from '../site/js2/typechanges.js';
 
 const WATER = { level: 'type', agency: 'DEP', type: 'Water System', desc: '', month: '2026-07', event: 'stopped', n: 1070457 };
 const LEAK = { level: 'detail', agency: 'DEP', type: 'Water System', desc: 'Leak (Use Comments) (WA2)', month: '2026-07', event: 'stopped', n: 188124 };

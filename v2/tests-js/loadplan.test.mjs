@@ -1,4 +1,4 @@
-// Tests for site/js/loadplan.js: the page draws from the From date on, then loads the
+// Tests for site/js2/loadplan.js: the page draws from the From date on, then loads the
 // year before in the background (#144). Includes the races: Apply, Reset and date
 // changes while the background load runs, and a background load that fails.
 // Run: node --test v2/tests-js/   (also run by `uv run pytest` in v2/pipeline)
@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import {
   LOAD_BACK_MONTHS, monthsBefore, periodFrom, priorFrom, loadedBound, missingRanges, priorCoverStart,
   firstLoadSql, extendSql, createSerial, latestOnly, createLoader, DataChangedError, filesNamedIn, freshnessCheck, loadFailedText,
-} from '../site/js/loadplan.js';
+} from '../site/js2/loadplan.js';
 
 const W = '2020-01-01';
 const base = { start: '2025-11-01', end: '2026-11-04', status: '' };

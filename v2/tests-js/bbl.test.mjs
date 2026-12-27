@@ -2,8 +2,8 @@
 // Run: node --test v2/tests-js/
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { filtersFromParams, filtersToParams, describeFilters, isLot, addressParams } from '../site/js/filterstate.js';
-import { whereSql } from '../site/js/filtersql.js';
+import { filtersFromParams, filtersToParams, describeFilters, isLot, addressParams } from '../site/js2/filterstate.js';
+import { whereSql } from '../site/js2/filtersql.js';
 
 const defaults = { start: '2025-11-01', end: '2026-11-04' };
 const open = (q) => filtersFromParams(new URLSearchParams(q), defaults);

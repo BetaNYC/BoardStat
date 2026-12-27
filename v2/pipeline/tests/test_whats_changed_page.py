@@ -164,4 +164,4 @@ def test_page_is_stamped_like_the_other_pages():
     html = PAGE.read_text(encoding="utf-8")
     assert "<!-- importmap:start -->" in html
     assert 'href="css/style.css?v=' in html
-    assert 'src="js/analytics.js?v=' in html
+    assert 'src="js2/analytics.js?v=' in html

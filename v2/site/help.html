@@ -6,18 +6,24 @@
   <title>Help and feedback · BoardStat</title>
   <meta name="description" content="How to use BoardStat, answers to common questions, and how to send BetaNYC feedback.">
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="css/style.css?v=e23028bd0d">
+  <link rel="stylesheet" href="css/fonts.css?v=dfbc2f7645">
+  <link rel="stylesheet" href="css/style.css?v=a90cb205de">
   <!-- importmap:start -->
-  <script type="importmap">{"imports":{"./js/about.js":"./js/about.js?v=00d406d86b","./js/addresssearch.js":"./js/addresssearch.js?v=5c7bcc66a0","./js/analytics.js":"./js/analytics.js?v=a4473b97ce","./js/betanyc-count.js":"./js/betanyc-count.js?v=0d0873f802","./js/columns.js":"./js/columns.js?v=d96df81881","./js/data311.js":"./js/data311.js?v=b3ef8ce07f","./js/district.js":"./js/district.js?v=8760545a50","./js/explore.js":"./js/explore.js?v=ae924d3a23","./js/filterform.js":"./js/filterform.js?v=7eef233ecf","./js/filtersql.js":"./js/filtersql.js?v=df64406479","./js/filterstate.js":"./js/filterstate.js?v=26c6e243c1","./js/fullmap.js":"./js/fullmap.js?v=f034544617","./js/index.js":"./js/index.js?v=3fd6abff7b","./js/lib.js":"./js/lib.js?v=28e14914ab","./js/loadplan.js":"./js/loadplan.js?v=5bdefd9c4f","./js/map.js":"./js/map.js?v=9ca5c18fe2","./js/mapshell.js":"./js/mapshell.js?v=cceca4e373","./js/monthchart.js":"./js/monthchart.js?v=8147a88bd3","./js/piles.js":"./js/piles.js?v=ea17ead25e","./js/place.js":"./js/place.js?v=b56294c924","./js/report.js":"./js/report.js?v=c03973e616","./js/requestmap.js":"./js/requestmap.js?v=0b6701b41c","./js/shapes.js":"./js/shapes.js?v=d89a8cff71","./js/tabs.js":"./js/tabs.js?v=fc0a627e2c","./js/towers.js":"./js/towers.js?v=2eb21d8890","./js/typechanges-data.js":"./js/typechanges-data.js?v=a0f361172d","./js/typechanges.js":"./js/typechanges.js?v=ada2434c50","./js/uisdk.js":"./js/uisdk.js?v=fb941cda7a","@ui-sdk/web/combobox":"https://cdn.jsdelivr.net/npm/@ui-sdk/web@0.1.0-beta.14/dist/entries/combobox.js","@ui-sdk/web/checkbox":"https://cdn.jsdelivr.net/npm/@ui-sdk/web@0.1.0-beta.14/dist/entries/checkbox.js","@ui-sdk/web/button":"https://cdn.jsdelivr.net/npm/@ui-sdk/web@0.1.0-beta.14/dist/entries/button.js","@ui-sdk/web/agent":"https://cdn.jsdelivr.net/npm/@ui-sdk/web@0.1.0-beta.14/dist/agent.js","@ui-sdk/core/agent":"https://cdn.jsdelivr.net/npm/@ui-sdk/core@0.1.0-beta.14/dist/page/agent/agent.js","@ui-sdk/core/button":"https://cdn.jsdelivr.net/npm/@ui-sdk/core@0.1.0-beta.14/dist/components/button/button.js","@ui-sdk/core/checkbox":"https://cdn.jsdelivr.net/npm/@ui-sdk/core@0.1.0-beta.14/dist/components/checkbox/checkbox.js","@ui-sdk/core/combobox":"https://cdn.jsdelivr.net/npm/@ui-sdk/core@0.1.0-beta.14/dist/components/combobox/combobox.js","@ui-sdk/core/renderer":"https://cdn.jsdelivr.net/npm/@ui-sdk/core@0.1.0-beta.14/dist/renderer.js","@ui-sdk/core/switch":"https://cdn.jsdelivr.net/npm/@ui-sdk/core@0.1.0-beta.14/dist/components/switch/switch.js"},"scopes":{"https://cdn.jsdelivr.net/npm/@ui-sdk/core@0.1.0-beta.14/":{"#dev":"https://cdn.jsdelivr.net/npm/@ui-sdk/core@0.1.0-beta.14/dist/foundation/kernel/dev-stub.js","#name-check":"https://cdn.jsdelivr.net/npm/@ui-sdk/core@0.1.0-beta.14/dist/foundation/text/name-check-stub.js"}}}</script>
+  <script type="importmap">{"imports":{"./js2/core/load.js":"./js2/core/load.js?v=e5cab12793","./js2/core/report.js":"./js2/core/report.js?v=797a04c9ee","./js2/filtersql.js":"./js2/filtersql.js?v=df64406479","./js2/filterstate.js":"./js2/filterstate.js?v=26c6e243c1","./js2/lib.js":"./js2/lib.js?v=72f111212a","./js2/report.js":"./js2/report.js?v=986795e33a","./js2/tabs.js":"./js2/tabs.js?v=fc0a627e2c"}}</script>
+  <link rel="modulepreload" href="js2/core/report.js?v=797a04c9ee">
+  <link rel="modulepreload" href="js2/lib.js?v=72f111212a">
+  <link rel="modulepreload" href="js2/core/load.js?v=e5cab12793">
+  <link rel="modulepreload" href="js2/filtersql.js?v=df64406479">
+  <link rel="modulepreload" href="js2/filterstate.js?v=26c6e243c1">
   <!-- importmap:end -->
-  <script src="js/analytics.js?v=a4473b97ce"></script>
-  <script src="js/betanyc-count.js?v=0d0873f802"></script>
+  <script src="js2/analytics.js?v=a4473b97ce"></script>
+  <script src="js2/betanyc-count.js?v=0d0873f802"></script>
 </head>
-<body>
+<body class="read">
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site tabbed">
     <p><a class="brand" href="explore.html" data-t="map">BoardStat</a></p>
-    <!-- The map's own tabs (explore.html). js/tabs.js points them at the place and filters someone left. -->
+    <!-- The map's own tabs (explore.html). js2/tabs.js points them at the place and filters someone left. -->
     <nav id="tabs" aria-label="Pages">
       <a href="explore.html" data-t="map">Map</a>
       <a href="explore.html?tab=changes" data-t="changes">Changes</a>
@@ -56,7 +62,7 @@
         <li>your phone or computer and browser, if something looked broken</li>
       </ul>
 
-      <!-- Hidden until js/report.js runs, so a browser without JavaScript never shows a dead button; the email button above still works. -->
+      <!-- Hidden until js2/report.js runs, so a browser without JavaScript never shows a dead button; the email button above still works. -->
       <div class="report" id="report" hidden>
         <h3 id="report-h">Report a data problem</h3>
         <p>If a number, a request or a place on BoardStat looks wrong, tell us here. A BetaNYC staff member reads every report.</p>
@@ -132,7 +138,7 @@
         <dd><p>Yes, back to January 1, 2020. The map opens on the last 12 full months; move the start earlier to see more. Going back to 2010 is planned.</p></dd>
 
         <dt>Is anything I type sent anywhere?</dt>
-        <dd><p>Only a report you send with the Report a data problem form above: what you write in it, and the web address it shows. BoardStat runs in your browser, so your filters stay on your device. An address you type in the map's search goes to the Department of City Planning's GeoSearch, which finds the spot. If you press Near me, your location stays in your browser.</p></dd>
+        <dd><p>A report you send with the Report a data problem form above is sent to us: what you write in it, and the web address it shows. An address you type in the map's search goes to the Department of City Planning's GeoSearch, which finds the spot. Every filter runs in your browser. A BoardStat link can have an address or filters in it. When you open one, the web server that sends the page gets them.</p><p>If you press Near me, our code does not send your location. The map then loads the streets and the 311 files for the area on screen, so the servers they come from can tell roughly where the map is looking.</p></dd>
 
         <dt>Is this an official City of New York tool?</dt>
         <dd><p>No. BoardStat is a BetaNYC project built on the City's open data. For official 311 information, see <a href="https://portal.311.nyc.gov/">NYC311</a>.</p></dd>
@@ -141,7 +147,7 @@
   </main>
 
   <footer class="site"><nav class="site-nav" aria-label="Site"><a href="./">Map</a> <a href="about.html">About</a> <a href="glossary.html">Glossary</a> <a href="help.html" aria-current="page">Help &amp; feedback</a></nav>A <a href="https://beta.nyc">BetaNYC</a> project. Not an official City of New York product. Questions or ideas? <a href="help.html#feedback">Send us feedback</a>. <a href="whats-changed.html">What&rsquo;s changed</a>.</footer>
-  <script type="module" src="js/report.js?v=c03973e616"></script>
-  <script type="module" src="js/tabs.js?v=fc0a627e2c"></script>
+  <script type="module" src="js2/report.js?v=986795e33a"></script>
+  <script type="module" src="js2/tabs.js?v=fc0a627e2c"></script>
 </body>
 </html>

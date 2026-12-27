@@ -1,9 +1,9 @@
-// Tests for site/js/betanyc-count.js, BetaNYC's shared GoatCounter counter. Copied from the canonical
+// Tests for site/js2/betanyc-count.js, BetaNYC's shared GoatCounter counter. Copied from the canonical
 // tests in BetaNYC/betanyc-ai-workspace (team/engineering/goatcounter/betanyc-count.test.js),
 // with only this header and the require path changed. Run: node --test v2/tests-js/
 const test = require('node:test');
 const assert = require('node:assert');
-const c = require(require('node:path').join(__dirname, '..', 'site', 'js', 'betanyc-count.js'));
+const c = require(require('node:path').join(__dirname, '..', 'site', 'js2', 'betanyc-count.js'));
 
 test('path drops the query and the hash', () => {
   assert.equal(c.cleanPath('https://www.beta.nyc/boardstat/address.html?address=123+Main+St&geo=cd#x'), 'www.beta.nyc/boardstat/address.html');

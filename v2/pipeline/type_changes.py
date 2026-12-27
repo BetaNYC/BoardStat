@@ -19,7 +19,7 @@ Kept: rows with 100+ requests (total_n), minus rows whose caution is
 Writes, from v2/pipeline:
   type_changes.csv                the list, one row per start or stop (reviewable; a
                                   person may delete a row that turns out wrong)
-  ../site/js/typechanges-data.js  the rows from JS_FROM on (BoardStat's data starts in
+  ../site/js2/typechanges-data.js  the rows from JS_FROM on (BoardStat's data starts in
                                   January 2020) as a JS module, for the charts; the page
                                   loads it only when a Problem filter is set
 
@@ -47,7 +47,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 CSV_PATH = HERE / "type_changes.csv"
-JS_PATH = HERE.parent / "site" / "js" / "typechanges-data.js"
+JS_PATH = HERE.parent / "site" / "js2" / "typechanges-data.js"
 TYPE_MAP = HERE / "complaint_type_map.csv"
 
 MIN_REQUESTS = 100
@@ -158,7 +158,7 @@ def js_header(source: str) -> str:
         "// Annotations only: they change no count. Not every row has been reviewed by BetaNYC staff.\n"
         f"// Source: {source}\n"
         f"// Rows from {JS_FROM} on; type_changes.csv also keeps 2010-2019.\n"
-        "// Read by js/typechanges.js; n is the requests under the name over its whole life.\n"
+        "// Read by js2/typechanges.js; n is the requests under the name over its whole life.\n"
     )
 
 

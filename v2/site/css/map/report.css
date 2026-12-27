@@ -1,0 +1,146 @@
+/* the monthly report */
+.pick {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.pick .go + .go {
+  margin: 0;
+}
+.pick [aria-pressed="true"] {
+  background: var(--blue);
+  color: #fff;
+}
+#page .when.month {
+  grid-template-columns: minmax(0, 150px) minmax(0, 150px);
+  margin: 12px 0;
+}
+.when.month select {
+  display: block;
+  margin-top: 2px;
+}
+.two {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 32px;
+}
+.two p {
+  margin: 4px 0;
+}
+.two .big {
+  display: block;
+  line-height: 1.15;
+}
+a.jump {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+#page .go {
+  margin: 0 4px 8px 0;
+}
+.list td:first-child {
+  white-space: nowrap;
+}
+.list + .go {
+  margin-top: 10px;
+}
+@media print {
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  th button::after {
+    display: none !important;
+  }
+  .tw {
+    overflow: visible;
+  }
+  #page {
+    padding: 0;
+  }
+  #page h3 {
+    margin: 12px 0 2px;
+    break-after: avoid;
+  }
+  tr {
+    break-inside: avoid;
+  }
+  #page td {
+    padding: 3px 8px 3px 0;
+  }
+  #page table {
+    font-size: 11px;
+  }
+  #page td br,
+  #page li .lk {
+    display: none;
+  }
+  th button {
+    min-height: 0;
+    padding: 0;
+  }
+  th {
+    padding-bottom: 2px;
+  }
+  #page td {
+    padding-top: 2px;
+    padding-bottom: 2px;
+  }
+  .src {
+    margin-top: 8px;
+    padding-top: 4px;
+    font-size: 10px;
+  }
+  #page p.small {
+    font-size: 11px;
+    margin: 4px 0;
+  }
+  #page .show {
+    font-size: 12px;
+    padding: 5px 8px;
+    margin: 6px 0;
+  }
+}
+@media print {
+  html,
+  body {
+    position: static;
+    height: auto;
+    overflow: visible;
+    display: block;
+  }
+  #head,
+  #panel,
+  #open,
+  #strip,
+  #stage,
+  .noprint {
+    display: none !important;
+  }
+  /* the Map tab prints as a picture, with the total and the key under it */
+  .mapview #paper,
+  .mapview #strip {
+    display: block !important;
+  }
+  .mapview #paper canvas {
+    width: 100%;
+    max-height: 7in;
+    object-fit: contain;
+  }
+  .mapview #strip :is(button, #bars) {
+    display: none !important;
+  }
+  #main,
+  #page {
+    display: block;
+    overflow: visible;
+    height: auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

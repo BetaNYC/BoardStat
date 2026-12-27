@@ -1,7 +1,7 @@
 """An AI agent can find and change every setting in the "Agency, problem and description"
 group, and press Apply (#187; Agency since #192). It uses UI SDK's own agent bridge, createAgent from
 @ui-sdk/web/agent, loaded through the page's import map, so it shares the page's copy of
-@ui-sdk/core (see js/vendor-importmap.json). Offline, like every browser test.
+@ui-sdk/core (see js2/vendor-importmap.json). Offline, like every browser test.
 """
 from urllib.parse import parse_qs, urlsplit
 

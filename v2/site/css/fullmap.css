@@ -26,9 +26,9 @@ body.nobar { --bar: 0px; }
 .fm-logo { height: 30px; width: auto; display: block; }
 .fm-sep { width: 1px; height: 30px; background: var(--bnyc-border-gray); flex: none; }
 .fm-title { min-width: 0; }
-.fm-head h1 { margin: 0; font: 400 clamp(14px, 1.5vw, 20px) var(--font-head); color: var(--fm-blue); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fm-head h1 { margin: 0; font: 700 clamp(14px, 1.5vw, 20px) var(--font-body); color: var(--fm-blue); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fm-back { margin: 0; font-size: 0.8125rem; line-height: 1.3; }
-.fm-back a { font-weight: 600; display: inline-flex; align-items: center; min-height: 24px; }
+.fm-back a { font-weight: 700; display: inline-flex; align-items: center; min-height: 24px; }
 .fm-back .muted { font-size: 0.75rem; }
 .fm-stale { position: fixed; top: 76px; left: 10px; z-index: 4; max-width: min(32rem, calc(100vw - var(--side) - 30px)); margin: 0; font-size: 0.875rem; }
 .maplibregl-ctrl-top-left { top: 76px; }
@@ -49,14 +49,14 @@ body.noside .fm-side { display: none; }
 .fm-side .fm-note, .fm-side .muted { font-size: 0.8125rem; line-height: 1.45; margin: 0.5rem 0; }
 .fm-side .report-link { margin: 0; }
 .fm-foot { border-top: 1px solid var(--bnyc-blue-secondary); margin: 0.75rem 0 0; padding: 0.75rem 0 0; font-size: 0.8125rem; max-width: none; }
-.fm-foot .site-nav { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin-bottom: 0.5rem; font-weight: 600; }
+.fm-foot .site-nav { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin-bottom: 0.5rem; font-weight: 700; }
 
 /* The shared filter form, restyled for the blue panel. */
 .fm-side #filters { margin: 0; padding: 0; border: 0; background: none; color: #fff; }
-.fm-side #filters h2 { margin: 0.25rem 0 0.25rem; padding-bottom: 6px; border-bottom: 1px solid var(--bnyc-blue-secondary); font: 500 0.875rem var(--font-body); text-transform: uppercase; letter-spacing: 0.02em; color: #fff; }
+.fm-side #filters h2 { margin: 0.25rem 0 0.25rem; padding-bottom: 6px; border-bottom: 1px solid var(--bnyc-blue-secondary); font: 700 0.875rem var(--font-body); text-transform: uppercase; letter-spacing: 0.02em; color: #fff; }
 .fm-side #filters > p.muted { margin: 0.4rem 0; }
 .fm-side .filter-group { border-color: rgba(184, 214, 255, 0.5); }
-.fm-side .filter-group > summary { color: #fff; font-family: var(--font-body); font-weight: 500; text-transform: uppercase; font-size: 0.875rem; letter-spacing: 0.02em; }
+.fm-side .filter-group > summary { color: #fff; font-family: var(--font-body); font-weight: 700; text-transform: uppercase; font-size: 0.875rem; letter-spacing: 0.02em; }
 .fm-side .fg-count { text-transform: none; letter-spacing: 0; }
 .fm-side .fg-count, .fm-side .field-hint, .fm-side label, .fm-side ui-combobox-label { color: #fff; }
 .fm-side .list-order legend { color: #fff; }
@@ -86,9 +86,9 @@ body.noside .fm-side { display: none; }
   padding: 8px 14px; background: #fff; border-top: 3px solid var(--fm-blue); font-size: 0.8125rem; line-height: 1.35;
 }
 body.nobar .fm-bar { display: none; }
-.fm-bar h2 { margin: 0 0 6px; font: 500 0.8125rem var(--font-body); text-transform: uppercase; color: var(--fm-blue); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fm-bar h2 { margin: 0 0 6px; font: 700 0.8125rem var(--font-body); text-transform: uppercase; color: var(--fm-blue); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fm-totals { min-width: 0; }
-.fm-counts { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; border-top: 1px solid var(--bnyc-border-gray); padding-top: 4px; }
+.fm-counts { display: grid; grid-template-columns: repeat(3, auto); text-align: center; border-top: 1px solid var(--bnyc-border-gray); padding-top: 4px; }
 .fm-counts b { display: block; font: 700 1.375rem var(--font-head); color: var(--fm-blue); }
 .fm-caveat { margin: 4px 0 0; }
 /* The svg takes the height the bar leaves it, not its own default 150px (which ran off the screen). */
@@ -105,11 +105,11 @@ body.one-group .fm-bar { grid-template-columns: minmax(270px, 2fr) 6.3fr; }
 body.one-group .fm-chart h2 { margin-right: 96px; }
 .fm-legend h2 { margin-right: 96px; }
 .fm-legend ul { list-style: none; margin: 0; padding: 0; columns: 1; }
-.fm-legend li { display: flex; align-items: center; gap: 8px; margin-bottom: 1px; }
+.fm-legend li { display: flex; align-items: center; gap: 8px; }
 .fm-legend .sw { flex: none; width: 12px; height: 12px; border-radius: 2px; box-shadow: 0 0 0 1px #888; }
 
 /* Hide / show buttons. */
-.fm-hide { min-height: 28px; padding: 0 12px; border-radius: 14px; font: 500 0.75rem var(--font-body); cursor: pointer; }
+.fm-hide { min-height: 28px; padding: 0 12px; border-radius: 14px; font: 400 0.75rem var(--font-body); cursor: pointer; }
 .fm-side .fm-hide { display: block; margin: 0 0 0 auto; border: 1px solid #fff; background: transparent; color: #fff; }
 .fm-bar .fm-hide { position: absolute; top: 6px; right: 10px; z-index: 1; border: 1px solid var(--fm-blue); background: #fff; color: var(--fm-blue); }
 .fm-show {
@@ -147,6 +147,7 @@ body.noside #show-side, body.nobar #show-bar { display: block; }
   #show-bar { left: 50%; }
   .fm-bar, body.one-group .fm-bar { grid-template-columns: 1fr; grid-template-rows: none; overflow-y: auto; }
   .fm-chart svg { min-height: 90px; }
+  .fm-legend { overflow: visible; } /* the bar scrolls */
   .fm-legend ul { columns: 2; }
   .fm-hide, .fm-show { min-height: 44px; }
 }

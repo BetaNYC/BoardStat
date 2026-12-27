@@ -5,10 +5,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   BOROUGHS, boroughBySlug, boroughOfCd, parsePlace, boroughParts, resolvePlace, sourceNames, sourceSql, boroughUrl,
-} from '../site/js/place.js';
-import { filtersFromParams, filtersToParams } from '../site/js/filterstate.js';
-import { whereSql } from '../site/js/filtersql.js';
-import { placeShapes, boundaryFile } from '../site/js/requestmap.js';
+} from '../site/js2/place.js';
+import { filtersFromParams, filtersToParams } from '../site/js2/filterstate.js';
+import { whereSql } from '../site/js2/filtersql.js';
+import { placeShapes, boundaryFile } from '../site/js2/requestmap.js';
 
 // The real district list: 59 community districts and 12 Joint Interest Areas.
 const CD_IDS = [
@@ -117,7 +117,7 @@ test('the borough map highlights all of its district shapes on the community dis
 });
 
 test('a borough page uses its slim file only when the manifest lists one with every column it needs (#151)', async () => {
-  const { slimFileFor, SLIM_COLUMNS } = await import('../site/js/place.js');
+  const { slimFileFor, SLIM_COLUMNS } = await import('../site/js2/place.js');
   const m = { borough_files: { columns: [...SLIM_COLUMNS, 'is_closed'], files: { brooklyn: { file: 'borough/brooklyn.parquet', rows: 10 } } } };
   assert.equal(slimFileFor(m, 'brooklyn'), 'borough/brooklyn.parquet');
   assert.equal(slimFileFor(m, 'queens'), null); // not listed

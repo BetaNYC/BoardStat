@@ -1,0 +1,96 @@
+/* a dashed line where the City's name for a problem changed, and its note */
+#bars .b {
+  position: relative;
+}
+#bars .b u {
+  position: absolute;
+  top: -4px;
+  bottom: 0;
+  border-left: 2px dashed #c2410c;
+  transform: translateX(-1px);
+  pointer-events: none;
+}
+#names .flag {
+  margin: 10px 0 0;
+  font-size: 13px;
+}
+#names ul,
+#page .flag ul {
+  margin: 6px 0;
+  padding-left: 18px;
+}
+#names .small {
+  font-size: 12px;
+  display: block;
+}
+.agh {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 12px;
+}
+#panel .agh h3 {
+  margin: 0;
+}
+.agh > div {
+  display: flex;
+  gap: 6px;
+}
+#panel .agh .go {
+  width: auto;
+  min-width: 60px;
+  min-height: max(32px, var(--h));
+  padding: 2px 12px;
+  margin: 0;
+  text-align: center;
+  font-size: 14px;
+}
+/* iPhone Duo, closed: when Safari shrinks its toolbar the page gets the whole 466x678 screen, and Safari's own buttons sit on top of its right 84px (seen on a real phone, 2026-12-24; env(safe-area-inset-right) is not reliable there). The map runs under them; nothing to tap or read does. */
+@media (device-width: 466px) and (min-width: 450px) and (max-width: 500px) {
+  :root {
+    --r: 84px;
+  }
+  #strip {
+    padding-right: calc(12px + var(--r)) !important;
+  }
+  #panel {
+    padding-right: calc(14px + var(--r));
+  }
+  #page {
+    padding-right: calc(12px + var(--r));
+  }
+  #tools button {
+    grid-column: 2;
+  }
+  #tools #refind {
+    grid-area: 1/1;
+  }
+  #tools #renear {
+    grid-area: 2/1;
+  }
+  #card {
+    max-height: calc(100% - 226px);
+  }
+}
+
+/* a line above the bottom strip: old data, or a link this map cannot follow all the way */
+#notice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 4px calc(4px + var(--r)) 4px 12px;
+  background: #fff4d6;
+  border-left: 4px solid #b37c00;
+  font-size: 14px;
+}
+#notice span {
+  flex: 1;
+}
+#notice .x {
+  flex: none;
+  border: 0;
+  background: none;
+}
+

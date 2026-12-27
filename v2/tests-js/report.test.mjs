@@ -1,4 +1,4 @@
-// Tests for the Help page's "Report a data problem" form (js/report.js): the exact payload the
+// Tests for the Help page's "Report a data problem" form (js2/report.js): the exact payload the
 // data-issue endpoint accepts, length limits, which page address is sent, and what the visitor
 // is told for every answer. No network: every send uses a fake fetch.
 // Run: node --test v2/tests-js/   (also run by `uv run pytest` in v2/pipeline)
@@ -7,8 +7,8 @@ import assert from 'node:assert/strict';
 import {
   REPORT_ENDPOINT, LIMITS, PAGE_PARAMS, charCount, choosePageUrl, validateReport, buildPayload,
   retryWait, describeResult, sendReport, MESSAGES, REPORT_FROM_PAGES, reportLinkHref,
-} from '../site/js/report.js';
-import { filtersToParams } from '../site/js/filterstate.js';
+} from '../site/js2/report.js';
+import { filtersToParams } from '../site/js2/filterstate.js';
 
 const HELP = 'https://www.beta.nyc/boardstat/help.html';
 const DISTRICT = 'https://www.beta.nyc/boardstat/district.html?geo=cd&id=306&start=2025-01-01&type=Noise%20-%20Residential&agency=NYPD&status=not_closed';

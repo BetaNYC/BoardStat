@@ -40,7 +40,16 @@ def main(src: Path, out: Path) -> None:
                   ORDER BY geo_kind, geo_id, year_month, complaint_type)
             TO '{agg_out}' (FORMAT parquet, COMPRESSION zstd)"""
     )
+    # The address list of choose.html: this district's addresses, by the build's own rule (boardstat_build.py).
+    addresses = out / "addresses.parquet"
+    con.execute(
+        f"""COPY (SELECT address_norm AS address, incident_zip AS zip, mode(cd) AS cd, mode(cc) AS cc, '{BOROUGH}' AS borough, count(*) AS n
+                  FROM read_parquet('{(out / "detail" / "cd" / f"{DISTRICT}.parquet").as_posix()}') WHERE address_norm IS NOT NULL
+                  GROUP BY ALL ORDER BY address, zip)
+            TO '{addresses.as_posix()}' (FORMAT parquet, COMPRESSION zstd, ROW_GROUP_SIZE 50000)"""
+    )
     manifest = json.loads((src / "manifest.json").read_text())
+    manifest["files"]["addresses.parquet"] = addresses.stat().st_size
     manifest["fixture"] = (
         "Browser-test fixture (v2/tests-browser/make_fixture.py): only Queens Joint Interest "
         f"Area {DISTRICT} has a detail file here; agg/month_type.parquet holds only cd {DISTRICT}, "

@@ -1,4 +1,4 @@
-"""The Help page's "Report a data problem" form (js/report.js; betanyc-ai-workspace epic #1594).
+"""The Help page's "Report a data problem" form (js2/report.js; betanyc-ai-workspace epic #1594).
 
 Checks the markup the script and screen readers depend on: labels tied to their boxes, the
 live status line, the honeypot hidden from people and assistive tech, the block hidden until
@@ -103,8 +103,8 @@ def test_no_contact_fields():
 
 def test_script_is_loaded_as_a_stamped_module():
     html, _ = page()
-    assert re.search(r'<script type="module" src="js/report\.js(\?v=\w+)?"></script>', html)
-    assert '"./js/report.js"' in html, "run python3 v2/stamp_assets.py"
+    assert re.search(r'<script type="module" src="js2/report\.js(\?v=\w+)?"></script>', html)
+    assert '"./js2/report.js"' in html, "run python3 v2/stamp_assets.py"
 
 
 def test_copy_promises_nothing_the_form_cannot_keep():
@@ -127,7 +127,7 @@ def test_no_page_still_says_nothing_typed_is_ever_sent():
 
 # ---------------------------------------------------------------- the data pages' link
 
-JS = SITE / "js"
+JS = SITE / "js2"
 REPORT_LINK = (
     '<p class="muted report-link no-print">Does a number look wrong? '
     '<a id="report-link" href="help.html#report-h">Report a data problem</a></p>'
@@ -159,14 +159,18 @@ def test_footer_feedback_links_are_unchanged():
 
 def test_the_link_is_kept_current_from_the_same_parameters_as_the_other_links():
     """One filtersToParams result feeds the page's own links and the report link, on every
-    refresh, the address page included (where writeUrl otherwise writes nothing)."""
+    refresh, the address page included (which writes no other link of its own)."""
     district = (JS / "district.js").read_text(encoding="utf-8")
     write_url = re.search(r"function writeUrl\(\) \{.*?\n\}", district, re.DOTALL).group(0)
     p_at = write_url.index("const p = filtersToParams(geo, geoId, state, defaultDates());")
     report_at = write_url.index("updateReportLink(p);")
-    assert p_at < report_at < write_url.index("if (ADDRESS_MODE) return;")
+    assert p_at < report_at < write_url.index("history.replaceState")
     update = re.search(r"function updateReportLink\(p\) \{.*?\n\}", district, re.DOTALL).group(0)
-    assert "reportLinkHref(ADDRESS_MODE ? 'address.html' : 'district.html', p)" in update
+    assert "reportLinkHref('district.html', p)" in update
+    address = (JS / "address" / "page.js").read_text(encoding="utf-8")
+    assert "$('report-link').href = reportLinkHref('address.html', filtersToParams(geo, id, s, defaults()));" in address
+    refresh = re.search(r"async function refresh\(\) \{.*?\n\}", address, re.DOTALL).group(0)
+    assert "reportLink();" in refresh and "history." not in address  # the address page never rewrites its own link
     assert "updateReportLink(firstParams);" in district
     fullmap = (JS / "fullmap.js").read_text(encoding="utf-8")
     links = re.search(r"function writeLinks\(\) \{.*?\n\}", fullmap, re.DOTALL).group(0)
@@ -183,7 +187,7 @@ def test_the_report_link_never_carries_an_address():
     assert not re.search(r"\baddr\b", params)
     to_params = re.search(r"export function filtersToParams\(.*?\n\}", (JS / "filterstate.js").read_text(encoding="utf-8"), re.DOTALL).group(0)
     assert not re.search(r"\baddr\b", to_params)
-    for name in ("district.js", "fullmap.js"):
+    for name in ("district.js", "fullmap.js", "address/page.js"):
         src = (JS / name).read_text(encoding="utf-8")
         for line in src.splitlines():
             if "reportLinkHref(" in line and "import" not in line:

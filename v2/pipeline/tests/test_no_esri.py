@@ -31,7 +31,7 @@ def test_pattern_catches_esri_urls():
     for url in (OLD_URL, "https://services.arcgisonline.com/x", "//js.arcgis.com/4.30/", "basemaps-api.arcgis.com", "https://www.esri.com/",
                 "cdn.arcgis.io", "esri.ca", "services.esri.com.au", "fetch('//static.arcgis.app/x')"):
         assert ESRI.search(url), url
-    for ok in ("https://docs.protomaps.com/", "https://www.openstreetmap.org/copyright", "data/basemap/nyc.pmtiles", "js/series.js", "Desriptive"):
+    for ok in ("https://docs.protomaps.com/", "https://www.openstreetmap.org/copyright", "data/basemap/nyc.pmtiles", "js2/series.js", "Desriptive"):
         assert not ESRI.search(ok), ok
 
 
@@ -53,7 +53,7 @@ def strip_js_comments(src: str) -> str:
 
 
 def map_js() -> str:
-    return strip_js_comments((SITE / "js" / "map.js").read_text())
+    return strip_js_comments((SITE / "js2" / "map.js").read_text())
 
 
 def test_strip_js_comments():
