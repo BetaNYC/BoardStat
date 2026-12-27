@@ -110,7 +110,9 @@
       </ul>
       <p><strong>BetaNYC modified this data:</strong> requests are sorted into today&rsquo;s lines by their location, problem names that differ only in capital letters are joined, and requests are counted. This is not an official City report.</p>
       <h3 id="map-private">What stays with you</h3>
-      <p>Every filter runs in your browser. Nothing you type is sent to us, except a report you choose to send with the <a href="help.html#report-h">Report a data problem</a> form. One exception: what you type in the map&rsquo;s address search goes to GeoSearch, and only there, to find the spot. What you type in the <a href="choose.html">list page</a>&rsquo;s address box is never sent anywhere. If you tap <strong>Near me</strong>, your location stays in your browser. See also <a href="#measure-h">What we measure about visits</a>.</p>
+      <p>Every filter runs in your browser. Nothing you type is sent to us, except a report you choose to send with the <a href="help.html#report-h">Report a data problem</a> form, and an address if you open its page. The <a href="choose.html">list page</a> finds your address inside your browser. If you then open that address&rsquo;s page, the address is part of its link, so the web server that sends the page gets it. What you type in the map&rsquo;s address search goes to GeoSearch, and only there, to find the spot.</p>
+      <p>If you tap <strong>Near me</strong>, our code does not send your location. The map then loads the streets and the 311 files for the area on screen, so the servers they come from can tell roughly where the map is looking. Your phone or browser may use its own location service to find you.</p>
+      <p>See also <a href="#measure-h">What we measure about visits</a>.</p>
       <p class="up no-print"><a href="#contents">↑ Back to “On this page”</a></p>
     </section>
 
@@ -168,7 +170,7 @@
       <p>In January 2026, the city's Office of Technology and Innovation let BetaNYC know that BoardStat's connection to NYC Open Data had stopped working. The data had not refreshed since early 2025, and BetaNYC added a notice to the site (<a href="https://github.com/BetaNYC/BoardStat/issues/99">#99</a>). By November 2026, the five borough views of the dataset that BoardStat read from had been removed. The city had also split 311 data into two datasets: one for 2010–2019 and one for 2020 to the present.</p>
 
       <h3 id="history-2026">November 2026: BoardStat 2.0</h3>
-      <p>BoardStat 2.0 is a rebuild that does not depend on Power BI. A small program downloads 311 data from NYC Open Data, sorts it by district, and saves it as compact files that your browser can query directly. It covers council districts and whole boroughs as well as community districts. It brings back features people used most in the first BoardStat, like problem and description filters, agency response times, and address lookups. It is a prototype, and we are testing it with community boards. We plan to add the requests from 2010 to 2019 later.</p>
+      <p>BoardStat 2.0 is a rebuild that does not depend on Power BI. A small program downloads 311 data from NYC Open Data, sorts it by district, and saves it as compact files that your browser can query directly. It covers community districts, council districts, boroughs, neighborhoods, police precincts, and State Assembly and Senate districts. It brings back features people used most in the first BoardStat, like problem and description filters, agency response times, and address lookups. We plan to add the requests from 2010 to 2019 later.</p>
       <p class="up no-print"><a href="#contents">↑ Back to “On this page”</a></p>
     </section>
 
@@ -188,7 +190,8 @@
       <h2 id="tools-h">Open-source tools</h2>
       <p>BoardStat is open source. It needs no special servers: it is a folder of web pages and data files. The full code, and the record of how it changed, is public on <a href="https://github.com/BetaNYC/BoardStat/tree/v2">GitHub</a>. It is built on:</p>
       <ul>
-        <li><a href="https://duckdb.org">DuckDB</a> (MIT)</li>
+        <li><a href="https://github.com/hyparam/hyparquet">hyparquet</a> (MIT) and <a href="https://github.com/101arrowz/fzstd">fzstd</a> (MIT), which read the data files in your browser</li>
+        <li><a href="https://duckdb.org">DuckDB</a> (MIT), in the program that prepares some of our data files, and in the older pages</li>
         <li><a href="https://maplibre.org">MapLibre GL</a> (BSD-3-Clause)</li>
         <li><a href="https://observablehq.com/plot/">Observable Plot</a> (ISC)</li>
         <li><a href="https://docs.protomaps.com/">Protomaps</a> (BSD-3-Clause)</li>
