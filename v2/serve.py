@@ -1,4 +1,4 @@
-"""Local static server for the BoardStat 2.0 prototype, with HTTP Range support.
+"""Local static server for BoardStat 2.0, with HTTP Range support.
 
 `python3 -m http.server` ignores Range headers. The street basemap (PMTiles) reads
 small byte ranges of one large file, so it needs a server that answers 206 Partial

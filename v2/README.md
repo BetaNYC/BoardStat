@@ -310,6 +310,8 @@ python3 v2/stamp_assets.py
 
 One script does all of it, on the office Mac, because the key is only there (access notes: the workspace's
 `team/engineering/hosting/README.md`). Use a clean checkout of merged `master`, not the one the nightly job runs from.
+It needs Homebrew's `python3` and `rsync` first in the PATH: with Apple's own ones it stops with an error and sends nothing
+(`export PATH=/opt/homebrew/bin:$PATH`).
 
 ```sh
 python3 v2/release.py look           # what would change. Sends nothing. Run it as often as you like
@@ -1346,9 +1348,8 @@ Run on office-mac, 2026-11-04, with an app token, default window.
 
 ## Known limits
 
-- Prototype quality: no automated browser tests; verified by hand in Chromium
-  (Playwright) on 2026-11-04, including the description, agency-responsiveness
-  and still-open features (counts cross-checked against DuckDB in Python).
+- The browser tests run in Chromium, on one computer. They do not cover a real phone or a
+  person using a screen reader.
 - The nightly job depends on one Mac being on. A GitHub check opens an issue
   when the data is more than 26 hours old, and the site shows a stale banner
   after 48 hours.

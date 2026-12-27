@@ -6,7 +6,7 @@
 #     "requests>=2.32,<3",
 # ]
 # ///
-"""BoardStat 2.0 prototype pipeline.
+"""BoardStat 2.0 pipeline.
 
 Pulls NYC 311 service requests from the NYC Open Data portal (Socrata),
 assigns every located request to a Community District and a City Council
