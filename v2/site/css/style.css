@@ -72,6 +72,13 @@ footer.site .site-nav { display: flex; flex-wrap: wrap; gap: 0 1rem; }
 footer.site .site-nav a { display: inline-flex; align-items: center; min-height: 44px; }
 .toc .pages { padding-left: 0; list-style: none; }
 .toc .pages li { break-inside: avoid; padding-bottom: 0.5rem; }
+/* About: the list of what is on the page, and the way back to it after every section */
+.contents:focus { outline: none; box-shadow: none; }
+.contents:focus-visible .toc { outline: 3px solid var(--bnyc-blue); outline-offset: 2px; }
+.contents li { break-inside: avoid; }
+.contents ul ul { columns: 1; }
+@media screen { .contents a, .up a { display: inline-flex; align-items: center; min-height: 44px; line-height: 1.3; } }
+.up { margin: 0.5rem 0 0; }
 
 main { max-width: 1200px; margin: 0 auto; padding: 1rem 1.25rem 3rem; overflow-wrap: break-word; }
 .panel, .fg-body > div { min-width: 0; }
@@ -270,6 +277,16 @@ button.link[aria-pressed="true"] { font-weight: 700; text-decoration-thickness: 
   .read h1 { font-size: 2.125rem; line-height: 1.25; }
   .read h2, .read .whats-changed .wc-entry h2 { font-size: 1.625rem; line-height: 1.3; }
   .read h3 { font-size: 1.25rem; }
+}
+
+/* A wide and tall screen: About's contents stay in view beside the text */
+@media screen and (min-width: 64rem) and (min-height: 48rem) {
+  main:has(> .contents) { display: grid; grid-template-columns: min(18rem, 28%) minmax(0, 1fr); column-gap: 1.5rem; align-items: start; }
+  main:has(> .contents) > * { grid-column: 2; }
+  main:has(> .contents) > .contents { grid-column: 1; grid-row: 1 / span 40; align-self: stretch; }
+  .contents .toc { position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow-y: auto; }
+  .contents .toc ul { columns: 1; }
+  .contents a { min-height: 32px; }
 }
 
 /* Glossary */

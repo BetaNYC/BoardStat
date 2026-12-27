@@ -7,9 +7,9 @@
   <meta name="description" content="Where BoardStat's data comes from, how BoardStat has changed since 2017, and how AI tools were used to build it.">
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="css/fonts.css?v=dfbc2f7645">
-  <link rel="stylesheet" href="css/style.css?v=6f38b38cc5">
+  <link rel="stylesheet" href="css/style.css?v=a90cb205de">
   <!-- importmap:start -->
-  <script type="importmap">{"imports":{"./js2/about.js":"./js2/about.js?v=00d406d86b","./js2/core/load.js":"./js2/core/load.js?v=e5cab12793","./js2/core/report.js":"./js2/core/report.js?v=797a04c9ee","./js2/data/busy.js":"./js2/data/busy.js?v=5618f366e9","./js2/data/columns.js":"./js2/data/columns.js?v=ee734a6cf2","./js2/data/counts.js":"./js2/data/counts.js?v=a0b48f17a9","./js2/data/list.js":"./js2/data/list.js?v=33ba13d04b","./js2/data/parquet.js":"./js2/data/parquet.js?v=7cfe8a3a33","./js2/data/parts.js":"./js2/data/parts.js?v=3b5892957e","./js2/data/requests.js":"./js2/data/requests.js?v=e5f48ea2de","./js2/data/split.js":"./js2/data/split.js?v=f39a87c082","./js2/data311.js":"./js2/data311.js?v=361b085a3b","./js2/filtersql.js":"./js2/filtersql.js?v=df64406479","./js2/filterstate.js":"./js2/filterstate.js?v=26c6e243c1","./js2/lib.js":"./js2/lib.js?v=72f111212a","./js2/report.js":"./js2/report.js?v=986795e33a","./js2/tabs.js":"./js2/tabs.js?v=fc0a627e2c"}}</script>
+  <script type="importmap">{"imports":{"./js2/about.js":"./js2/about.js?v=09dfec57ef","./js2/core/load.js":"./js2/core/load.js?v=e5cab12793","./js2/core/report.js":"./js2/core/report.js?v=797a04c9ee","./js2/data/busy.js":"./js2/data/busy.js?v=5618f366e9","./js2/data/columns.js":"./js2/data/columns.js?v=ee734a6cf2","./js2/data/counts.js":"./js2/data/counts.js?v=a0b48f17a9","./js2/data/list.js":"./js2/data/list.js?v=33ba13d04b","./js2/data/parquet.js":"./js2/data/parquet.js?v=7cfe8a3a33","./js2/data/parts.js":"./js2/data/parts.js?v=3b5892957e","./js2/data/requests.js":"./js2/data/requests.js?v=e5f48ea2de","./js2/data/split.js":"./js2/data/split.js?v=f39a87c082","./js2/data311.js":"./js2/data311.js?v=361b085a3b","./js2/filtersql.js":"./js2/filtersql.js?v=df64406479","./js2/filterstate.js":"./js2/filterstate.js?v=26c6e243c1","./js2/lib.js":"./js2/lib.js?v=72f111212a","./js2/report.js":"./js2/report.js?v=986795e33a","./js2/tabs.js":"./js2/tabs.js?v=fc0a627e2c"}}</script>
   <link rel="modulepreload" href="js2/data311.js?v=361b085a3b">
   <link rel="modulepreload" href="js2/report.js?v=986795e33a">
   <link rel="modulepreload" href="js2/data/list.js?v=33ba13d04b">
@@ -48,19 +48,40 @@
 
   <main id="main">
     <h1>About BoardStat</h1>
+    <!-- js2/about.js puts the dates in. This is the only place on the page that says how current the data is. -->
+    <p id="map-dates">311 requests from January 1, 2020 on.</p>
     <p class="lede">BoardStat shows what New Yorkers report to 311 in each community board, council district, neighborhood, police precinct, and State Assembly and Senate district. It was built with community boards, for community boards.</p>
-    <nav class="panel toc" aria-labelledby="toc-h">
-      <h2 id="toc-h">Contents</h2>
-      <h3>On this page</h3>
-      <ul>
-        <li><a href="#map-h">About the map</a></li>
-        <li><a href="#lines-h">District lines</a></li>
-        <li><a href="#measure-h">What we measure about visits</a></li>
-        <li><a href="#history-h">History</a></li>
-        <li><a href="#ai-h">How we used AI tools</a></li>
-        <li><a href="#tools-h">Open-source tools</a></li>
-      </ul>
-      <h3>More pages</h3>
+    <!-- The focus lands here from "Back to On this page", so the next Tab is the first link of the list. -->
+    <div class="contents no-print" id="contents" tabindex="-1">
+      <nav class="panel toc" aria-labelledby="toc-h">
+        <h2 id="toc-h">On this page</h2>
+        <ul>
+          <li><a href="#map-h">About the map</a>
+            <ul>
+              <li><a href="#map-counted">What is counted</a></li>
+              <li><a href="#map-sources">Where it comes from</a></li>
+              <li><a href="#map-private">What stays with you</a></li>
+            </ul>
+          </li>
+          <li><a href="#lines-h">District lines</a></li>
+          <li><a href="#measure-h">What we measure about visits</a></li>
+          <li><a href="#history-h">History</a>
+            <ul>
+              <li><a href="#history-2016">2016–2017: Built with Manhattan's community boards</a></li>
+              <li><a href="#history-2017">2017–2018: Live data and the first data problems</a></li>
+              <li><a href="#history-2018">2018: All five boroughs, training and tutorials</a></li>
+              <li><a href="#history-2019">2019–2020: A new look</a></li>
+              <li><a href="#history-2025">2025–2026: The data stops refreshing</a></li>
+              <li><a href="#history-2026">November 2026: BoardStat 2.0</a></li>
+            </ul>
+          </li>
+          <li><a href="#ai-h">How we used AI tools</a></li>
+          <li><a href="#tools-h">Open-source tools</a></li>
+        </ul>
+      </nav>
+    </div>
+    <nav class="panel toc" aria-labelledby="pages-h">
+      <h2 id="pages-h">More pages</h2>
       <ul class="pages">
         <li><a href="choose.html">Pick from a list</a><br>Rather not use a map? Choose a community district, council district, borough or address from a list.</li>
         <li><a href="help.html">Help and feedback</a><br>How to use BoardStat, common questions, and how to reach us.</li>
@@ -72,31 +93,32 @@
 
     <section class="panel" aria-labelledby="map-h">
       <h2 id="map-h">About the map</h2>
-      <p>The <a href="explore.html" data-t="map">map</a>, and its Changes, Response, Requests and Report tabs, count 311 requests from January 2020 on.</p>
-      <h3>What is counted</h3>
+      <p>The <a href="explore.html" data-t="map">map</a>, and its Changes, Response, Requests and Report tabs, count 311 requests.</p>
+      <h3 id="map-counted">What is counted</h3>
       <ul>
         <li><strong>311 counts are reports, not problems.</strong> Closed doesn&rsquo;t mean fixed.</li>
         <li><strong>Some requests are left out.</strong> Requests with no usable location are not counted, because they cannot be put in an area. That goes for one area and for the whole city. <span id="map-left"></span> So these counts are a little lower than the City&rsquo;s own.</li>
         <li><strong>A whole borough&rsquo;s map shows its busiest addresses:</strong> the ones with 20 or more requests in any one year, with every request they had. The total and the tables count every request that has a location. To see every address, pick a smaller area, or press <strong>Read every request</strong>.</li>
         <li><strong>In 3D, one disk is one request,</strong> with no limit. Columns start out squeezed so the tallest one fits. Tap <strong>See big disks</strong> to see each disk; then some columns are taller than the screen, and the number tag gives the full count.</li>
       </ul>
-      <h3>Where it comes from</h3>
+      <h3 id="map-sources">Where it comes from</h3>
       <ul>
-        <li><strong>Requests:</strong> <a href="https://data.cityofnewyork.us/d/erm2-nwe9">311 Service Requests from 2020 to Present</a> (NYC 311, NYC Open Data), from <a href="https://data.beta.nyc/dataset/311">BetaNYC&rsquo;s shared 311 files</a>, made again every night. <span id="map-dates"></span></li>
+        <li><strong>Requests:</strong> <a href="https://data.cityofnewyork.us/d/erm2-nwe9">311 Service Requests from 2020 to Present</a> (NYC 311, NYC Open Data), from <a href="https://data.beta.nyc/dataset/311">BetaNYC&rsquo;s shared 311 files</a>, made again every night.</li>
         <li><strong>Lines:</strong> <a href="https://data.cityofnewyork.us/d/5crt-au7u">Community Districts</a>, <a href="https://data.cityofnewyork.us/d/872g-cjhh">City Council</a>, <a href="https://data.cityofnewyork.us/d/9nt8-h7nd">2020 Neighborhood Tabulation Areas</a>, <a href="https://data.cityofnewyork.us/d/y76i-bdw7">Police Precincts</a>, <a href="https://data.cityofnewyork.us/d/5yfv-9hkp">State Assembly</a> and <a href="https://data.cityofnewyork.us/d/afns-vxeu">State Senate</a>, from the Department of City Planning<span id="map-release"></span>, simplified.</li>
-        <li><strong>Street map:</strong> <a href="https://protomaps.com">Protomaps</a>, from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> data.</li>
-        <li><strong>Address search:</strong> NYC Department of City Planning&rsquo;s <a href="https://geosearch.planninglabs.nyc/">GeoSearch</a>. What you type is sent there.</li>
+        <li><strong>Street map:</strong> see <a href="#tools-h">Open-source tools</a>.</li>
+        <li><strong>Address search:</strong> NYC Department of City Planning&rsquo;s <a href="https://geosearch.planninglabs.nyc/">GeoSearch</a>.</li>
       </ul>
       <p><strong>BetaNYC modified this data:</strong> requests are sorted into today&rsquo;s lines by their location, problem names that differ only in capital letters are joined, and requests are counted. This is not an official City report.</p>
-      <h3>What stays with you</h3>
-      <p>Every filter runs in your browser. Nothing you type is sent to us, except a report you choose to send with the <a href="help.html#report-h">Report a data problem</a> form. One exception: what you type in the map&rsquo;s address search goes to the Department of City Planning&rsquo;s <a href="https://geosearch.planninglabs.nyc/">GeoSearch</a>, which finds the spot. If you tap <strong>Near me</strong>, your location stays in your browser. See also <a href="#measure-h">What we measure about visits</a>.</p>
-      <p>Does a number look wrong? <a href="help.html?from=explore.html#report-h" data-report>Report a data problem</a>.</p>
+      <h3 id="map-private">What stays with you</h3>
+      <p>Every filter runs in your browser. Nothing you type is sent to us, except a report you choose to send with the <a href="help.html#report-h">Report a data problem</a> form. One exception: what you type in the map&rsquo;s address search goes to GeoSearch, and only there, to find the spot. What you type in the <a href="choose.html">list page</a>&rsquo;s address box is never sent anywhere. If you tap <strong>Near me</strong>, your location stays in your browser. See also <a href="#measure-h">What we measure about visits</a>.</p>
+      <p class="up no-print"><a href="#contents">↑ Back to “On this page”</a></p>
     </section>
 
     <section class="panel" aria-labelledby="lines-h">
       <h2 id="lines-h">District lines</h2>
-      <p>BoardStat places every request in today's community district and council district lines, from the Department of City Planning. That includes older requests, so a district looks the same shape for every year you pick.</p>
+      <p>Older requests are placed in today's lines too, so a district looks the same shape for every year you pick.</p>
       <p>Council district lines were redrawn in 2023. A request made before then may show a different council district here than the one it was in at the time. The city's own community board and council district fields are kept exactly as the city published them, in the CSV download. The <a href="glossary.html#agreement">Glossary</a> shows how often they match ours.</p>
+      <p class="up no-print"><a href="#contents">↑ Back to “On this page”</a></p>
     </section>
 
     <section class="panel" aria-labelledby="measure-h">
@@ -116,36 +138,38 @@
         <li>the site you came from (for another website, only its name, such as www.google.com);</li>
         <li>the width of your screen.</li>
       </ul>
-      <p>GoatCounter works out which country a visit comes from using your internet address (IP address), and does not store the IP address.</p>
-      <p><strong>Addresses stay with you.</strong> A page for one address has that address in its link. We remove it, and any map coordinates, before anything is sent to Google or GoatCounter, so it is never part of what we measure. What you type in the <a href="choose.html">list page</a>'s address box is never sent anywhere. What you type in the map's address search goes only to GeoSearch, as explained <a href="#map-h">above</a>.</p>
+      <p>GoatCounter works out which country a visit comes from using your IP address, and does not store it.</p>
+      <p><strong>Addresses stay with you.</strong> A page for one address has that address in its link. We remove it, and any map coordinates, before anything is sent to Google or GoatCounter, so it is never part of what we measure.</p>
       <p>We look at these numbers only in total, to decide what to improve. More detail is in BetaNYC's <a href="https://www.beta.nyc/privacy-policy/">privacy policy</a>.</p>
+      <p class="up no-print"><a href="#contents">↑ Back to “On this page”</a></p>
     </section>
 
     <section class="panel" aria-labelledby="history-h">
       <h2 id="history-h">History</h2>
       <p>This history comes from BoardStat's public <a href="https://github.com/BetaNYC/BoardStat">GitHub repository</a>: its README, commits, and the 100+ issues and pull requests filed since 2017. Issue numbers link to the original discussion.</p>
 
-      <h3>2016–2017: Built with Manhattan's community boards</h3>
+      <h3 id="history-2016">2016–2017: Built with Manhattan's community boards</h3>
       <p>BoardStat began as a simple 311 analysis tool, conceived with the office of then-Manhattan Borough President Gale A. Brewer. Its goal was to move beyond open data access to meaningful open data use. BetaNYC's Civic Innovation Fellows researched what community boards needed. Then, in the spring semester of 2016–2017, fellows and BetaNYC staff built a prototype in Microsoft Power BI, with help from Microsoft Civic in Chicago and New York. Borough President's office staff, community district staff and board members shaped it in group and one-on-one sessions.</p>
       <p>The GitHub repository opened on May 18, 2017. The first wave of issues, in June 2017, records page-by-page feedback BetaNYC gathered from district offices: bar charts for Community Board 5 (<a href="https://github.com/BetaNYC/BoardStat/issues/1">#1</a>), a top 10 complaint types view (<a href="https://github.com/BetaNYC/BoardStat/issues/3">#3</a>), average days to close by agency (<a href="https://github.com/BetaNYC/BoardStat/issues/10">#10</a>), and a map of complaint types (<a href="https://github.com/BetaNYC/BoardStat/issues/12">#12</a>).</p>
       <p>BoardStat was created with funds and support from the Alfred P. Sloan Foundation, the Fund for the City of New York, and Microsoft Civic.</p>
 
-      <h3>2017–2018: Live data and the first data problems</h3>
+      <h3 id="history-2017">2017–2018: Live data and the first data problems</h3>
       <p>BoardStat pulled 311 data straight from NYC Open Data through an OData feed (<a href="https://github.com/BetaNYC/BoardStat/issues/14">#14</a>), set up by Briana Vecchione. Version 0.5e synced the date filter across pages and streamed data 10,000 rows per query through 12 special views of the dataset. Using it surfaced problems in the city's own data. Requests from Marble Hill showed up under Manhattan Community Board 8 (<a href="https://github.com/BetaNYC/BoardStat/issues/24">#24</a>). Community Board 1 in each borough received requests that belonged elsewhere (<a href="https://github.com/BetaNYC/BoardStat/issues/36">#36</a>). BetaNYC reported these to the city, and NYC's Open Data team later fixed them. Some limits came from Power BI itself, and were tracked in <a href="https://github.com/BetaNYC/BoardStat/issues/31">#31</a>.</p>
 
-      <h3>2018: All five boroughs, training and tutorials</h3>
+      <h3 id="history-2018">2018: All five boroughs, training and tutorials</h3>
       <p>Version 0.6a, "the Borough Edition," replaced one dashboard per community board with five borough dashboards. Each had a board picker, so you could compare several boards at once or look at parks. Version 0.6b (August 2018, <a href="https://github.com/BetaNYC/BoardStat/issues/84">#84</a>) reworked the pages for usability. Prathm Juneja spent a few weeks with BetaNYC finding and making those improvements. It added clear-all buttons, multi-address selection, and new "Complaints Over Time" and "Compare Complaint Types" pages.</p>
       <p>That summer, BetaNYC produced page-by-page tutorial videos (<a href="https://github.com/BetaNYC/BoardStat/issues/67">#67</a>–<a href="https://github.com/BetaNYC/BoardStat/issues/70">#70</a>) and "data journey" worksheets. These walked people through real questions about sanitation, illegal conversions and pedestrian safety (<a href="https://github.com/BetaNYC/BoardStat/issues/64">#64</a>–<a href="https://github.com/BetaNYC/BoardStat/issues/66">#66</a>). BetaNYC ran public training sessions, and Manhattan district offices could request one-on-one training through the Borough President's office.</p>
       <p>Some ideas stayed open. One was a page that follows the City Charter's monthly 311 report to community boards (<a href="https://github.com/BetaNYC/BoardStat/issues/34">#34</a>, <a href="https://github.com/BetaNYC/BoardStat/issues/46">#46</a>). Another was a way to save a view (<a href="https://github.com/BetaNYC/BoardStat/issues/85">#85</a>).</p>
 
-      <h3>2019–2020: A new look</h3>
+      <h3 id="history-2019">2019–2020: A new look</h3>
       <p>Version 0.7 (July 2019) moved every page to the NYC Core Framework design and added a landing page with a borough map (<a href="https://github.com/BetaNYC/BoardStat/issues/89">#89</a>, <a href="https://github.com/BetaNYC/BoardStat/issues/90">#90</a>). In 2019 and 2020, small fixes and usage analytics followed. The last requests from district offices asked for things like a "de-select all" button (<a href="https://github.com/BetaNYC/BoardStat/issues/95">#95</a>).</p>
 
-      <h3>2025–2026: The data stops refreshing</h3>
+      <h3 id="history-2025">2025–2026: The data stops refreshing</h3>
       <p>In January 2026, the city's Office of Technology and Innovation let BetaNYC know that BoardStat's connection to NYC Open Data had stopped working. The data had not refreshed since early 2025, and BetaNYC added a notice to the site (<a href="https://github.com/BetaNYC/BoardStat/issues/99">#99</a>). By November 2026, the five borough views of the dataset that BoardStat read from had been removed. The city had also split 311 data into two datasets: one for 2010–2019 and one for 2020 to the present.</p>
 
-      <h3>November 2026: BoardStat 2.0</h3>
-      <p>BoardStat 2.0 is a rebuild that does not depend on Power BI. A small program downloads 311 data from NYC Open Data and places each request that has a location in today's community district and council district lines. It then saves the data as compact files that your browser can query directly. It covers council districts and whole boroughs as well as community districts. It brings back features people used most in the first BoardStat, like problem and description filters, agency response times, and address lookups. It is open source, and it needs no special servers: it is a folder of web pages and data files. It is a prototype: it covers requests from January 1, 2020, on, and we are testing it with community boards. Requests from 2010 to 2019 are in a separate city dataset, and we plan to add them later.</p>
+      <h3 id="history-2026">November 2026: BoardStat 2.0</h3>
+      <p>BoardStat 2.0 is a rebuild that does not depend on Power BI. A small program downloads 311 data from NYC Open Data, sorts it by district, and saves it as compact files that your browser can query directly. It covers council districts and whole boroughs as well as community districts. It brings back features people used most in the first BoardStat, like problem and description filters, agency response times, and address lookups. It is a prototype, and we are testing it with community boards. We plan to add the requests from 2010 to 2019 later.</p>
+      <p class="up no-print"><a href="#contents">↑ Back to “On this page”</a></p>
     </section>
 
     <section class="panel" aria-labelledby="ai-h">
@@ -155,15 +179,23 @@
         <li><strong>Writing code.</strong> BetaNYC staff built BoardStat with the help of Claude, an AI coding assistant made by Anthropic. BetaNYC staff set the goals and made the design decisions. The AI tool drafted the code, tests and documentation, including this page. Staff directed and reviewed the work, and we compared its district results against the city's own district fields.</li>
         <li><strong>Learning from the first BoardStat.</strong> To bring back what people used most, we transcribed the 2018 tutorial videos with Whisper, OpenAI's open-source speech-to-text model. It ran on our own computer, so no recordings were sent to an AI service. Claude helped summarize those transcripts and our old training documents into a list of features.</li>
         <li><strong>Name-change markers.</strong> The dashed lines that mark the month a problem name was first or last used come from BetaNYC&rsquo;s analysis of the City&rsquo;s 311 data. Ordinary code found the dates; AI assistants helped with the analysis around them. BetaNYC staff have not reviewed every marker. The markers change no number. See <a href="help.html#name-changes-h">When a problem&rsquo;s name changes</a>.</li>
-        <li><strong>No AI on this site.</strong> Every number you see is counted directly from the city's 311 data by ordinary code, using current district lines from the Department of City Planning. Nothing here is generated, guessed or predicted by AI. Nothing you type is sent to an AI service.</li>
+        <li><strong>No AI on this site.</strong> Every number you see is counted directly from the city's 311 data by ordinary code. Nothing here is generated, guessed or predicted by AI. Nothing you type is sent to an AI service.</li>
       </ul>
-      <p>The full code, and the record of how it changed, is public on <a href="https://github.com/BetaNYC/BoardStat/tree/v2">GitHub</a>.</p>
+      <p class="up no-print"><a href="#contents">↑ Back to “On this page”</a></p>
     </section>
 
     <section class="panel" aria-labelledby="tools-h">
       <h2 id="tools-h">Open-source tools</h2>
-      <p>BoardStat is built on <a href="https://duckdb.org">DuckDB</a> (MIT), <a href="https://maplibre.org">MapLibre GL</a> (BSD-3-Clause), <a href="https://observablehq.com/plot/">Observable Plot</a> (ISC), <a href="https://docs.protomaps.com/">Protomaps</a> (BSD-3-Clause) and the Noto Sans, <a href="fonts/poppins-OFL.txt">Poppins</a> and <a href="fonts/roboto-OFL.txt">Roboto</a> fonts (SIL OFL 1.1).</p>
-      <p>Street map: a <a href="https://docs.protomaps.com/">Protomaps</a> street map that BetaNYC hosts itself, built from © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> data (Open Database License). Zoomed far out, the land, water and land-cover shapes also come from <a href="https://www.naturalearthdata.com/">Natural Earth</a> (public domain) and ESA WorldCover (© ESA WorldCover project 2020 / Contains modified Copernicus Sentinel data (2020) processed by ESA WorldCover consortium, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). Every part of the map is open-source software or open data.</p>
+      <p>BoardStat is open source. It needs no special servers: it is a folder of web pages and data files. The full code, and the record of how it changed, is public on <a href="https://github.com/BetaNYC/BoardStat/tree/v2">GitHub</a>. It is built on:</p>
+      <ul>
+        <li><a href="https://duckdb.org">DuckDB</a> (MIT)</li>
+        <li><a href="https://maplibre.org">MapLibre GL</a> (BSD-3-Clause)</li>
+        <li><a href="https://observablehq.com/plot/">Observable Plot</a> (ISC)</li>
+        <li><a href="https://docs.protomaps.com/">Protomaps</a> (BSD-3-Clause)</li>
+        <li>the fonts Noto Sans, <a href="fonts/poppins-OFL.txt">Poppins</a> and <a href="fonts/roboto-OFL.txt">Roboto</a> (SIL OFL 1.1)</li>
+      </ul>
+      <p><strong>Street map:</strong> a <a href="https://protomaps.com">Protomaps</a> street map that BetaNYC hosts itself, built from © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> data (Open Database License). Zoomed far out, the land, water and land-cover shapes also come from <a href="https://www.naturalearthdata.com/">Natural Earth</a> (public domain) and ESA WorldCover (© ESA WorldCover project 2020 / Contains modified Copernicus Sentinel data (2020) processed by ESA WorldCover consortium, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). Every part of the map is open-source software or open data.</p>
+      <p class="up no-print"><a href="#contents">↑ Back to “On this page”</a></p>
     </section>
   </main>
 

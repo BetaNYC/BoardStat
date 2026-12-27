@@ -1026,7 +1026,8 @@ still opens the district page.
   two on a phone. It is only CSS (`css/map/bar.css`; `.tabbed` in `css/style.css` for the reading pages).
   The name is plain text, because it is a label, not a menu. Map options stays white.
 - **About.** `about.html` is its own page, with a table of contents that also leads to Help, the report form,
-  Glossary and What's changed. Those four reading pages have the map's tabs. The tabs go back
+  Glossary and What's changed. The dates of the data are said once, under the title (`about.js`). Every section ends
+  with a link back to "On this page", which stays beside the text on a wide, tall screen and is left out of print. Say a thing once on this page. Those four reading pages have the map's tabs. The tabs go back
   to the map as it was left (`tabs.js`): the map keeps its own address in `sessionStorage` when it closes, for that
   browser tab only. The bottom of Map options has one source line and a link to About.
 - **Screen readers.** `#say` is the one place that says what changed: the area, the total and the dates, or the name of

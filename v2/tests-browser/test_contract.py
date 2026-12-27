@@ -1,6 +1,8 @@
 """Promises from the list in docs/reviews/2026-12-25-speed-review.md that had no test before 2.0 (#228). They passed on 1.1 too."""
 import re
 
+import pytest
+
 from test_explore import AREA, as_int, go, n, words
 
 
@@ -67,8 +69,31 @@ def test_drawing_a_shape_by_hand(page, base_url):
 def test_the_about_page_fills_in_its_dates(page, base_url):
     page.goto(base_url + "about.html")
     page.wait_for_function("document.querySelector('#map-left').textContent")
-    assert re.search(r"[A-Z][a-z]{2} \d+, 20\d\d through [A-Z][a-z]{2} \d+, 20\d\d, status as of", page.locator("#map-dates").inner_text())
+    day = r"[A-Z][a-z]+ \d+, 20\d\d"
+    assert re.fullmatch(rf"311 requests from {day} to {day}, with their status as of {day}\.", page.locator("h1 + #map-dates").inner_text())
+    assert page.locator("main").inner_text().count("status as of") == 1  # said once, under the title
     assert re.search(r"Since 20\d\d, that is [\d,]+ of [\d,]+ requests \([\d.]+%\)", page.locator("#map-left").inner_text())
+
+
+@pytest.mark.parametrize("size", [(377, 580), (951, 537), (1440, 900)])
+def test_every_section_of_about_leads_back_to_the_contents(page, base_url, size):
+    page.set_viewport_size({"width": size[0], "height": size[1]})
+    page.goto(base_url + "about.html")
+    page.wait_for_function("document.querySelector('#map-left').textContent")
+    box = "(() => { const r = document.querySelector('.contents .toc').getBoundingClientRect(); return [r.top, r.bottom]; })()"
+    ups = page.locator("main section > .up:last-child a")
+    assert ups.count() == page.locator("main section").count() == 6
+    for i in range(6):
+        ups.nth(i).scroll_into_view_if_needed()
+        if size[0] == 1440:  # wide and tall: the contents stay beside the text
+            top, bottom = page.evaluate(box)
+            assert top >= 0 and bottom <= size[1]
+        ups.nth(i).press("Enter")
+        page.wait_for_function("document.activeElement.id === 'contents'")
+        assert 0 <= page.evaluate(box)[0] < size[1] / 2
+        page.keyboard.press("Tab")
+        assert page.evaluate("document.activeElement.hash") == "#map-h"
+
 
 
 def test_a_click_on_the_list_pages_map_opens_that_district(page, base_url):
