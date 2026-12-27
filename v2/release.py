@@ -23,6 +23,7 @@ Standard library, git, rsync and ssh only.
 import argparse
 import concurrent.futures as cf
 import datetime as dt
+import filecmp
 import json
 import os
 import plistlib
@@ -191,15 +192,21 @@ def problems() -> list[str]:
 
 
 def save(site: Site, backups: Path, why: str) -> Path:
-    """Copy the pages that are on the site now to this computer. Gives back the folder."""
+    """Copy the pages that are on the site now to this computer. Gives back the folder.
+    rsync only touches this computer's own disk: macOS may not let it use an outside drive or a network one, where the
+    backups can be. Python may, so Python does that part, here and in unpack()."""
     now = dt.datetime.now().strftime("%Y-%m-%d-%H%M%S")
     folder = backups / f"{now}-before-{why}"
     while folder.exists():
         folder = folder.with_name(folder.name + "-again")
     part = backups / f".{folder.name}.part"  # a save that was cut off never looks like a whole one
-    part.mkdir(parents=True)
-    site.rsync("-t", *(f"--exclude={d}" for d in DATA), site.dest, f"{part}/")
-    whole(part)
+    with tempfile.TemporaryDirectory() as tmp:
+        site.rsync("-t", *(f"--exclude={d}" for d in DATA), site.dest, f"{tmp}/")
+        whole(Path(tmp))
+        shutil.copytree(tmp, part, dirs_exist_ok=True)
+        same, *_ = filecmp.cmpfiles(tmp, part, names := files(Path(tmp)), shallow=False)
+        if len(same) != len(names):
+            raise Stop(f"{len(names) - len(same)} files in {part} are not what the site has. Nothing was sent.")
     part.rename(folder)
     say(f"Saved the {len(files(folder))} files that are there now: {folder}")
     return folder
