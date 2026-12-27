@@ -102,6 +102,25 @@ def test_undo_is_one_step_and_can_be_undone(live, new, capsys):
     assert "from before version 2.0" in capsys.readouterr().out
 
 
+def test_rsync_never_touches_the_backups(live, new, monkeypatch):
+    """The backups can be on a drive where macOS does not let rsync read or write. Python copies there, and looks at the copy."""
+    old, real = tree(live.site), release.run
+
+    def run(*cmd, **kw):
+        if cmd[0] == "rsync" and any(str(live.saved) in str(c) for c in cmd):
+            raise release.Stop("Operation not permitted")
+        return real(*cmd, **kw)
+
+    monkeypatch.setattr(release, "run", run)
+    with monkeypatch.context() as m:  # a copy that went wrong: nothing is sent, and it is not a saved version
+        m.setattr(release.shutil, "copytree", lambda a, b, **kw: (b.mkdir(), (b / "index.html").write_text("half")))
+        assert live.run("send") == 1 and tree(live.site) == old and not release.saved(live.saved)
+    assert live.run("send") == 0
+    assert tree(release.saved(live.saved)[-1]) == old and {k: tree(live.site)[k] for k in new} == new
+    assert live.run("undo") == 0
+    assert {k: tree(live.site)[k] for k in old} == old
+
+
 def test_undo_to_a_saved_site_file_or_a_commit(live, new):
     """Versions 1.0 and 1.1 are saved as site.tar.gz, with paths that start with ./"""
     old = tree(live.site)

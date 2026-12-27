@@ -310,6 +310,7 @@ python3 v2/stamp_assets.py
 
 One script does all of it, on the office Mac, because the key is only there (access notes: the workspace's
 `team/engineering/hosting/README.md`). Use a clean checkout of merged `master`, not the one the nightly job runs from.
+On the office Mac that is `~/Code/BoardStat-release`.
 It needs Homebrew's `python3` and `rsync` first in the PATH: with Apple's own ones it stops with an error and sends nothing
 (`export PATH=/opt/homebrew/bin:$PATH`).
 
@@ -335,6 +336,7 @@ python3 v2/release.py check          # is the live site exactly this checkout's 
 - **Saved versions** are in `~/Backups/BetaNYC/boardstat-site/` on that Mac, one folder for each `send` and `undo`. Undoing twice
   goes forward again. Versions 1.0 and 1.1 are saved as `site.tar.gz` files; `undo path/to/site.tar.gz` puts one back.
   The nightly data works with every version since 1.0, so an undo keeps today's data.
+  That folder may be on another drive: `rsync` uses only the Mac's own disk, and Python copies from there and back.
 - **Someone who is on the site during a `send` or `undo`** is safe between 1.1 and 2.0: 2.0's scripts are in `js2/`, 1.1's stay in `js/`, and
   nothing is deleted on the server, so each page gets its own (`tests-browser/test_old_pages.py`; never put a file in `js/` again).
   Between two versions of 2.x a page can get a script of the other. The server says a page is good for 0 seconds and a script for 120
