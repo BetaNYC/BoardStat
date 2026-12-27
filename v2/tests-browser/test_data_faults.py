@@ -103,6 +103,7 @@ def test_a_slow_file_does_not_win_over_a_newer_pick(page, base_url, server):
 
 
 def test_no_old_number_while_the_address_page_waits_or_fails(page, base_url, server):
+    page.add_init_script("Object.defineProperty(navigator, 'connection', { value: { saveData: true } })")  # or the page may have read 2024 before it is asked for
     page.goto(base_url + ADDRESS_PATH + "&start=2026-06-01")
     page.allow_console.append("Failed to fetch")
     wait_for_data(page)
