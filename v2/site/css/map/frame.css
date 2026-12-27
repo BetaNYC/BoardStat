@@ -5,7 +5,7 @@
   --soft: #eef4ff;
   --sky: #b8d6ff;
   --line: #949494;
-  --body: Poppins, system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+  --body: Poppins, "Poppins soon", system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
   --head: Roboto, system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
   --h: 32px;
   --r: 0px;
@@ -51,6 +51,9 @@ h3 {
   color: var(--blue);
   line-height: 1.25;
   margin: 0;
+}
+h1 {
+  font-family: var(--body);
 }
 a {
   color: var(--blue);
@@ -135,7 +138,7 @@ button {
   font-size: 18px;
 }
 #where {
-  font-weight: 600;
+  font-weight: 700;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

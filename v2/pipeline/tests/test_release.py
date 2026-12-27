@@ -17,6 +17,9 @@ import release  # noqa: E402
 import serve  # noqa: E402
 
 
+FONTS = {f"fonts/{name}" for name in ("poppins-400.woff2", "poppins-700.woff2", "roboto-700.woff2", "poppins-OFL.txt", "roboto-OFL.txt")}
+
+
 def tree(folder: Path, data: bool = False) -> dict[str, bytes]:
     out = {p.relative_to(folder).as_posix(): p.read_bytes() for p in sorted(folder.rglob("*")) if p.is_file()}
     return {k: v for k, v in out.items() if k.startswith("data/") == data}
@@ -32,6 +35,7 @@ def live(tmp_path, monkeypatch):
     (site / release.VERSION).unlink()  # version 1.x had none
     for name in ("index.html", "explore.html", "js2/explore.js", "css/style.css"):
         (site / name).write_text(f"version 1.1 of {name}")
+    shutil.rmtree(site / "fonts")  # no version before 2.0 had them
     (site / "js2" / "only-in-1.1.js").write_text("still asked for by a page someone has open")
     (site / "data" / "basemap").mkdir(parents=True)
     (site / "data" / "manifest.json").write_text(json.dumps({"generated_at": "2026-12-25T10:38:09Z"}))
@@ -62,7 +66,7 @@ def test_look_sends_nothing(live, capsys):
     assert before == tree(live.site) | tree(live.site, data=True) and not live.saved.exists()
     assert "Nothing was sent." in said
     listed = [x.strip() for x in said.splitlines() if x.startswith("  ")]
-    assert set(listed) == {"index.html", "explore.html", "js2/explore.js", "css/style.css", "version.txt"}
+    assert set(listed) == {"index.html", "explore.html", "js2/explore.js", "css/style.css", "version.txt"} | FONTS
     assert [x.endswith(".html") for x in listed] == sorted(x.endswith(".html") for x in listed)  # pages last
 
 

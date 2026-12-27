@@ -1,0 +1,10 @@
+/* BetaNYC's two fonts, sent from BoardStat itself: every page loads this file. Only these three weights exist here: use 400 or 700, never 500 or 600.
+   From Fontsource 5.3.1 (@fontsource/poppins and @fontsource/roboto, the latin files); their licenses are beside them in fonts/. Roboto is made half as big with
+   pyftsubset --unicodes="U+0020-007E,U+00A0-00FF,U+2010-2015,U+2018-201E,U+2022,U+2026,U+2212" --layout-features=kern,liga,tnum,mark,mkmk,ccmp --no-hinting --desubroutinize --flavor=woff2
+   Browsers keep a font for months, so a changed font needs a new file name. */
+@font-face { font-family: Poppins; font-weight: 400; font-display: swap; src: url("../fonts/poppins-400.woff2") format("woff2"); }
+@font-face { font-family: Poppins; font-weight: 700; font-display: swap; src: url("../fonts/poppins-700.woff2") format("woff2"); }
+@font-face { font-family: Roboto; font-weight: 700; font-display: swap; src: url("../fonts/roboto-700.woff2") format("woff2"); }
+/* Until Poppins is in: the computer's own font, stretched to be as wide, so the lines do not move when it comes. */
+@font-face { font-family: "Poppins soon"; font-weight: 400; src: local("Arial"), local("Roboto"); size-adjust: 112%; ascent-override: 94%; descent-override: 31%; line-gap-override: 9%; }
+@font-face { font-family: "Poppins soon"; font-weight: 700; src: local("Arial Bold"), local("Arial-BoldMT"), local("Roboto Bold"), local("Roboto-Bold"); size-adjust: 107%; ascent-override: 98%; descent-override: 33%; line-gap-override: 9%; }

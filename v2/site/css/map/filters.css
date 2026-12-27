@@ -67,7 +67,7 @@
 }
 .four label {
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
   min-width: 0;
 }
 .four select,
@@ -100,7 +100,7 @@
 .said summary {
   padding: 10px 0;
   cursor: pointer;
-  font-weight: 600;
+  font-weight: 700;
 }
 .said ul {
   list-style: none;
@@ -121,7 +121,7 @@
   border-radius: 4px;
   background: #fff;
   color: var(--blue);
-  font-weight: 600;
+  font-weight: 400;
   font-size: 14px;
   line-height: 1.2;
   text-align: left;
@@ -203,5 +203,5 @@
   flex: none;
   font-size: 12px;
   color: #1a4380;
-  font-weight: 600;
+  font-weight: 700;
 }

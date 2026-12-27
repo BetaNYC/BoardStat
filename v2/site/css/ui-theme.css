@@ -53,7 +53,7 @@
 
 /* The two pickers: label, chips and the text box, full width of their column. */
 #filters ui-combobox { display: block; }
-#filters ui-combobox-label { display: block; font-weight: 600; }
+#filters ui-combobox-label { display: block; font-weight: 700; }
 #filters ui-combobox-chips {
   display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem;
   min-height: 44px; padding: 0.25rem 0.4rem;
@@ -76,7 +76,7 @@
 #filters ui-combobox-chip-remove button:hover { background: var(--nys-color-theme-weak); }
 /* Exclude mode: the chosen descriptions are the ones left out. */
 #f-desc[data-exclude] ui-combobox-chip { background: var(--bnyc-white); border-style: dashed; }
-#f-desc[data-exclude] ui-combobox-chip::before { content: "Not:"; font-weight: 600; }
+#f-desc[data-exclude] ui-combobox-chip::before { content: "Not:"; font-weight: 700; }
 
 /* The open list. */
 #filters ui-combobox-content {
@@ -90,8 +90,8 @@
   min-height: 40px; padding: 0.25rem 0.6rem; border-radius: 3px; cursor: pointer;
 }
 #filters ui-combobox-item[data-highlighted] { background: var(--nys-color-theme-weaker); outline: 2px solid var(--nys-color-theme); outline-offset: -2px; }
-#filters ui-combobox-item[data-selected] { font-weight: 600; }
-#filters ui-combobox-item mark { background: var(--nys-color-theme-weak); color: inherit; font-weight: 600; }
+#filters ui-combobox-item[data-selected] { font-weight: 700; }
+#filters ui-combobox-item mark { background: var(--nys-color-theme-weak); color: inherit; font-weight: 700; }
 #filters ui-combobox-empty { display: block; padding: 0.5rem 0.6rem; }
 #filters ui-combobox-empty:not([data-empty]) { display: none; }
 

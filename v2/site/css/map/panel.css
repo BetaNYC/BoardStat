@@ -67,6 +67,7 @@ select {
   width: 100%;
   height: 44px;
   font-size: 16px;
+  font-weight: 400;
   border: 1px solid var(--line);
   border-radius: 4px;
   background: #fff;
@@ -75,7 +76,7 @@ select {
 }
 .lab {
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
 }
 .when {
   display: grid;
@@ -84,7 +85,7 @@ select {
   align-items: center;
   margin-bottom: 8px;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 700;
 }
 select.moved {
   outline: 3px solid #f59e0b;
@@ -144,7 +145,7 @@ progress {
   border-bottom: 1px solid #dfe3e8;
 }
 .near .lk {
-  font-weight: 600;
+  font-weight: 700;
 }
 .near span {
   display: block;
@@ -156,7 +157,7 @@ progress {
 #card h4 {
   font-size: 13px;
   margin: 8px 0 0;
-  font-weight: 600;
+  font-weight: 700;
 }
 #card h3 .sw {
   margin-right: 7px;
@@ -191,7 +192,7 @@ progress {
   border-radius: 4px;
   background: #fff;
   color: var(--blue);
-  font-weight: 600;
+  font-weight: 400;
   text-align: left;
 }
 .go.f {

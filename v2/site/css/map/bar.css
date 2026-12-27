@@ -20,7 +20,13 @@
 @media (max-width: 480px) {
   #tabs button,
   #tabs a {
-    padding: 0 5px;
+    padding: 0 4px;
+  }
+}
+@media (max-width: 376px) {
+  #tabs button,
+  #tabs a {
+    font-size: 13px;
   }
 }
 
@@ -95,6 +101,10 @@
     padding: 0;
     border: 0;
   }
+  #head #tabs button,
+  #head #tabs a {
+    padding: 0 6px; /* room for the name of the place */
+  }
 }
 @media (min-width: 768px) and (max-height: 599px) {
   #hello {
@@ -109,5 +119,6 @@
   }
   #key {
     flex-basis: 100%;
+    margin-right: -72px; /* it is below the Hide button, so it needs no room for it */
   }
 }

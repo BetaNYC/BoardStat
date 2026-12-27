@@ -1305,8 +1305,10 @@ Run on office-mac, 2026-11-04, with an app token, default window.
     `pmtiles@4.5.0`, `@protomaps/basemaps@5.7.2`. The pipeline
     uses `duckdb>=2.0,<3`; Parquet written by DuckDB 2.0 read fine in
     DuckDB-WASM 1.32.0 in testing.
-13. **Fonts:** brand fonts (Poppins, Roboto) are used only if installed
-    locally; no font CDN is loaded. Colors follow the BetaNYC brand tokens;
+13. **Fonts:** Poppins 400 and 700 and Roboto 700 are served from
+    `site/fonts/` (`css/fonts.css`, on every page); no font CDN is loaded. Use no
+    other weight: a browser would draw 700 for 600 and 400 for 500. The reading
+    pages (`<body class="read">`) have the sizes of BetaNYC's style guide. Colors follow the BetaNYC brand tokens;
     status colors in the agency chart reuse brand blues and grays with an
     outline, and every chart has a "Show as table" alternative.
 14. **Timestamps are NYC local "floating" time** as published; "now" for
@@ -1402,6 +1404,7 @@ Run on office-mac, 2026-11-04, with an app token, default window.
 | [pmtiles](https://docs.protomaps.com/pmtiles/) | 4.5.0 (JS), CLI 1.31.2 | BSD-3-Clause | Reading / extracting the street map file |
 | [@protomaps/basemaps](https://docs.protomaps.com/basemaps/maplibre) | 5.7.2 | BSD-3-Clause | Street map style |
 | [basemaps-assets](https://github.com/protomaps/basemaps-assets) | main | Noto Sans: SIL OFL 1.1 | Map labels' fonts and icons |
+| [Poppins](https://github.com/itfoundry/Poppins), [Roboto](https://github.com/googlefonts/roboto-classic) | Fontsource 5.3.1, Latin (Roboto cut smaller, see `css/fonts.css`) | SIL OFL 1.1 (`site/fonts/*-OFL.txt`) | The site's text and headings |
 | [@ui-sdk/web](https://ui-sdk.dev), [@ui-sdk/core](https://ui-sdk.dev) | 0.1.0-beta.14 | Apache-2.0 | Filter form: Problem and Description comboboxes, Exclude checkbox, Apply and Reset buttons (#187) |
 | [Playwright for Python](https://playwright.dev/python/) | >=1.55,<2 (1.65.2 locked; tests only) | Apache-2.0 | Browser tests (`v2/tests-browser`) |
 
