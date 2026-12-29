@@ -47,7 +47,7 @@ map.on('moveend', bar);
 
 // ---- open the page where its address says
 columns3d.columns();
-if (!ui.taps()) ui.setTab('map');
+if (!ui.taps()) ui.setTab('map', false);
 mapIsIn();
 await first;
 if (K === 'draw' && r0 && view.kind === K && !view.pen) {

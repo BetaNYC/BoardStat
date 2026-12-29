@@ -119,7 +119,7 @@ export function shell({ tabs, hint, months, onDates, onStep, onTab, onAll, onFin
   fold();
 
   /** Show a tab. step: it is a new step in the browser's history, so Back returns to the tab before it. */
-  function setTab(t, step = t !== tab) {
+  function setTab(t, step = t !== (url().get('tab') ?? 'map')) { // the link knows the tab before the page has opened it
     if (step) {
       onStep();
       url({ tab: t === 'map' ? null : t });

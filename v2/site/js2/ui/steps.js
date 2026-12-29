@@ -100,10 +100,10 @@ async function go() {
   view.named = !!was?.named;
   const asked = filters();
   const now = cardNow(),
-    samePin = !was || (was.pin ?? null) === view.pin,
+    samePin = (was?.pin ?? null) === view.pin,
     stays = now && same && samePin && before === filters() && (card ? card === view.card : now === was?.html); // the open card is the right one
   if (!stays) ui.closeCard();
-  if (!stays && !(was && samePin)) {
+  if (!samePin) {
     view.pin?.remove();
     view.pin = null;
   }

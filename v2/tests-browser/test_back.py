@@ -477,6 +477,39 @@ def test_a_near_me_dot_goes_with_its_step(page, base_url):
     assert "Near you" in page.evaluate(CARD) and page.locator(".you").count() == 1 and page.locator(".maplibregl-marker").count() == 1
 
 
+def test_a_near_me_dot_goes_after_a_reload_too(page, base_url):
+    page.add_init_script(f"""Geolocation.prototype.getCurrentPosition = (ok) => ok({{ coords: {{ latitude: {HERE[0]}, longitude: {HERE[1]}, accuracy: 12 }} }});""")
+    go(page, base_url)
+    top = tap_a_pile(page)
+    for tab in ("changes", "map"):
+        page.locator(f"#tabs [data-t={tab}]").click()
+        settled(page)
+    page.reload()
+    page.wait_for_selector("body[data-ready]", state="attached")
+    settled(page)
+    page.evaluate("document.querySelector('#near').click()")
+    page.wait_for_selector(".you")
+    page.wait_for_timeout(800)
+    assert tap_a_pile(page) == top and page.locator(".you").count() == 1
+    back(page)
+    back(page)
+    assert page.locator(".you").count() == 0 and page.locator("#card h2").inner_text() == top
+
+
+def test_the_tab_a_link_names_is_not_a_step_while_it_opens(page, base_url):
+    page.goto("about:blank")
+    hold = Hold(page, "**/maplibre-gl*js*")
+    page.goto(base_url + AREA + "&tab=requests", wait_until="commit")
+    hold.wait(page)
+    page.wait_for_function("() => document.body && document.querySelector('#tabs [data-t=requests]') && !document.querySelector('#boot')")
+    steps = page.evaluate(STEPS)
+    page.locator("#tabs [data-t=requests]").click()
+    hold.go()
+    page.wait_for_selector("body[data-ready]", state="attached")
+    settled(page)
+    assert page.evaluate(STEPS) == steps and page.evaluate(TAB) == words(page)["tab"] == "requests"
+
+
 def test_a_filter_picked_while_back_is_loading_wins(page, base_url):
     go(page, base_url, "explore.html?geo=boro&id=queens&start=2025-02-01&end=2026-01-31")
     tap_a_pile(page)
