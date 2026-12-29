@@ -40,6 +40,27 @@ def tap_a_pile(page) -> str:
     return page.locator("#card h2").inner_text()
 
 
+class Hold:
+    """Requests that wait until the test lets them go."""
+
+    def __init__(self, page, *urls):
+        self.held, self.free = [], False
+        for u in urls:
+            page.route(u, lambda r: r.fallback() if self.free else self.held.append(r))
+
+    def wait(self, page) -> None:
+        for _ in range(100):
+            if self.held:
+                return
+            page.wait_for_timeout(50)
+        raise AssertionError("nothing was asked for")
+
+    def go(self) -> None:
+        self.free = True
+        for r in self.held:
+            r.fallback()
+
+
 def same_camera(a, b) -> bool:
     return all(abs(x - y) < t for x, y, t in zip(a, b, (0.02, 5e-5, 5e-5, 1, 1), strict=True))
 
@@ -160,6 +181,15 @@ def test_a_typed_address_and_a_shape_come_back_but_stay_out_of_the_link(page, ba
     settled(page)
     back(page)
     assert "Only " in page.locator("#page .flag").inner_text()
+    page.locator("#page [data-a]").first.click()  # that address again, from its list: still typed
+    page.wait_for_function("() => document.querySelector('#card [data-only]')")
+    settled(page)
+    assert "card" not in words(page) and "v" not in words(page)
+    page.get_by_role("button", name="See each request here").click()
+    settled(page)
+    assert "You typed this address" in page.locator("#page .flag").inner_text()
+    back(page)
+    back(page)
     back(page)
     assert "Typed" in page.evaluate(CARD) and same_camera(page.evaluate(CAMERA), camera)
     said = unquote(" ".join(page.evaluate("links")))
@@ -214,3 +244,124 @@ def test_near_me_that_comes_after_back_changes_nothing(sized, base_url):
     page.evaluate("found()")
     settled(page)
     assert page.evaluate(TAB) == "changes"
+
+
+def test_back_while_a_reload_is_still_opening(page, base_url):
+    """The step someone goes back to keeps its own link, and so does the one that was opening."""
+    go(page, base_url)
+    for tab in ("changes", "requests"):
+        page.locator(f"#tabs [data-t={tab}]").click()
+        settled(page)
+    hold = Hold(page, "**/maplibre-gl*js*")
+    page.evaluate("setTimeout(() => location.reload())")
+    hold.wait(page)
+    page.wait_for_function("() => document.body && document.querySelector('#tabs [data-t=changes]') && !document.querySelector('#boot')")
+    page.evaluate("history.back()")
+    page.wait_for_timeout(200)
+    hold.go()
+    page.wait_for_selector("body[data-ready]", state="attached")
+    settled(page)
+    assert page.evaluate(TAB) == words(page)["tab"] == "changes"
+    forward(page)
+    assert page.evaluate(TAB) == words(page)["tab"] == "requests"
+
+
+def test_forward_to_a_list_that_back_cut_off(page, base_url):
+    go(page, base_url, "explore.html?geo=boro&id=queens&start=2025-02-01&end=2026-01-31")
+    top = tap_a_pile(page)
+    link = page.url
+    hold = Hold(page, "**/311/**/requests/*.parquet*")
+    page.get_by_role("button", name="See each request here").click()
+    hold.wait(page)
+    page.evaluate("history.back()")
+    page.wait_for_timeout(300)
+    hold.go()
+    settled(page)
+    page.wait_for_function(f"() => {CARD}")
+    assert page.url == link
+    forward(page)
+    assert f"Only {top}." in page.locator("#page .flag").inner_text()
+    assert words(page)["geo"] == "cd" and words(page)["only"]
+
+
+def test_a_whole_borough_gives_a_link_that_opens_the_list(page, base_url):
+    go(page, base_url, "explore.html?geo=boro&id=queens&start=2025-02-01&end=2026-01-31")
+    page.locator("#tabs [data-t=requests]").click()
+    settled(page)
+    page.locator("#page [data-deep]").click()
+    page.wait_for_function("() => document.querySelector('#page .rows')")
+    page.locator("#tabs [data-t=map]").click()
+    settled(page)
+    top = tap_a_pile(page)
+    page.get_by_role("button", name="See each request here").click()
+    page.wait_for_function("() => document.querySelector('#page .flag')")
+    settled(page)
+    go(page, base_url, page.url)
+    settled(page)
+    assert f"Only {top}." in page.locator("#page .flag").inner_text()
+
+
+def test_back_when_the_lines_do_not_load(page, base_url):
+    go(page, base_url, "explore.html?geo=boro&id=queens")
+    page.locator("#tabs [data-t=requests]").click()
+    settled(page)
+    page.locator("#all").click()
+    page.wait_for_function("() => boardstatMap.kind === 'city'")
+    settled(page)
+    page.reload()
+    page.wait_for_selector("body[data-ready]", state="attached")
+    # an empty answer, not an error: an error in the console fails every test
+    page.route("**/boro.geojson*", lambda r: r.fulfill(body="", headers={"access-control-allow-origin": "*"}))
+    back(page)
+    assert words(page)["geo"] == "boro"
+    page.evaluate("void boardstatMap.map.jumpTo({ center: [-73.87, 40.77], zoom: 13 })")
+    still(page)
+    assert words(page)["v"].startswith("13.00/")  # the link follows the page again
+
+
+def test_a_search_that_is_answered_after_back_changes_nothing(page, base_url):
+    go(page, base_url)
+    for tab in ("changes", "map"):
+        page.locator(f"#tabs [data-t={tab}]").click()
+        settled(page)
+    steps = page.evaluate(STEPS)
+    answer = {"features": [{"geometry": {"coordinates": [HERE[1], HERE[0]]}, "properties": {"label": "9 Typed Street, Queens, NY, USA"}}]}
+    page.route("https://geosearch.planninglabs.nyc/**", lambda r: r.fulfill(json=answer, headers={"access-control-allow-origin": "*"}))
+    hold = Hold(page, "https://geosearch.planninglabs.nyc/**")
+    page.locator("#q").fill("9 Typed Street")
+    page.locator("#q").press("Enter")
+    hold.wait(page)
+    back(page)
+    hold.go()
+    settled(page)
+    assert page.evaluate(TAB) == "changes" and page.evaluate(STEPS) == steps
+
+
+def test_near_me_and_an_area_card_come_back(page, base_url):
+    page.add_init_script(f"""Geolocation.prototype.getCurrentPosition = (ok) => ok({{ coords: {{ latitude: {HERE[0]}, longitude: {HERE[1]}, accuracy: 12 }} }});""")
+    go(page, base_url)
+    page.evaluate("document.querySelector('#near').click()")
+    page.wait_for_function(f"() => {CARD}")
+    page.wait_for_timeout(800)
+    still(page)
+    near, camera = page.evaluate(CARD), page.evaluate(CAMERA)
+    page.locator("#tabs [data-t=changes]").click()
+    settled(page)
+    page.locator("#status").select_option("Closed")
+    settled(page)
+    page.locator("#all").click()  # another place, so the dot goes too
+    page.wait_for_function("() => boardstatMap.kind === 'city'")
+    settled(page)
+    back(page)
+    assert page.evaluate(CARD) == near and page.locator(".you").count() == 1 and same_camera(page.evaluate(CAMERA), camera)
+    assert page.locator("#card .x").count() == 1 and "card" not in words(page) and "v" not in words(page)
+
+
+def test_the_report_that_is_on_already_is_not_a_step(page, base_url):
+    go(page, base_url)
+    page.locator("#tabs [data-t=report]").click()
+    settled(page)
+    steps = page.evaluate(STEPS)
+    page.locator("#page [data-rep=month]").click()
+    settled(page)
+    assert page.evaluate(STEPS) == steps

@@ -41,8 +41,9 @@ export function bar() {
   const up = view.tall === '3d',
     area = !shape() && view.kind !== 'city',
     at = map.isMoving() ? {} : spot(map, up), // never a point on the way: moveend writes where it stops
-    typed = view.card?.startsWith('at:');
+    typed = view.card?.startsWith('at:') || view.typed.has(view.card);
   url({
+    tab: ui.tab() === 'map' ? null : ui.tab(),
     shape: null,
     geo: area ? view.kind : null,
     id: !area ? null : view.kind === 'boro' && view.id ? boroughBySlug(view.id).slug : view.id,
@@ -57,7 +58,7 @@ export function bar() {
     disks: up && !TW.whole ? '1' : null,
     ...at,
     card: view.card,
-    only: ui.tab() === 'requests' && !view.onlyTyped && !shape() ? view.only : null,
+    only: ui.tab() === 'requests' && !view.typed.has(view.only) && !shape() ? view.only : null,
     ...((shape() || typed) && { v: null, card: null }),
   });
 }

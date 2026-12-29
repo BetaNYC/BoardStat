@@ -1021,7 +1021,8 @@ still opens the district page.
   the step it is on (`url` in `state/url.js`). To add a view that Back should leave, call `step()` before anything
   changes. Going back reads the step's link again. What the link leaves out (a typed address, a drawn shape, the
   map's place near them) comes from this page's memory; the browser's history gets only a number. After a reload that
-  memory is gone, and the link alone decides. A link to one address does not say how many requests there are across the district line.
+  memory is gone, and the link alone decides. A link to one address does not say how many requests there are across the district line. One address's list always opens in its community
+  district, even after someone read a whole borough, because a link never starts a download that big.
 - **Privacy.** A spot someone taps on the map may be in the link, address and all. An address someone types and
   a shape someone draws stay out until they press "Copy a link". So does `only`, when the address was typed: the Requests tab says so. "Near me" asks for a location only when
   tapped; the spot is never in the link, in storage, or in a request our code makes, and `v` stays out while

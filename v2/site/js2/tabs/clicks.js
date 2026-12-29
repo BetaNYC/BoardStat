@@ -75,6 +75,7 @@ PG.addEventListener('click', (e) => {
     return redraw(d.more, '[data-more]');
   }
   if (d.rep) {
+    if (view.yearly === (d.rep === 'year')) return; // it is on already
     step();
     view.yearly = d.rep === 'year';
     url({ report: view.yearly ? 'year' : null });

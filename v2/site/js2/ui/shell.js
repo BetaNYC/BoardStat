@@ -120,7 +120,10 @@ export function shell({ tabs, hint, months, onDates, onStep, onTab, onAll, onFin
 
   /** Show a tab. step: it is a new step in the browser's history, so Back returns to the tab before it. */
   function setTab(t, step = t !== tab) {
-    if (step) onStep();
+    if (step) {
+      onStep();
+      url({ tab: t === 'map' ? null : t });
+    }
     tab = t;
     document.body.classList.toggle('mapview', t === 'map');
     if (sheet.matches) shown = false;
@@ -131,7 +134,6 @@ export function shell({ tabs, hint, months, onDates, onStep, onTab, onAll, onFin
     $('#page').scrollTop = 0;
     $('#page').setAttribute('aria-label', $('#tabs [aria-current]').textContent);
     place();
-    url({ tab: t === 'map' ? null : t });
     return onTab(t);
   }
   let taps = 0; // how often someone picked a tab: what was asked before the last one must not change it
@@ -298,11 +300,14 @@ export function shell({ tabs, hint, months, onDates, onStep, onTab, onAll, onFin
       const near = byName(q.value);
       if (near.length) return pick(near[0]);
       if (!shouldQuery(q.value)) return;
+      clearTimeout(timer);
+      const id = ++turn;
       try {
         const [s] = toSuggestions(await (await fetch(searchUrl(q.value), FETCH_OPTS)).json());
+        if (id !== turn) return;
         s ? pick(s) : (hintP.textContent = `No New York City address found for “${q.value.trim()}”.`);
       } catch {
-        hintP.textContent = 'Address search is not answering. Try again soon.';
+        if (id === turn) hintP.textContent = 'Address search is not answering. Try again soon.';
       }
     }
   };
@@ -362,6 +367,8 @@ export function shell({ tabs, hint, months, onDates, onStep, onTab, onAll, onFin
     left: () => {
       taps++;
       ask++;
+      turn++;
+      clearTimeout(timer);
       nearSay('');
     },
     greetOff: () => {

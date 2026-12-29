@@ -24,7 +24,8 @@ export const showAt = (c, html, z, name) => {
   ring(map, c, z);
   bar();
 };
-export const pileName = (i) => `311:${view.piles[i].at[3].replaceAll('|', ':')}`,
+export const nameOf = (key) => `311:${key.replaceAll('|', ':')}`,
+  pileName = (i) => nameOf(view.piles[i].at[3]),
   openPile = (i, z) => showAt([view.piles[i].x, view.piles[i].y], pileCard(i), z, pileName(i));
 export function pileCard(i) {
   const p = view.piles[i],

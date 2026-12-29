@@ -2,7 +2,7 @@
 import { GEO } from '../state/list.js';
 import { PG } from '../tabs/page.js';
 import { areaAt, distanceM, FT_TO_M } from '../shapes.js';
-import { areaCard, openPile, pileCard, pileName, showAt } from './cards.js';
+import { areaCard, nameOf, openPile, pileCard, pileName, showAt } from './cards.js';
 import { bar, filterWords } from '../state/link.js';
 import { by } from '../state/count.js';
 import { canCount, crosses, NEAR_FT } from '../core/near.js';
@@ -16,41 +16,51 @@ import { map } from '../layers/map.js';
 import { inView, ml, typed } from '../layers/tools.js';
 import { nearNY } from '../state/url.js';
 import { ring } from '../layers/pick.js';
-import { step } from './steps.js';
+import { TW } from '../layers/columns.js';
+import { arrived, step } from './steps.js';
 import { ui } from './page.js';
 import { view } from '../state/state.js';
 
-/** The Requests tab, for one address. From a borough's map it goes to that address's community district first. */
+/** The Requests tab, for one address. From a borough's map it goes to that address's community district first: a link never reads a whole borough. */
 export async function onlyHere(key) {
   const taps = ui.taps(),
-    byHand = !!view.card?.startsWith('at:'),
+    byHand = view.card?.startsWith('at:') || view.typed.has(key),
+    big = !view.rows || view.kind === 'boro',
     p = view.piles.find((x) => x.at[3] === key);
   let more = byHand ? 'You typed this address, so it is not in the link.' : '';
-  if (!view.rows && !p) return;
-  step(); // before the area changes, so Back finds the map as it was
-  if (!view.rows) {
-    // The dot's place is rounded, so next to a line it can be on the wrong side: try each district it touches until the count is the same.
-    const e = 0.00006,
-      cds = cdsAt([[p.x - e, p.y - e], [p.x + e, p.y - e], [p.x + e, p.y + e], [p.x - e, p.y + e]]).map(String),
-      here = areaAt(p.x, p.y, GEO.cd),
-      count = () => view.piles.find((x) => x.at[3] === key)?.n ?? 0;
-    let best = null,
-      most = 0;
-    for (const cd of cds.sort((x, y) => (y === here) - (x === here))) {
-      if (!(await showArea('cd', cd)) || !view.rows) return;
-      if (count() > most) [best, most] = [cd, count()];
-      if (most === p.n) break;
-    }
-    if (!best) return;
-    if (best !== view.id && (!(await showArea('cd', best)) || !view.rows)) return;
-    if (most < p.n && !exact()) more = `Another ${fmt(p.n - most)} at this address ${p.n - most === 1 ? 'is' : 'are'} across the district line.`;
-  }
+  if (big && !p) return;
+  if (byHand) view.typed.add(key).add(nameOf(key));
+  const first = big && areaAt(p.x, p.y, GEO.cd),
+    // Before the area changes, so Back finds the map as it was. Forward finds the list, even if Back came before it was in.
+    n = step({ kind: big ? 'cd' : view.kind, id: big ? first : view.id, drawn: view.drawn, tab: 'requests', card: null, only: key, onlyMore: more, whole: TW.whole });
+  if (big) {
+    const words = await toDistrict(p, key, first);
+    arrived(n);
+    if (words === null) return;
+    more = words || more;
+  } else arrived(n);
   if (taps !== ui.taps()) return; // someone has picked another tab since
   view.only = key;
   view.onlyMore = more;
-  view.onlyTyped = byHand;
   ui.setTab('requests', false);
   PG.focus({ preventScroll: true });
+}
+/** Go to the community district that has this address. Gives back what to add about it, or null if someone has picked something else since. */
+async function toDistrict(p, key, first) {
+  // The dot's place is rounded, so next to a line it can be on the wrong side: try each district it touches until the count is the same.
+  const e = 0.00006,
+    cds = cdsAt([[p.x - e, p.y - e], [p.x + e, p.y - e], [p.x + e, p.y + e], [p.x - e, p.y + e]]).map(String),
+    count = () => view.piles.find((x) => x.at[3] === key)?.n ?? 0;
+  let best = null,
+    most = 0;
+  for (const cd of cds.sort((x, y) => (y === first) - (x === first))) {
+    if (!(await showArea('cd', cd)) || !view.rows) return null;
+    if (count() > most) [best, most] = [cd, count()];
+    if (most === p.n) break;
+  }
+  if (!best) return null;
+  if (best !== view.id && (!(await showArea('cd', best)) || !view.rows)) return null;
+  return most < p.n && !exact() ? `Another ${fmt(p.n - most)} at this address ${p.n - most === 1 ? 'is' : 'are'} across the district line.` : '';
 }
 /** Show this area, and wait for its requests. False: someone has picked something else since. */
 async function showArea(k, want) {
