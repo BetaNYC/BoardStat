@@ -597,7 +597,7 @@ def test_a_report_on_other_months_than_the_map(page, base_url):
 CLIPBOARD = "window.copied = []; Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (t) => copied.push(t) } })"
 
 
-def test_a_typed_address_stays_out_until_copied(page, base_url):
+def test_a_typed_address_is_in_the_link(page, base_url):
     page.add_init_script(CLIPBOARD)
     answer = {"features": [{"geometry": {"coordinates": [HERE[1], HERE[0]]}, "properties": {"label": "102-05 Ditmars Boulevard, Queens, NY, USA"}}]}
     page.route("https://geosearch.planninglabs.nyc/**", lambda r: r.fulfill(json=answer, headers={"access-control-allow-origin": "*"}))
@@ -607,19 +607,13 @@ def test_a_typed_address_stays_out_until_copied(page, base_url):
     page.wait_for_function(f"() => {CARD}?.includes('Ditmars')")
     page.wait_for_timeout(700)
     still(page)
-    assert set(words(page)) == {"geo", "id"} and "itmars" not in page.url
+    link = urlsplit(page.url)
+    assert "Ditmars" in words(page)["card"] and "v" in words(page) and "itmars" not in link.query  # after the #: never sent to a server
     page.get_by_role("button", name="Copy a link to this address").click()
-    copied = urlsplit(page.evaluate("copied[0]"))
-    assert "Ditmars" in unquote(copied.fragment) and "v=" in copied.fragment and "itmars" not in copied.query
-    assert "itmars" not in page.url
-    # Closing the card and zooming in there does not give it away either. Far away, it still stays out (#235).
-    page.locator("#card .x").click()
-    page.locator("#zin").click()
-    still(page)
-    assert set(words(page)) == {"geo", "id"}
-    page.evaluate("void boardstatMap.map.jumpTo({ center: [-73.95, 40.65], zoom: 14 })")
-    still(page)
-    assert set(words(page)) == {"geo", "id"}
+    assert page.evaluate("copied[0]") == page.url
+    page.reload()
+    page.wait_for_selector("body[data-ready]", state="attached")
+    assert "Ditmars" in page.evaluate(CARD)
 
 
 def test_a_slow_search_does_not_answer_for_another_area(page, base_url):

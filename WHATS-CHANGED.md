@@ -10,7 +10,7 @@ BetaNYC uploads BoardStat 2.0 to www.beta.nyc/boardstat/ by hand, so a change re
 ## 2026-12-29: The Back button works inside the map page
 
 - **Tags:** Site
-- **What changed:** On the map page, your browser's Back button now goes back one step inside BoardStat: from "See each request here" to the map, with the same place, zoom, filters and open address, or from one tab to the tab before it. Forward works too. Before, Back left BoardStat. The list of requests at one address now has its own link, so you can share it or open it again. After you look up an address, draw a shape or use Near me, the page's web address no longer names any address you tap or says where the map is, until you close the browser tab. The page says so. "Copy a link" still works.
+- **What changed:** On the map page, your browser's Back button now goes back one step inside BoardStat: from "See each request here" to the map, with the same place, zoom, filters and open address, or from one tab to the tab before it. Forward works too. Before, Back left BoardStat. The list of requests at one address now has its own link, so you can share it or open it again. An address you look up is now in the page's web address too, so you can share it by copying that. Where "Near me" finds you is never in it.
 - **Who it affects:** Everyone. No number or filter changed, and old links open what they did. Moving the map or changing a filter does not add a step.
 - **More detail:** [What a tester found](https://github.com/BetaNYC/BoardStat/issues/235)
 

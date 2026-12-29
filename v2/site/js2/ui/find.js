@@ -14,7 +14,7 @@ import { exact, full, nm, shape, when } from '../state/pick.js';
 import { goHere, hereAt } from '../layers/you.js';
 import { map } from '../layers/map.js';
 import { inView, ml } from '../layers/tools.js';
-import { hush, nearNY, url } from '../state/url.js';
+import { nearNY, url } from '../state/url.js';
 import { ring } from '../layers/pick.js';
 import { TW } from '../layers/columns.js';
 import { arrived, step } from './steps.js';
@@ -81,7 +81,6 @@ export async function found(o) {
 }
 /** An address someone looked up: a pin, and what is there. */
 function address(o, outside, z) {
-  hush(); // a link someone copied can open here too
   view.pin?.remove();
   view.pin = new ml.Marker({ color: '#c2410c' }).setLngLat([o.lon, o.lat]).addTo(map);
   const show = (html, far) =>

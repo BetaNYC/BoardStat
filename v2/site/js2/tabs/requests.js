@@ -8,7 +8,6 @@ import { days, isOpen, ix, none } from '../state/count.js';
 import { dots, firstDay, lastDay } from '../state/pick.js';
 import { dstr, empty, less, page, printB, showing } from './page.js';
 import { mb, progress } from '../ui/total.js';
-import { QUIETLY } from '../state/link.js';
 import { saveCsv, slug, stamp } from './csv.js';
 import { topAddresses } from './changes.js';
 import { ui } from '../ui/page.js';
@@ -42,7 +41,7 @@ export function requests() {
         open = isOpen(i);
       return `${open ? `Not closed. Open for ${days(DB.dayNumber(ASOF) - view.rows.day[i])}.` : c ? c < o || c > DB.madeAt() ? `Closed. Its closing date, ${day(stamp(c))}, cannot be right.` : `Closed ${day(stamp(c))}, in ${days((c - o) / 864e5)}.` : 'Closed, with no date.'} 311 number ${R.of('unique_key', i)}.${t ? `<br><b>The agency wrote:</b> ${esc(t)}` : ''}`;
     };
-  return `<h2>${view.only ? 'Every request at one address' : 'Every request'}</h2>${showing()}${view.only ? `<p class="flag">Only <b>${esc(at)}</b>. ${view.onlyMore} <span class="quietly">${QUIETLY}</span> <button type="button" class="go noprint" data-alladdr>Show every address</button></p>` : ''}<p>${fmt(l.length)} request${l.length === 1 ? '' : 's'}, newest first. ${fmt(Math.min(view.more, l.length))} shown. ${CAVEAT}</p>${
+  return `<h2>${view.only ? 'Every request at one address' : 'Every request'}</h2>${showing()}${view.only ? `<p class="flag">Only <b>${esc(at)}</b>. ${view.onlyMore} <button type="button" class="go noprint" data-alladdr>Show every address</button></p>` : ''}<p>${fmt(l.length)} request${l.length === 1 ? '' : 's'}, newest first. ${fmt(Math.min(view.more, l.length))} shown. ${CAVEAT}</p>${
     l.length ? `<button class="go noprint" id="csv">Download all of them (CSV)</button> ${printB}<p class="small" id="csvsay" role="status"></p>` : ''
   }${view.only ? '' : topAddresses(view.rows, l)}${l.length && !view.only ? '<h3>The list</h3>' : ''}${
     l.length && !R ? `<p class="small" id="restsay">${rest.go ? `Each request also has a 311 number, a closing date and what the agency wrote. <button type="button" class="go" data-rest>Show them (${mb(rest.size)})</button>` : 'Loading what the agency wrote…'} <span class="loading"></span></p>` : ''

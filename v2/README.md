@@ -1019,15 +1019,12 @@ still opens the district page.
 - **Back and Forward (#235).** Each tab, one address's own requests, and the monthly or yearly report are a step in the
   browser's history (`step` in `ui/steps.js`; `setTab` calls it). Moving the map, a filter, an area or a card is not: it changes the link of
   the step it is on (`url` in `state/url.js`). To add a view that Back should leave, call `step()` before anything
-  changes. Going back reads the step's link again. What the link leaves out (a typed address, a drawn shape, the
+  changes. Going back reads the step's link again. What the link leaves out (where "Near me" found someone, a drawn shape, the
   map's place near them) comes from this page's memory; the browser's history gets only a number. After a reload that
   memory is gone, and the link alone decides. A link to one address does not say how many requests there are across the district line. One address's list always opens in its community
   district, even after someone read a whole borough, because a link never starts a download that big.
-- **Privacy.** A spot someone taps on the map may be in the link, address and all. An address someone types and
-  a shape someone draws stay out until they press "Copy a link". From the moment someone starts to look up an
-  address, draw a shape or use Near me, `v`, `card` and `only` stay out of the address bar and the browser's history for the rest of the visit (`hush` in
-  `state/url.js`, where every write to the bar, the history and `sessionStorage` gets its link from `barLink`), also for an address they only tap: names and distances cannot always tell the two apart. The card and the Requests tab say so.
-  `sessionStorage` keeps one word, yes, so this outlives a reload or a look at About; closing the tab ends it. "Near me" asks for a location only when
+- **Privacy.** An address someone taps or looks up, its list (`only`) and the map's place are in the link on purpose:
+  that is how people share it. A shape someone draws, and the map's place near it, stay out until they press "Copy a link". "Near me" asks for a location only when
   tapped; the spot is never in the link, in storage, or in a request our code makes, and `v` stays out while
   the map is within a kilometer of it. Google's tag does not run on this page (`boardstatNoGoogle` in
   `analytics.js`), because its "history event" page views would send the address bar and cannot be turned

@@ -6,7 +6,7 @@ import { busiest } from '../load.js';
 import { canDot, dots, off } from '../state/pick.js';
 import { hereAt } from '../layers/you.js';
 import { lines } from '../state/list.js';
-import { barLink, hushFor, linkView, url } from '../state/url.js';
+import { linkView, url } from '../state/url.js';
 import { map } from '../layers/map.js';
 import { placeIn, tabIn } from '../state/opened.js';
 import { reopen } from './find.js';
@@ -23,7 +23,7 @@ let here = history.state?.n ?? 0, // the step that is on the page. Only this num
   busy = false; // a step is still loading: what it will be is in its link, and kept, and what is on the page is not it
 history.replaceState({ n: here }, '');
 
-// What a link leaves out (a typed address, a drawn shape, the place on the map near them) stays here, in this page's memory.
+// What a link leaves out (where "Near me" found someone, a drawn shape, the place on the map near them) stays here, in this page's memory.
 // After a reload it is gone, and a step opens from its link, as it would for anyone.
 const kept = new Map();
 const camera = () => ({ center: map.getCenter(), zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() });
@@ -51,7 +51,7 @@ export function step(goal) {
     busy = false;
     view.ready = true;
   }
-  history.pushState({ n: ++here }, '', barLink());
+  history.pushState({ n: ++here }, '', location.href);
   if (!goal) return void kept.delete(here);
   kept.set(here, goal);
   busy = true;
@@ -92,7 +92,6 @@ async function go() {
     card = was ? was.card : q.get('card'),
     look = linkView(q, q.get('3d') === '1'),
     before = filters();
-  hushFor(q);
   busy = true;
   view.ready = false; // the link stays as it is until the page shows it
   ui.left();
