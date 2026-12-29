@@ -8,7 +8,7 @@ import { canDot, nm, picked, shape } from '../state/pick.js';
 import { combo } from './combo.js';
 import { map, mapThere } from '../layers/map.js';
 import { blank, failed } from './total.js';
-import { fc, fit, typed } from '../layers/tools.js';
+import { drew, fc, fit } from '../layers/tools.js';
 import { early, refresh } from '../load.js';
 import { startPen, stopPen } from './draw.js';
 import { toText, touches } from '../shapes.js';
@@ -39,7 +39,7 @@ export async function setArea(k, i = null, zoom = true, showAreaCard = zoom) {
   view.pin?.remove();
   view.pin = null;
   const same = k === view.kind;
-  if (shape()) for (const p of [map.getCenter().toArray(), ...(view.drawn?.ring ?? [])]) typed.add(...p); // where someone drew stays out of the link after they leave it
+  if (shape()) for (const p of [map.getCenter().toArray(), ...(view.drawn?.ring ?? [])]) drew.add(...p); // where someone drew stays out of the link after they leave it
   view.kind = k;
   view.id = i;
   view.drawn = null;
@@ -90,7 +90,7 @@ function chooser(keep) {
     return;
   }
   const fs = GEO[view.kind]?.features;
-  if (!fs) return lines(view.kind).then(() => chooser());
+  if (!fs) return lines(view.kind).then(() => chooser(), () => {}); // setArea says so
   box.append(
     combo({
       id: 'area',

@@ -7,6 +7,13 @@ This page lists the changes to BoardStat that a reader would notice: new pages, 
 
 BetaNYC uploads BoardStat 2.0 to www.beta.nyc/boardstat/ by hand, so a change reaches the site at the next upload. Entries since November 2026 are dated by the day the change was merged on GitHub. BetaNYC's [nyc-311-mcp](https://github.com/BetaNYC/nyc-311-mcp) server reads BoardStat's data files, so a change to BoardStat's data can change its answers too. To report a bug or ask for a new feature, email [boardstat@beta.nyc](mailto:boardstat@beta.nyc) or [open an issue on GitHub](https://github.com/BetaNYC/BoardStat/issues).
 
+## 2026-12-29: The Back button works inside the map page
+
+- **Tags:** Site
+- **What changed:** On the map page, your browser's Back button now goes back one step inside BoardStat: from "See each request here" to the map, with the same place, zoom, filters and open address, or from one tab to the tab before it. Forward works too. Before, Back left BoardStat. The list of requests at one address now has its own link, so you can share it or open it again. An address you look up is now in the page's web address too, so you can share it by copying that. Where "Near me" finds you is never in it.
+- **Who it affects:** Everyone. No number or filter changed, and old links open what they did. Moving the map or changing a filter does not add a step.
+- **More detail:** [What a tester found](https://github.com/BetaNYC/BoardStat/issues/235)
+
 ## 2026-12-26: BoardStat opens much faster, most of all on a phone
 
 - **Tags:** Site

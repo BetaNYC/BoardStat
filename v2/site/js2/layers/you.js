@@ -35,6 +35,7 @@ export function hereAt(map, o) {
   el.setAttribute('role', 'img');
   el.setAttribute('aria-label', 'You are here');
   return {
+    at: o,
     remove: () => {
       dot.remove();
       map.getSource('you').setData(fc([]));

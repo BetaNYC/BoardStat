@@ -74,15 +74,15 @@ export const fit = (map, g, o = {}) => {
   map.once('moveend', () => (map.home = { center: map.getCenter(), zoom: map.getZoom() }));
   map.fitBounds(bbox(g), { padding: pad(), duration: calm ? 0 : 700, pitch: map.getPitch(), bearing: map.getBearing(), ...o });
 };
-// A link never says the map is within a kilometer of a person (Near me), or of an address someone typed, or a shape they
-// drew, unless they press Copy. Both last as long as the page: a place is not less private because its card is
-// closed, or because the map is on its way somewhere else.
+// A link never says the map is within a kilometer of a person (Near me), or of a shape someone drew unless they press Copy.
+// Both last as long as the page: a place is not less private because its card is closed, or because the map is on its
+// way somewhere else.
 export const you = privateSpots(),
-  typed = privateSpots();
+  drew = privateSpots();
 /** Where the map is, for the link, in live SLAM's words: v (zoom/lat/lon), pitch, bearing. Each is null until someone moves, tilts or turns the map. up: the 3D view is on. */
 export function spot(map, up, copying) {
   const c = map.getCenter();
-  const near = you.hides(c.lng, c.lat) || (!copying && typed.hides(c.lng, c.lat));
+  const near = you.hides(c.lng, c.lat) || (!copying && drew.hides(c.lng, c.lat));
   return { ...where(map, up), ...(near && { v: null }) };
 }
 function where(map, up) {

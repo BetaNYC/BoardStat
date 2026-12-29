@@ -1,0 +1,598 @@
+"""Back and Forward on the map page (#235, js2/ui/steps.js): each tab, one address's own requests and the other report are a
+step with a link of their own. Moving the map or changing a filter is not a step."""
+import re
+from urllib.parse import unquote, urlsplit
+
+import pytest
+from test_explore import AREA, CAMERA, CARD, CLIPBOARD, HERE, go, sized, still, words  # noqa: F401 (sized is a fixture)
+
+STEPS = "history.length"
+FOCUS = "document.activeElement.id || document.activeElement.textContent"
+TAB = "document.querySelector('#tabs [aria-current]').dataset.t"
+
+
+def settled(page) -> None:
+    """The page shows the step the browser is on."""
+    page.wait_for_timeout(200)
+    page.wait_for_function("() => boardstatMap.ready && (document.querySelector('#page').hidden || !document.querySelector('#page').innerText.startsWith('Loading'))")
+    page.wait_for_timeout(400)
+
+
+def back(page) -> None:
+    page.evaluate("history.back()")
+    settled(page)
+
+
+def forward(page) -> None:
+    page.evaluate("history.forward()")
+    settled(page)
+
+
+def tap_a_pile(page) -> str:
+    """Tap the busiest address on the map, and give back its name."""
+    x, y = page.evaluate("""(() => { const m = boardstatMap.map, p = boardstatMap.piles.reduce((a, b) => (b.n > a.n ? b : a));
+      m.jumpTo({ center: [p.x, p.y], zoom: 15.3 }); const b = m.getCanvas().getBoundingClientRect(), q = m.project([p.x, p.y]); return [b.x + q.x, b.y + q.y]; })()""")
+    still(page)
+    page.touchscreen.tap(x, y) if page.evaluate("matchMedia('(pointer: coarse)').matches") else page.mouse.click(x, y)
+    page.wait_for_function(f"() => {CARD}")
+    page.wait_for_timeout(800)
+    still(page)
+    return page.locator("#card h2").inner_text()
+
+
+class Hold:
+    """Requests that wait until the test lets them go."""
+
+    def __init__(self, page, *urls):
+        self.held, self.free = [], False
+        for u in urls:
+            page.route(u, lambda r: r.fallback() if self.free else self.held.append(r))
+
+    def wait(self, page) -> None:
+        for _ in range(100):
+            if self.held:
+                return
+            page.wait_for_timeout(50)
+        raise AssertionError("nothing was asked for")
+
+    def go(self) -> None:
+        self.free = True
+        for r in self.held:
+            r.fallback()
+
+
+def same_camera(a, b) -> bool:
+    return all(abs(x - y) < t for x, y, t in zip(a, b, (0.02, 5e-5, 5e-5, 1, 1), strict=True))
+
+
+@pytest.mark.parametrize("sized", ["phone", "desk"], indirect=True)
+def test_back_from_one_address_returns_to_the_map(sized, base_url):
+    page = go(sized, base_url, AREA + "&agency=DOT|Other&start=2025-03-01&end=2025-12-31")
+    page.evaluate("document.querySelector('#hello .x').click()")
+    top = tap_a_pile(page)
+    link, card, camera, steps = page.url, page.evaluate(CARD), page.evaluate(CAMERA), page.evaluate(STEPS)
+    page.get_by_role("button", name="See each request here").click()
+    settled(page)
+    assert page.evaluate(STEPS) == steps + 1
+    one = page.url
+    assert words(page)["tab"] == "requests" and words(page)["only"] and "only" not in urlsplit(one).query
+    assert f"Only {top}." in page.locator("#page .flag").inner_text()
+    back(page)
+    assert page.url == link and page.evaluate(CARD) == card and page.evaluate(TAB) == "map"
+    assert same_camera(page.evaluate(CAMERA), camera)
+    assert page.evaluate(FOCUS) == "See each request here"
+    forward(page)
+    assert page.url == one and f"Only {top}." in page.locator("#page .flag").inner_text()
+    assert page.evaluate(FOCUS) == "page"
+    page.reload()  # what the page remembered is gone: the links have to do
+    page.wait_for_selector("body[data-ready]", state="attached")
+    settled(page)
+    assert page.url == one and f"Only {top}." in page.locator("#page .flag").inner_text()
+    back(page)
+    assert page.url == link and page.evaluate(CARD) == card and same_camera(page.evaluate(CAMERA), camera)
+    assert page.evaluate(FOCUS) == "card"
+    go(page, base_url, one)  # someone else opens it
+    settled(page)
+    assert f"Only {top}." in page.locator("#page .flag").inner_text() and page.url == one
+
+
+def test_several_steps_with_a_filter_in_between(page, base_url):
+    go(page, base_url)
+    start, n0, steps = page.url, page.evaluate("boardstatMap.n"), page.evaluate(STEPS)
+    page.locator("#tabs [data-t=changes]").click()
+    page.locator("#tabs [data-t=changes]").click()  # the same tab again is not a step
+    settled(page)
+    page.locator("#page [data-p]").first.click()  # one problem, on the map
+    settled(page)
+    probs, n1 = words(page)["type"], page.evaluate("boardstatMap.n")
+    assert n1 < n0 and page.evaluate(STEPS) == steps + 2
+    page.evaluate("void boardstatMap.map.panBy([200, 100], { duration: 0 })")  # neither is a move of the map, or a filter
+    page.locator("#status").select_option("Closed")
+    settled(page)
+    assert page.evaluate(STEPS) == steps + 2
+    camera = page.evaluate(CAMERA)
+    page.locator("#tabs [data-t=report]").click()
+    settled(page)
+    page.locator("#page [data-rep=year]").click()
+    settled(page)
+    assert words(page)["report"] == "year" and page.evaluate(STEPS) == steps + 4
+    back(page)
+    assert "report" not in words(page) and page.locator("#nnew").count()
+    back(page)
+    assert page.evaluate(TAB) == "map" and words(page)["type"] == probs and words(page)["status"] == "Closed"
+    assert same_camera(page.evaluate(CAMERA), camera)
+    back(page)
+    assert page.evaluate(TAB) == "changes" and "type" not in words(page) and "status" not in words(page)
+    back(page)
+    assert page.url == start and page.evaluate("boardstatMap.n") == n0 and page.locator("#status").input_value() == ""
+    for tab in ("changes", "map", "report", "report"):
+        forward(page)
+        assert page.evaluate(TAB) == tab
+    assert words(page)["report"] == "year" and words(page)["type"] == probs
+    page.evaluate("history.go(-4)")
+    page.evaluate("history.go(3)")  # quick, one on top of the other: the last one is shown
+    settled(page)
+    assert page.evaluate(TAB) == "report" and "report" not in words(page) and page.locator("#nnew").count()
+    back(page)
+    assert page.evaluate(TAB) == "map" and page.evaluate("boardstatMap.n") < n1
+
+
+def test_back_from_a_boroughs_address_returns_to_the_borough(page, base_url):
+    go(page, base_url, "explore.html?geo=boro&id=queens&start=2025-02-01&end=2026-01-31")
+    top = tap_a_pile(page)
+    link, camera = page.url, page.evaluate(CAMERA)
+    page.get_by_role("button", name="See each request here").click()  # that opens the address's community district
+    page.wait_for_function("() => document.querySelector('#page').innerText.includes('Only ')")
+    settled(page)
+    assert words(page)["geo"] == "cd"
+    back(page)
+    page.wait_for_function(f"() => {CARD}")
+    page.wait_for_timeout(300)
+    assert page.url == link and page.locator("#card h2").inner_text() == top and page.evaluate("boardstatMap.kind") == "boro"
+    assert same_camera(page.evaluate(CAMERA), camera) and page.evaluate(FOCUS) == "card"
+    forward(page)
+    assert words(page)["geo"] == "cd" and f"Only {top}." in page.locator("#page .flag").inner_text()
+    page.get_by_role("button", name="Show every address").click()
+    assert "only" not in words(page)
+    back(page)
+    assert f"Only {top}." in page.locator("#page .flag").inner_text()
+
+
+LINKS = """window.links = []; for (const k of ['pushState', 'replaceState']) { const f = history[k];
+  history[k] = function (...a) { f.apply(this, a); links.push(location.href + JSON.stringify(history.state)); }; }"""
+
+
+def test_a_looked_up_address_is_in_the_link_and_comes_back(page, base_url):
+    go(page, base_url)
+    key, lon, lat = page.evaluate("(() => { const p = boardstatMap.piles.filter((p) => /^\\d/.test(p.at[0]))[0]; return [p.at[0], p.x, p.y]; })()")
+    answer = {"features": [{"geometry": {"coordinates": [lon, lat]}, "properties": {"label": "9 Typed Street, Queens, NY, USA"}}]}
+    page.route("https://geosearch.planninglabs.nyc/**", lambda r: r.fulfill(json=answer, headers={"access-control-allow-origin": "*"}))
+    page.locator("#q").fill("9 Typed Street")
+    page.locator("#hits li").first.click()
+    page.wait_for_function(f"() => {CARD}?.includes('Typed')")
+    page.wait_for_timeout(800)
+    still(page)
+    link, camera = page.url, page.evaluate(CAMERA)
+    assert "9 Typed Street" in words(page)["card"] and "v" in words(page) and "Typed" not in urlsplit(link).query
+    page.get_by_role("button", name="See each request here").click()
+    settled(page)
+    one = page.url
+    assert words(page)["only"].startswith(key) and key not in unquote(urlsplit(one).query)
+    back(page)
+    assert page.url == link and "Typed" in page.evaluate(CARD) and same_camera(page.evaluate(CAMERA), camera)
+    forward(page)
+    page.reload()  # the page's memory is gone: the links have to do
+    page.wait_for_selector("body[data-ready]", state="attached")
+    settled(page)
+    assert page.url == one and f"Only {key}." in page.locator("#page .flag").inner_text()
+    back(page)
+    assert page.url == link and "Typed" in page.evaluate(CARD) and same_camera(page.evaluate(CAMERA), camera)
+    assert page.locator(".maplibregl-marker").count() == 1
+
+
+def test_a_shape_comes_back_but_stays_out_of_the_link(page, base_url):
+    page.add_init_script(LINKS)
+    ring = "-73.87800,40.77600;-73.86800,40.77600;-73.86800,40.77000;-73.87800,40.77000"
+    go(page, base_url, f"explore.html?geo=draw#shape={ring}")
+    n = page.evaluate("boardstatMap.n")
+    page.evaluate("links.length = 0")
+    tap_a_pile(page)
+    page.get_by_role("button", name="See each request here").click()
+    settled(page)
+    page.locator("#all").click()
+    page.wait_for_function("() => boardstatMap.kind === 'city'")
+    settled(page)
+    back(page)
+    assert page.evaluate("boardstatMap.n") == n and page.evaluate("boardstatMap.kind") == "draw"
+    assert not re.search("shape|v=|card=|only=|73[.]8", unquote(" ".join(page.evaluate("links"))))
+
+
+def test_old_links_and_back_while_the_page_opens(page, base_url):
+    """A link from before #235 names the tab and the card, and means every request."""
+    go(page, base_url)
+    top = tap_a_pile(page)
+    go(page, base_url, page.url.replace("#", "&tab=requests#"))
+    settled(page)
+    assert page.locator("#page h2").first.inner_text() == "Every request" and "only" not in words(page)
+    page.locator("#tabs [data-t=map]").click()
+    settled(page)
+    assert page.locator("#card h2").inner_text() == top
+
+    page.goto("about:blank")
+    page.goto(base_url + AREA, wait_until="commit")
+    page.wait_for_selector("#tabs [data-t=changes]")
+    page.wait_for_function("() => !document.querySelector('#boot')")
+    page.evaluate("() => { document.querySelector('#tabs [data-t=changes]').click(); history.back(); }")
+    page.wait_for_selector("body[data-ready]", state="attached")
+    settled(page)
+    assert page.evaluate(TAB) == "map" and "tab" not in words(page) and page.locator("#stage").is_visible()
+
+
+@pytest.mark.parametrize("sized", ["phone"], indirect=True)
+def test_near_me_that_comes_after_back_changes_nothing(sized, base_url):
+    page = sized
+    page.add_init_script(f"""Geolocation.prototype.getCurrentPosition = (ok) => {{ window.found = () => ok({{ coords: {{ latitude: {HERE[0]}, longitude: {HERE[1]}, accuracy: 12 }} }}); }};""")
+    go(page, base_url)
+    page.locator("#tabs [data-t=changes]").click()
+    settled(page)
+    page.locator("#tabs [data-t=map]").click()
+    settled(page)
+    page.evaluate("document.querySelector('#near').click()")
+    back(page)
+    page.evaluate("found()")
+    settled(page)
+    assert page.evaluate(TAB) == "changes"
+
+
+def test_back_while_a_reload_is_still_opening(page, base_url):
+    """The step someone goes back to keeps its own link, and so does the one that was opening."""
+    go(page, base_url)
+    for tab in ("changes", "requests"):
+        page.locator(f"#tabs [data-t={tab}]").click()
+        settled(page)
+    hold = Hold(page, "**/maplibre-gl*js*")
+    page.evaluate("setTimeout(() => location.reload())")
+    hold.wait(page)
+    page.wait_for_function("() => document.body && document.querySelector('#tabs [data-t=changes]') && !document.querySelector('#boot')")
+    page.evaluate("history.back()")
+    page.wait_for_timeout(200)
+    hold.go()
+    page.wait_for_selector("body[data-ready]", state="attached")
+    settled(page)
+    assert page.evaluate(TAB) == words(page)["tab"] == "changes"
+    forward(page)
+    assert page.evaluate(TAB) == words(page)["tab"] == "requests"
+
+
+def test_forward_to_a_list_that_back_cut_off(page, base_url):
+    go(page, base_url, "explore.html?geo=boro&id=queens&start=2025-02-01&end=2026-01-31")
+    top = tap_a_pile(page)
+    link = page.url
+    hold = Hold(page, "**/311/**/requests/*.parquet*")
+    page.get_by_role("button", name="See each request here").click()
+    hold.wait(page)
+    page.evaluate("history.back()")
+    page.wait_for_timeout(300)
+    hold.go()
+    settled(page)
+    page.wait_for_function(f"() => {CARD}")
+    assert page.url == link
+    forward(page)
+    assert f"Only {top}." in page.locator("#page .flag").inner_text()
+    assert words(page)["geo"] == "cd" and words(page)["only"]
+
+
+def test_reload_after_back_cut_off_a_list_and_forward(page, base_url):
+    go(page, base_url, "explore.html?geo=boro&id=queens&start=2025-02-01&end=2026-01-31")
+    top = tap_a_pile(page)
+    hold = Hold(page, "**/311/**/requests/*.parquet*")
+    page.get_by_role("button", name="See each request here").click()
+    hold.wait(page)
+    page.evaluate("history.back()")
+    page.wait_for_timeout(300)
+    hold.go()
+    settled(page)
+    page.reload()
+    page.wait_for_selector("body[data-ready]", state="attached")
+    settled(page)
+    forward(page)
+    assert f"Only {top}." in page.locator("#page .flag").inner_text()
+
+
+def test_back_from_reading_a_whole_borough(page, base_url):
+    go(page, base_url, "explore.html?geo=boro&id=queens&start=2025-02-01&end=2026-01-31")
+    few = page.evaluate("boardstatMap.piles.length")
+    page.locator("#tabs [data-t=requests]").click()
+    settled(page)
+    page.locator("#page [data-deep]").click()
+    page.wait_for_function("() => document.querySelector('#page .rows')")
+    back(page)
+    assert page.evaluate("boardstatMap.piles.length") == few
+    forward(page)
+    assert page.locator("#page .rows").count() == 1  # still here, with no new download
+
+
+def test_a_whole_borough_gives_a_link_that_opens_the_list(page, base_url):
+    go(page, base_url, "explore.html?geo=boro&id=queens&start=2025-02-01&end=2026-01-31")
+    page.locator("#tabs [data-t=requests]").click()
+    settled(page)
+    page.locator("#page [data-deep]").click()
+    page.wait_for_function("() => document.querySelector('#page .rows')")
+    page.locator("#tabs [data-t=map]").click()
+    settled(page)
+    top = tap_a_pile(page)
+    page.get_by_role("button", name="See each request here").click()
+    page.wait_for_function("() => document.querySelector('#page .flag')")
+    settled(page)
+    go(page, base_url, page.url)
+    settled(page)
+    assert f"Only {top}." in page.locator("#page .flag").inner_text()
+
+
+def test_back_when_the_lines_do_not_load(page, base_url):
+    go(page, base_url, "explore.html?geo=boro&id=queens")
+    page.locator("#tabs [data-t=requests]").click()
+    settled(page)
+    page.locator("#all").click()
+    page.wait_for_function("() => boardstatMap.kind === 'city'")
+    settled(page)
+    page.reload()
+    page.wait_for_selector("body[data-ready]", state="attached")
+    # an empty answer, not an error: an error in the console fails every test
+    page.route("**/boro.geojson*", lambda r: r.fulfill(body="", headers={"access-control-allow-origin": "*"}))
+    page.evaluate("history.back()")
+    page.wait_for_selector("#total [data-again]")
+    assert words(page)["geo"] == "boro"
+    page.evaluate("void boardstatMap.map.jumpTo({ center: [-73.87, 40.77], zoom: 13 })")
+    page.wait_for_timeout(300)
+    assert words(page)["v"].startswith("13.00/")  # the link follows the page again
+    page.unroute("**/boro.geojson*")
+    page.locator("#total [data-again]").click()
+    settled(page)
+    assert page.evaluate("boardstatMap.kind") == "boro" and "requests" in page.locator("#total").inner_text()
+
+
+def test_a_search_that_is_answered_after_back_changes_nothing(page, base_url):
+    go(page, base_url)
+    for tab in ("changes", "map"):
+        page.locator(f"#tabs [data-t={tab}]").click()
+        settled(page)
+    steps = page.evaluate(STEPS)
+    answer = {"features": [{"geometry": {"coordinates": [HERE[1], HERE[0]]}, "properties": {"label": "9 Typed Street, Queens, NY, USA"}}]}
+    page.route("https://geosearch.planninglabs.nyc/**", lambda r: r.fulfill(json=answer, headers={"access-control-allow-origin": "*"}))
+    hold = Hold(page, "https://geosearch.planninglabs.nyc/**")
+    page.locator("#q").fill("9 Typed Street")
+    page.locator("#q").press("Enter")
+    hold.wait(page)
+    back(page)
+    hold.go()
+    settled(page)
+    assert page.evaluate(TAB) == "changes" and page.evaluate(STEPS) == steps
+
+
+def test_near_me_and_an_area_card_come_back(page, base_url):
+    page.add_init_script(f"""Geolocation.prototype.getCurrentPosition = (ok) => ok({{ coords: {{ latitude: {HERE[0]}, longitude: {HERE[1]}, accuracy: 12 }} }});""")
+    page.add_init_script(LINKS)
+    go(page, base_url)
+    page.evaluate("document.querySelector('#near').click()")
+    page.wait_for_function(f"() => {CARD}")
+    page.wait_for_timeout(800)
+    still(page)
+    near, camera = page.evaluate(CARD), page.evaluate(CAMERA)
+    page.locator("#tabs [data-t=changes]").click()
+    settled(page)
+    page.locator("#status").select_option("Closed")
+    settled(page)
+    page.locator("#all").click()  # another place, so the dot goes too
+    page.wait_for_function("() => boardstatMap.kind === 'city'")
+    settled(page)
+    back(page)
+    assert page.evaluate(CARD) == near and page.locator(".you").count() == 1 and same_camera(page.evaluate(CAMERA), camera)
+    assert page.locator("#card .x").count() == 1 and "card" not in words(page) and "v" not in words(page)
+    # where someone is: not in a link, a step or storage, also when About opens
+    kept = page.evaluate("JSON.stringify([links, { ...sessionStorage }, { ...localStorage }])")
+    page.evaluate("location.href = 'about.html'")
+    page.wait_for_url("**/about.html")
+    kept += page.evaluate("sessionStorage.getItem('boardstat-map')")
+    assert "v=" not in kept and f"{HERE[0]:.3f}" not in kept and f"{abs(HERE[1]):.3f}" not in kept
+
+
+def test_the_report_that_is_on_already_is_not_a_step(page, base_url):
+    go(page, base_url)
+    page.locator("#tabs [data-t=report]").click()
+    settled(page)
+    steps = page.evaluate(STEPS)
+    page.locator("#page [data-rep=month]").click()
+    settled(page)
+    assert page.evaluate(STEPS) == steps
+
+
+def test_what_a_tap_does_last_is_dropped_after_back(page, base_url):
+    go(page, base_url)
+    page.locator("#tabs [data-t=requests]").click()
+    settled(page)
+    link = page.url
+    page.evaluate("() => { document.querySelector('#page [data-a]').click(); history.back(); }")
+    settled(page)
+    assert page.evaluate(TAB) == "requests" and page.url == link and page.evaluate(CARD) is None
+    page.locator("#tabs [data-t=report]").click()
+    settled(page)
+    page.evaluate("() => { document.querySelector('#page [data-rep=year]').click(); history.back(); }")
+    settled(page)
+    assert "report" not in words(page) and page.evaluate("document.activeElement.dataset.rep") != "year"
+
+
+def test_the_way_to_the_lists_is_not_a_step(page, base_url):
+    go(page, base_url)
+    tap_a_pile(page)
+    page.locator("#tabs [data-t=report]").click()
+    settled(page)
+    link, steps = page.url, page.evaluate(STEPS)
+    page.get_by_role("link", name="Go to the lists").click()
+    settled(page)
+    assert page.url == link and page.evaluate(STEPS) == steps and page.evaluate(FOCUS) == "lnew"
+    assert page.locator("#lnew").evaluate("e => e.getBoundingClientRect().top < innerHeight / 2")
+
+
+def test_a_near_me_dot_goes_with_its_step(page, base_url):
+    page.add_init_script(f"""Geolocation.prototype.getCurrentPosition = (ok) => ok({{ coords: {{ latitude: {HERE[0]}, longitude: {HERE[1]}, accuracy: 12 }} }});""")
+    go(page, base_url)
+    page.locator("#tabs [data-t=changes]").click()
+    settled(page)
+    page.evaluate("document.querySelector('#near').click()")
+    page.wait_for_selector(".you")
+    page.wait_for_timeout(800)
+    settled(page)
+    back(page)
+    back(page)
+    assert page.evaluate(TAB) == "map" and page.locator(".you").count() == 0
+    forward(page)
+    forward(page)
+    assert page.locator(".you").count() == 1 and "Near you" in page.evaluate(CARD)
+    page.locator("#tabs [data-t=changes]").click()
+    settled(page)
+    answer = {"features": [{"geometry": {"coordinates": [-73.89458, 40.77786]}, "properties": {"label": "9 Typed Street, Queens, NY, USA"}}]}
+    page.route("https://geosearch.planninglabs.nyc/**", lambda r: r.fulfill(json=answer, headers={"access-control-allow-origin": "*"}))
+    page.locator("#q").fill("9 Typed Street")
+    page.locator("#hits li").first.click()
+    page.wait_for_function(f"() => {CARD}?.includes('Typed')")
+    page.wait_for_timeout(800)
+    back(page)
+    back(page)
+    assert "Near you" in page.evaluate(CARD) and page.locator(".you").count() == 1 and page.locator(".maplibregl-marker").count() == 1
+
+
+def test_a_near_me_dot_goes_after_a_reload_too(page, base_url):
+    page.add_init_script(f"""Geolocation.prototype.getCurrentPosition = (ok) => ok({{ coords: {{ latitude: {HERE[0]}, longitude: {HERE[1]}, accuracy: 12 }} }});""")
+    go(page, base_url)
+    top = tap_a_pile(page)
+    for tab in ("changes", "map"):
+        page.locator(f"#tabs [data-t={tab}]").click()
+        settled(page)
+    page.reload()
+    page.wait_for_selector("body[data-ready]", state="attached")
+    settled(page)
+    page.evaluate("document.querySelector('#near').click()")
+    page.wait_for_selector(".you")
+    page.wait_for_timeout(800)
+    assert tap_a_pile(page) == top and page.locator(".you").count() == 1
+    back(page)
+    back(page)
+    assert page.locator(".you").count() == 0 and page.locator("#card h2").inner_text() == top
+
+
+def test_the_tab_a_link_names_is_not_a_step_while_it_opens(page, base_url):
+    page.goto("about:blank")
+    hold = Hold(page, "**/maplibre-gl*js*")
+    page.goto(base_url + AREA + "&tab=requests", wait_until="commit")
+    hold.wait(page)
+    page.wait_for_function("() => document.body && document.querySelector('#tabs [data-t=requests]') && !document.querySelector('#boot')")
+    steps = page.evaluate(STEPS)
+    page.locator("#tabs [data-t=requests]").click()
+    hold.go()
+    page.wait_for_selector("body[data-ready]", state="attached")
+    settled(page)
+    assert page.evaluate(STEPS) == steps and page.evaluate(TAB) == words(page)["tab"] == "requests"
+
+
+def test_a_filter_picked_while_back_is_loading_wins(page, base_url):
+    go(page, base_url, "explore.html?geo=boro&id=queens&start=2025-02-01&end=2026-01-31")
+    tap_a_pile(page)
+    page.get_by_role("button", name="See each request here").click()
+    page.wait_for_function("() => document.querySelector('#page .flag')")
+    settled(page)
+    page.reload()
+    page.wait_for_selector("body[data-ready]", state="attached")
+    settled(page)
+    hold = Hold(page, "**/311/**/*bus*")
+    page.evaluate("history.back()")
+    hold.wait(page)
+    page.wait_for_timeout(500)
+    page.evaluate("() => { const s = document.querySelector('#status'); s.value = 'Closed'; s.dispatchEvent(new Event('change', { bubbles: true })); }")
+    hold.go()
+    settled(page)
+    assert words(page)["status"] == "Closed" and page.evaluate(CARD) is None and "card" not in words(page)
+
+
+def test_a_tap_on_requests_while_one_address_loads_keeps_it(page, base_url):
+    go(page, base_url, "explore.html?geo=boro&id=queens&start=2025-02-01&end=2026-01-31")
+    top = tap_a_pile(page)
+    hold = Hold(page, "**/311/**/requests/*.parquet*")
+    page.get_by_role("button", name="See each request here").click()
+    hold.wait(page)
+    page.locator("#tabs [data-t=requests]").click()
+    hold.go()
+    page.wait_for_function("() => document.querySelector('#page .flag')")
+    settled(page)
+    link = page.url
+    assert words(page)["only"] and f"Only {top}." in page.locator("#page .flag").inner_text()
+
+    page.goto("about:blank")
+    hold = Hold(page, "**/maplibre-gl*js*")
+    page.goto(link, wait_until="commit")
+    hold.wait(page)
+    page.wait_for_function("() => document.body && document.querySelector('#tabs [data-t=requests]') && !document.querySelector('#boot')")
+    page.locator("#tabs [data-t=requests]").click()
+    hold.go()
+    page.wait_for_selector("body[data-ready]", state="attached")
+    settled(page)
+    assert page.url == link and f"Only {top}." in page.locator("#page .flag").inner_text()
+
+
+def test_a_typed_pin_comes_back_without_its_card(page, base_url):
+    go(page, base_url)
+    answer = {"features": [{"geometry": {"coordinates": [HERE[1], HERE[0]]}, "properties": {"label": "9 Typed Street, Queens, NY, USA"}}]}
+    page.route("https://geosearch.planninglabs.nyc/**", lambda r: r.fulfill(json=answer, headers={"access-control-allow-origin": "*"}))
+    page.locator("#q").fill("9 Typed Street")
+    page.locator("#hits li").first.click()
+    page.wait_for_function(f"() => {CARD}?.includes('Typed')")
+    page.wait_for_timeout(800)
+    page.locator("#card .x").click()
+    page.locator("#tabs [data-t=requests]").click()
+    settled(page)
+    page.locator("#all").click()
+    page.wait_for_function("() => boardstatMap.kind === 'city'")
+    settled(page)
+    back(page)
+    assert page.locator(".maplibregl-marker").count() == 1 and page.evaluate(CARD) is None
+
+
+def opening(page, link):
+    """Open a link, and stop while the map's code is on its way."""
+    page.goto("about:blank")
+    hold = Hold(page, "**/maplibre-gl*js*")
+    page.goto(link, wait_until="commit")
+    hold.wait(page)
+    page.wait_for_function("() => document.body && document.querySelector('#tabs [data-t=requests]') && !document.querySelector('#boot')")
+    return hold
+
+
+def test_a_tap_on_map_while_a_card_link_opens_keeps_the_card(page, base_url):
+    go(page, base_url)
+    top = tap_a_pile(page)
+    link = page.url
+    hold = opening(page, link)
+    page.locator("#tabs [data-t=map]").click()
+    hold.go()
+    page.wait_for_selector("body[data-ready]", state="attached")
+    settled(page)
+    assert page.url == link and page.locator("#card h2").inner_text() == top
+
+
+def test_a_tab_picked_while_a_shape_link_opens_stays(page, base_url):
+    ring = "-73.87800,40.77600;-73.86800,40.77600;-73.86800,40.77000;-73.87800,40.77000"
+    hold = opening(page, base_url + f"explore.html?geo=draw#shape={ring}")
+    steps = page.evaluate(STEPS)
+    page.locator("#tabs [data-t=changes]").click()
+    hold.go()
+    page.wait_for_selector("body[data-ready]", state="attached")
+    settled(page)
+    assert page.evaluate(STEPS) == steps + 1 and page.evaluate(TAB) == words(page)["tab"] == "changes"
+    n = page.evaluate("boardstatMap.n")
+    assert page.evaluate("boardstatMap.kind") == "draw" and "shape" not in page.url and page.evaluate("document.activeElement.dataset.t") == "changes"
+    back(page)
+    assert page.evaluate(TAB) == "map" and page.evaluate("boardstatMap.kind") == "draw"
+    assert 0 < page.evaluate("boardstatMap.n") == n < 5000 and page.get_by_role("button", name="Copy a link to this shape").count() == 1
+    assert "shape" not in page.url
+    forward(page)
+    assert page.evaluate(TAB) == "changes" and page.evaluate("boardstatMap.n") == n

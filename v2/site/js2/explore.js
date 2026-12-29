@@ -23,6 +23,7 @@ import { setArea, toArea } from './ui/area.js';
 import * as drawing from './ui/draw.js';
 import { reopen } from './ui/find.js';
 import { openPage, ui } from './ui/page.js';
+import { followHistory } from './ui/steps.js';
 import * as taps from './ui/taps.js';
 import { noData } from './ui/dom.js';
 import { firstTotal, plainCounts } from './ui/total.js';
@@ -46,13 +47,19 @@ map.on('moveend', bar);
 
 // ---- open the page where its address says
 columns3d.columns();
-if (!ui.taps()) ui.setTab('map');
+if (!ui.taps()) ui.setTab('map', false);
 mapIsIn();
 await first;
 if (K === 'draw' && r0 && view.kind === K && !view.pen) {
+  const [t, n, on] = [ui.tab(), ui.taps(), document.activeElement];
+  if (t !== 'map') ui.setTab('map', false); // the pen needs the map; a tab someone picked while this opened comes back after it
   drawing.startPen();
   view.pen = r0;
   await drawing.endPen();
+  if (t !== 'map' && view.drawn && n === ui.taps()) {
+    ui.setTab(t, false);
+    on.focus();
+  }
 }
 if (view.drawn || (view.kind === K && view.id === I)) {
   // unless someone has already picked another place
@@ -65,11 +72,12 @@ if (view.drawn || (view.kind === K && view.id === I)) {
     if (!ui.taps() && view.kind === K && view.id === I) reopen(q0.get('card'));
   }
 }
-if (!ui.taps() && ['changes', 'response', 'requests', 'report'].includes(t0)) {
+if (!ui.taps() && t0 !== 'map') {
   // unless someone has already picked another tab
-  ui.setTab(t0);
+  if (t0 === 'requests') view.only = q0.get('only');
+  ui.setTab(t0, false);
   await refresh();
 }
 view.ready = true;
-bar();
+await followHistory();
 document.body.dataset.ready = '1'; // the browser tests wait for this

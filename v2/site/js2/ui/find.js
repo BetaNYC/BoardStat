@@ -13,40 +13,54 @@ import { esc, fmt } from './dom.js';
 import { exact, full, nm, shape, when } from '../state/pick.js';
 import { goHere, hereAt } from '../layers/you.js';
 import { map } from '../layers/map.js';
-import { inView, ml, typed } from '../layers/tools.js';
-import { nearNY } from '../state/url.js';
+import { inView, ml } from '../layers/tools.js';
+import { nearNY, url } from '../state/url.js';
 import { ring } from '../layers/pick.js';
+import { TW } from '../layers/columns.js';
+import { arrived, step } from './steps.js';
 import { ui } from './page.js';
 import { view } from '../state/state.js';
 
-/** The Requests tab, for one address. From a borough's map it goes to that address's community district first. */
+/** The Requests tab, for one address. From a borough's map it goes to that address's community district first: a link never reads a whole borough. */
 export async function onlyHere(key) {
-  const taps = ui.taps();
+  const taps = ui.taps(),
+    big = !view.rows || view.kind === 'boro',
+    p = view.piles.find((x) => x.at[3] === key);
   let more = '';
-  if (!view.rows) {
-    // The dot's place is rounded, so next to a line it can be on the wrong side: try each district it touches until the count is the same.
-    const p = view.piles.find((x) => x.at[3] === key);
-    if (!p) return;
-    const e = 0.00006,
-      cds = cdsAt([[p.x - e, p.y - e], [p.x + e, p.y - e], [p.x + e, p.y + e], [p.x - e, p.y + e]]).map(String),
-      here = areaAt(p.x, p.y, GEO.cd),
-      count = () => view.piles.find((x) => x.at[3] === key)?.n ?? 0;
-    let best = null,
-      most = 0;
-    for (const cd of cds.sort((x, y) => (y === here) - (x === here))) {
-      if (!(await showArea('cd', cd)) || !view.rows) return;
-      if (count() > most) [best, most] = [cd, count()];
-      if (most === p.n) break;
-    }
-    if (!best) return;
-    if (best !== view.id && (!(await showArea('cd', best)) || !view.rows)) return;
-    if (most < p.n && !exact()) more = `Another ${fmt(p.n - most)} at this address ${p.n - most === 1 ? 'is' : 'are'} across the district line.`;
+  if (big && !p) return;
+  // Before the area changes, so Back finds the map as it was.
+  if (!big) step();
+  else {
+    // Forward finds the list, even if Back came before it was in.
+    const first = areaAt(p.x, p.y, GEO.cd),
+      n = step({ kind: 'cd', id: first, drawn: null, tab: 'requests', card: null, only: key, onlyMore: '', whole: TW.whole });
+    url({ geo: 'cd', id: first, tab: 'requests', v: null, card: null, only: key });
+    more = await toDistrict(p, key, first);
+    arrived(n);
+    if (more === null) return;
   }
   if (taps !== ui.taps()) return; // someone has picked another tab since
   view.only = key;
   view.onlyMore = more;
-  ui.setTab('requests');
+  ui.setTab('requests', false);
   PG.focus({ preventScroll: true });
+}
+/** Go to the community district that has this address. Gives back what to add about it, or null if someone has picked something else since. */
+async function toDistrict(p, key, first) {
+  // The dot's place is rounded, so next to a line it can be on the wrong side: try each district it touches until the count is the same.
+  const e = 0.00006,
+    cds = cdsAt([[p.x - e, p.y - e], [p.x + e, p.y - e], [p.x + e, p.y + e], [p.x - e, p.y + e]]).map(String),
+    count = () => view.piles.find((x) => x.at[3] === key)?.n ?? 0;
+  let best = null,
+    most = 0;
+  for (const cd of cds.sort((x, y) => (y === first) - (x === first))) {
+    if (!(await showArea('cd', cd)) || !view.rows) return null;
+    if (count() > most) [best, most] = [cd, count()];
+    if (most === p.n) break;
+  }
+  if (!best) return null;
+  if (best !== view.id && (!(await showArea('cd', best)) || !view.rows)) return null;
+  return most < p.n && !exact() ? `Another ${fmt(p.n - most)} at this address ${p.n - most === 1 ? 'is' : 'are'} across the district line.` : '';
 }
 /** Show this area, and wait for its requests. False: someone has picked something else since. */
 async function showArea(k, want) {
@@ -67,13 +81,12 @@ export async function found(o) {
 }
 /** An address someone looked up: a pin, and what is there. */
 function address(o, outside, z) {
-  typed.add(o.lon, o.lat);
   view.pin?.remove();
   view.pin = new ml.Marker({ color: '#c2410c' }).setLngLat([o.lon, o.lat]).addTo(map);
   const show = (html, far) =>
     showAt(
       [o.lon, o.lat],
-      `${html}<button class="go" data-copy>Copy a link to this address</button><p class="small" role="status">What you looked up stays out of the link until you press this.</p>`,
+      `${html}<button class="go" data-copy>Copy a link to this address</button><p class="small" role="status">This address is in the page's web address too, so you can also copy that.</p>`,
       z ?? far,
       `at:${o.lon},${o.lat}:${o.label}`,
     );

@@ -1,8 +1,8 @@
 // The page's address, as words. No page state in here.
 
 // What says where someone is looking goes after the #. A browser never sends that part to a web server,
-// so a tapped address, a drawn shape or a spot on the map is not in our server's logs either.
-const AFTER_HASH = ['v', 'pitch', 'bearing', 'card', 'shape'];
+// so an address, a drawn shape or a spot on the map is not in our server's logs either.
+const AFTER_HASH = ['v', 'pitch', 'bearing', 'card', 'only', 'shape'];
 const readable = (p) => p.toString().replace(/%2C/g, ',').replace(/%3A/g, ':').replace(/%2F/g, '/').replace(/%3B/g, ';');
 
 /** The page's address with these words changed; null takes a word out. */
@@ -17,11 +17,12 @@ export function linkWith(ch, href = location.href) {
   const q = readable(u.searchParams), h = readable(after);
   return u.origin + u.pathname + (q && `?${q}`) + (h && `#${h}`);
 }
-/** Read the address's words, or change them, so the page can be reloaded or sent to someone. */
+/** Read the address's words, or change them, so the page can be reloaded or sent to someone.
+ *  This never adds a step to the browser's history: step() in ui/steps.js does. */
 export function url(ch) {
   if (!ch) return new URLSearchParams([...new URLSearchParams(location.search), ...new URLSearchParams(location.hash.slice(1))]);
   const h = linkWith(ch);
-  if (h !== location.href) history.replaceState(null, '', h);
+  if (h !== location.href) history.replaceState(history.state, '', h);
 }
 /** A month from the address ('2025-03' or a full day) as its place in months, held to the months there are. Anything else gives d. */
 export function monthAt(months, v, d, end = false) {

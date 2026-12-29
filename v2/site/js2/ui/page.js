@@ -2,6 +2,7 @@
 import { $, day, mon } from './dom.js';
 import { GCOL, GROUP_LABELS } from '../piles.js';
 import { GEO, LIST, ms, PART, SET, THROUGH } from '../state/list.js';
+import { bar } from '../state/link.js';
 import { found, near } from './find.js';
 import { hole, sameList } from '../data/list.js';
 import { hoursSince, STALE_HOURS } from '../lib.js';
@@ -10,6 +11,7 @@ import { refresh } from '../load.js';
 import { setArea } from './area.js';
 import { setDates } from './filters.js';
 import { shell } from './shell.js';
+import { step } from './steps.js';
 
 export let ui; // set by openPage
 export function openPage() {
@@ -21,7 +23,12 @@ export function openPage() {
     hint: 'Type an address, or tap a district on the map.',
     months: ms,
     onDates: (x, y) => setDates(x, y),
-    onTab: () => map ? refresh() : ($('#page').innerHTML = '<h2>Loading…</h2>'), // the map is still on its way: setArea draws the tab
+    onStep: step,
+    onTab: () => {
+      bar(); // not while the page opens or goes back: the link is right already
+      if (map) return refresh();
+      $('#page').innerHTML = '<h2>Loading…</h2>'; // the map is still on its way: setArea draws the tab
+    },
     onAll: () => setArea('city'),
     onFind: found,
     onNear: near,

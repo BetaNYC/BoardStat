@@ -10,6 +10,8 @@ import { openPile } from '../ui/cards.js';
 import { page, PG, sortBy } from './page.js';
 import { refresh } from '../load.js';
 import { saveCsv, slug } from './csv.js';
+import { bar } from '../state/link.js';
+import { step } from '../ui/steps.js';
 import { ui } from '../ui/page.js';
 import { url } from '../state/url.js';
 import { view } from '../state/state.js';
@@ -18,10 +20,16 @@ PG.addEventListener('change', (e) => {
   if (e.target.id === 'rm' || e.target.id === 'ry') setMonth(e);
 });
 PG.addEventListener('click', (e) => {
+  if (e.target.closest('a.jump')) {
+    e.preventDefault(); // a new # would be a step, and would take the place and the card out of the link
+    $('#lnew').scrollIntoView();
+    return $('#lnew').focus({ preventScroll: true });
+  }
   const x = e.target.closest('button');
   if (!x) return;
   if (x.closest('th')) return sortBy(x);
-  const d = x.dataset;
+  const d = x.dataset,
+    taps = ui.taps(); // someone who has gone back since does not want what this does last
   if (d.every) return every(true);
   if (d.big) {
     PG.focus({ preventScroll: true }); // the button goes away
@@ -39,7 +47,9 @@ PG.addEventListener('click', (e) => {
   }
   if (x.id === 'csv') return void bigCsv((t) => $('#csvsay') && ($('#csvsay').innerHTML = t));
   if ('alladdr' in d) {
+    step();
     view.only = null;
+    bar();
     page('requests');
     return PG.focus({ preventScroll: true });
   }
@@ -71,18 +81,21 @@ PG.addEventListener('click', (e) => {
     return redraw(d.more, '[data-more]');
   }
   if (d.rep) {
+    if (view.yearly === (d.rep === 'year')) return; // it is on already
+    step();
     view.yearly = d.rep === 'year';
     url({ report: view.yearly ? 'year' : null });
-    return refresh().then(() => $(`[data-rep=${d.rep}]`)?.focus({ preventScroll: true }));
+    return refresh().then(() => taps === ui.taps() && $(`[data-rep=${d.rep}]`)?.focus({ preventScroll: true }));
   }
   if (d.p) {
+    step(); // before the filters change, so Back finds this page as it was
     view.probs = [d.p];
     if (d.t) {
       view.descs = [d.t];
       view.descEx = false;
     }
     ui.closeCard();
-    ui.setTab('map');
+    ui.setTab('map', false);
     map.getCanvas().focus({ preventScroll: true });
     return;
   }
@@ -100,6 +113,7 @@ PG.addEventListener('click', (e) => {
     ui.setTab('map');
     refresh().then(() =>
       requestAnimationFrame(() => {
+        if (taps !== ui.taps()) return;
         map.resize();
         const i = view.piles.findIndex((p) => p.at[3] === key);
         if (i < 0) return;

@@ -13,7 +13,7 @@ import { url } from '../state/url.js';
  * onNear({ lon, lat, m }) shows what is close to where someone is; m is the device's doubt in meters. It
  * gives back words if it could not.
  */
-export function shell({ tabs, hint, months, onDates, onTab, onAll, onFind, onNear, places }) {
+export function shell({ tabs, hint, months, onDates, onStep, onTab, onAll, onFind, onNear, places }) {
   const END = ['Start', 'End'];
   const years = [...new Set(months.map((m) => m.slice(0, 4)))].reverse();
   for (const s of document.querySelectorAll('#dates [data-u="y"]')) s.innerHTML = years.map((y) => `<option>${y}</option>`).join('');
@@ -118,7 +118,13 @@ export function shell({ tabs, hint, months, onDates, onTab, onAll, onFind, onNea
   };
   fold();
 
-  function setTab(t) {
+  const linked = () => url().get('tab') ?? 'map'; // the link knows the tab before the page has opened it
+  /** Show a tab. step: it is a new step in the browser's history, so Back returns to the tab before it. */
+  function setTab(t, step = t !== linked()) {
+    if (step) {
+      onStep();
+      url({ tab: t === 'map' ? null : t });
+    }
     tab = t;
     document.body.classList.toggle('mapview', t === 'map');
     if (sheet.matches) shown = false;
@@ -129,14 +135,14 @@ export function shell({ tabs, hint, months, onDates, onTab, onAll, onFind, onNea
     $('#page').scrollTop = 0;
     $('#page').setAttribute('aria-label', $('#tabs [aria-current]').textContent);
     place();
-    url({ tab: t === 'map' ? null : t });
-    onTab(t);
+    return onTab(t);
   }
-  let taps = 0; // how often someone picked a tab: what was asked before the last one must not change it
+  let taps = 0; // how often someone picked another tab: what was asked before the last one must not change it
   $('#tabs').onclick = (e) => {
     const b = e.target.closest('button');
     if (!b) return;
-    taps++;
+    if (b.dataset.t !== linked()) taps++;
+    else if (b.dataset.t !== tab) return; // it is on its way already, and a second load would stop the first
     setTab(b.dataset.t);
   };
   $('#all').onclick = onAll;
@@ -296,11 +302,14 @@ export function shell({ tabs, hint, months, onDates, onTab, onAll, onFind, onNea
       const near = byName(q.value);
       if (near.length) return pick(near[0]);
       if (!shouldQuery(q.value)) return;
+      clearTimeout(timer);
+      const id = ++turn;
       try {
         const [s] = toSuggestions(await (await fetch(searchUrl(q.value), FETCH_OPTS)).json());
+        if (id !== turn) return;
         s ? pick(s) : (hintP.textContent = `No New York City address found for “${q.value.trim()}”.`);
       } catch {
-        hintP.textContent = 'Address search is not answering. Try again soon.';
+        if (id === turn) hintP.textContent = 'Address search is not answering. Try again soon.';
       }
     }
   };
@@ -356,6 +365,15 @@ export function shell({ tabs, hint, months, onDates, onTab, onAll, onFind, onNea
     open,
     tab: () => tab,
     taps: () => taps,
+    /** Someone went back or forward: like a tap on a tab, what was asked before it must not change the page. */
+    left: () => {
+      taps++;
+      ask++;
+      turn++;
+      clearTimeout(timer);
+      clear();
+      nearSay('');
+    },
     greetOff: () => {
       greet = false;
       place();

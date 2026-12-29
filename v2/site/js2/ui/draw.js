@@ -64,6 +64,8 @@ export function addPoint(p, e) {
   view.pen.push(p);
   drawPen();
 }
+/** A shape as the page keeps it, from its points. Null: it is outside every district, or in too many. */
+export const shapeOf = (ring, cds = cdsAt(ring)) => (cds.length && cds.length <= 4 ? { ring, cds, has: (p) => inside(p, ring), name: 'Your shape' } : null);
 export function endPen() {
   if (!view.pen || view.pen.length < 3) return;
   const r = view.pen,
@@ -71,7 +73,7 @@ export function endPen() {
   if (!cds.length) return drawPen('That shape is outside every community district. Undo, or cancel and try again.');
   if (cds.length > 4) return drawPen(`That shape touches ${cds.length} community districts. Draw one that touches 4 or fewer.`);
   stopPen();
-  return useShape({ ring: r, cds, has: (p) => inside(p, r), name: 'Your shape' }).then(() =>
+  return useShape(shapeOf(r, cds)).then(() =>
     $('#fold').focus({ preventScroll: true }),
   );
 }

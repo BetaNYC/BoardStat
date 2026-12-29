@@ -11,7 +11,7 @@ import { linkWith, monthAt, url } from './url.js';
 import { map } from '../layers/map.js';
 import { spot } from '../layers/tools.js';
 import { none } from './count.js';
-import { notice } from '../ui/page.js';
+import { notice, ui } from '../ui/page.js';
 import { view } from './state.js';
 
 /** The ticked agencies as a link has them: codes joined with |, "Other" for all the rest. Null: every agency. */
@@ -34,15 +34,15 @@ export const filterWords = (skip = []) =>
   ].filter(Boolean);
 /** The address bar carries the area, every filter, where the map is and the open card, so it can be copied and
  *  sent. Filters use the words of BoardStat's other pages. What is at its usual setting is left out.
- *  A drawn shape (#178) and an address someone typed stay out, and so does the place on the map that would give
- *  them away, until "Copy a link" is pressed. */
+ *  An address someone looked up is in it, for sharing. A drawn shape (#178) stays out until "Copy a link" is pressed, and
+ *  so does the place on the map that would give it away. Where "Near me" found someone is never in a link (spot). */
 export function bar() {
   if (!view.ready) return;
   const up = view.tall === '3d',
     area = !shape() && view.kind !== 'city',
-    at = map.isMoving() ? {} : spot(map, up), // never a point on the way: moveend writes where it stops
-    typed = view.card?.startsWith('at:');
+    at = map.isMoving() ? {} : spot(map, up); // never a point on the way: moveend writes where it stops
   url({
+    tab: ui.tab() === 'map' ? null : ui.tab(),
     shape: null,
     geo: area ? view.kind : null,
     id: !area ? null : view.kind === 'boro' && view.id ? boroughBySlug(view.id).slug : view.id,
@@ -57,7 +57,8 @@ export function bar() {
     disks: up && !TW.whole ? '1' : null,
     ...at,
     card: view.card,
-    ...((shape() || typed) && { v: null, card: null }),
+    only: ui.tab() === 'requests' ? view.only : null,
+    ...(shape() && { v: null, card: null, only: null }),
   });
 }
 export const copyLink = (ch) => navigator.clipboard.writeText(linkWith({ v: spot(map, view.tall === '3d', true).v, card: view.card, ...ch }));
