@@ -752,3 +752,96 @@ def test_near_me_and_a_shape_start_it_too(page, base_url):
             go(page, base_url)
         tap_a_pile(page)
         says_nothing(page)
+
+
+LEFT = "decodeURIComponent(sessionStorage.getItem('boardstat-map'))"
+COPIED = "explore.html?geo=cd&id=480#v=16.50/40.77400/-73.87300&card=at:-73.873,40.774:18-01 45 STREET, Queens, NY, USA"
+
+
+def to_about(page):
+    """Leave for About at once, even while the map page loads."""
+    page.evaluate("location.href = 'about.html'")
+    page.wait_for_url("**/about.html")
+    assert not re.search("card=|only=|[#&]v=|shape=", page.evaluate(LEFT))
+    assert not re.search("card=|only=|[#&]v=|shape=", unquote(page.locator("a[data-t=map]").first.get_attribute("href")))
+
+
+def test_an_address_that_back_cut_off_before_the_search_is_private(page, base_url):
+    page.add_init_script(LINKS)
+    go(page, base_url)
+    for tab in ("changes", "map"):
+        page.locator(f"#tabs [data-t={tab}]").click()
+        settled(page)
+    top = tap_a_pile(page)
+    assert "card" in words(page) and not page.locator("#card .quietly").is_visible()
+    page.evaluate("""(() => { links.length = 0; const q = document.querySelector('#q'); q.value = '18-01 45 STREET';
+      q.dispatchEvent(new Event('input', { bubbles: true })); })()""")
+    says_nothing(page)
+    assert page.locator("#card h2").inner_text() == top and page.locator("#card .quietly").is_visible()
+    page.evaluate("history.back()")
+    settled(page)
+    page.locator("#tabs [data-t=requests]").click()
+    settled(page)
+    page.evaluate("links.length = 0")
+    tap_in_the_list(page, "18-01 45 STREET")
+    says_nothing(page)
+
+
+def test_a_tab_picked_while_a_copied_address_opens_names_nothing(page, base_url):
+    page.add_init_script(LINKS)
+    hold = opening(page, base_url + COPIED)
+    page.evaluate("links.length = 0")
+    page.locator("#tabs [data-t=changes]").click()
+    says_nothing(page)
+    hold.go()
+    page.wait_for_selector("body[data-ready]", state="attached")
+    settled(page)
+    page.locator("#tabs [data-t=requests]").click()
+    settled(page)
+    tap_in_the_list(page, "18-01 45 STREET")
+    says_nothing(page)
+    for _ in range(4):
+        back(page)  # to the step the link opened
+    assert page.evaluate(TAB) == "map" and "18-01 45 STREET, Queens" in page.locator("#card").inner_text()
+    assert not re.search("card=|[#&]v=", page.url)
+
+
+@pytest.mark.parametrize("link", [COPIED, "explore.html?geo=draw#shape=-73.878,40.776;-73.868,40.776;-73.868,40.770"])
+def test_leaving_while_a_copied_link_opens_keeps_nothing(page, base_url, link):
+    opening(page, base_url + link)
+    to_about(page)
+
+
+@pytest.mark.parametrize("leave", ["changes", "about"])
+def test_a_list_that_is_still_loading_names_nothing_after_a_lookup_starts(page, base_url, leave):
+    page.add_init_script(LINKS)
+    go(page, base_url, "explore.html?geo=boro&id=queens")
+    tap_a_pile(page)
+    hold = Hold(page, "**/311/**/requests/*.parquet*")
+    page.get_by_role("button", name="See each request here").click()
+    hold.wait(page)
+    assert "only" in words(page)  # nobody has looked anything up yet
+    answers(page, "18-01 45 STREET, Queens, NY, USA", -73.8730, 40.7740)
+    page.evaluate("links.length = 0")
+    page.locator("#q").evaluate("(q) => { q.value = '18-01 45 STREET'; q.dispatchEvent(new Event('input', { bubbles: true })); }")
+    says_nothing(page)
+    if leave == "about":
+        return to_about(page)
+    page.locator("#tabs [data-t=changes]").click()
+    hold.go()
+    settled(page)
+    says_nothing(page)
+
+
+def test_a_shape_started_while_the_map_loads_starts_it(page, base_url):
+    page.add_init_script(LINKS)
+    hold = opening(page, base_url + AREA)
+    page.evaluate("document.querySelector('[data-kind=draw]').click()")
+    assert page.evaluate("sessionStorage.getItem('boardstat-quiet')") == "1"
+    page.evaluate("document.querySelector('[data-kind=cd]').click()")
+    hold.go()
+    page.wait_for_selector("body[data-ready]", state="attached")
+    settled(page)
+    page.evaluate("links.length = 0; void boardstatMap.map.panBy([60, 40], { duration: 0 })")
+    settled(page)
+    says_nothing(page)

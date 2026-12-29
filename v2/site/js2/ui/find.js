@@ -3,7 +3,7 @@ import { GEO } from '../state/list.js';
 import { PG } from '../tabs/page.js';
 import { areaAt, distanceM, FT_TO_M } from '../shapes.js';
 import { areaCard, openPile, pileCard, pileName, showAt } from './cards.js';
-import { bar, filterWords, hush } from '../state/link.js';
+import { bar, filterWords } from '../state/link.js';
 import { by } from '../state/count.js';
 import { canCount, crosses, NEAR_FT } from '../core/near.js';
 import { NEAR_WORDS, NOT_KEPT, OUTSIDE, TOO_ROUGH, youAre } from './near.js';
@@ -14,7 +14,7 @@ import { exact, full, nm, shape, when } from '../state/pick.js';
 import { goHere, hereAt } from '../layers/you.js';
 import { map } from '../layers/map.js';
 import { inView, ml } from '../layers/tools.js';
-import { nearNY, url } from '../state/url.js';
+import { hush, nearNY, url } from '../state/url.js';
 import { ring } from '../layers/pick.js';
 import { TW } from '../layers/columns.js';
 import { arrived, step } from './steps.js';
@@ -34,7 +34,7 @@ export async function onlyHere(key) {
     // Forward finds the list, even if Back came before it was in.
     const first = areaAt(p.x, p.y, GEO.cd),
       n = step({ kind: 'cd', id: first, drawn: null, tab: 'requests', card: null, only: key, onlyMore: '', whole: TW.whole });
-    url({ geo: 'cd', id: first, tab: 'requests', v: null, card: null, only: view.quiet ? null : key });
+    url({ geo: 'cd', id: first, tab: 'requests', v: null, card: null, only: key });
     more = await toDistrict(p, key, first);
     arrived(n);
     if (more === null) return;

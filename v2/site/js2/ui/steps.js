@@ -6,7 +6,7 @@ import { busiest } from '../load.js';
 import { canDot, dots, off } from '../state/pick.js';
 import { hereAt } from '../layers/you.js';
 import { lines } from '../state/list.js';
-import { linkView, url } from '../state/url.js';
+import { barLink, hushFor, linkView, url } from '../state/url.js';
 import { map } from '../layers/map.js';
 import { placeIn, tabIn } from '../state/opened.js';
 import { reopen } from './find.js';
@@ -51,7 +51,7 @@ export function step(goal) {
     busy = false;
     view.ready = true;
   }
-  history.pushState({ n: ++here }, '', location.href);
+  history.pushState({ n: ++here }, '', barLink());
   if (!goal) return void kept.delete(here);
   kept.set(here, goal);
   busy = true;
@@ -92,6 +92,7 @@ async function go() {
     card = was ? was.card : q.get('card'),
     look = linkView(q, q.get('3d') === '1'),
     before = filters();
+  hushFor(q);
   busy = true;
   view.ready = false; // the link stays as it is until the page shows it
   ui.left();

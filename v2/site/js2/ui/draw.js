@@ -2,7 +2,7 @@
 import { $, isSheet } from './dom.js';
 import { cdsAt, setArea, useShape } from './area.js';
 import { map } from '../layers/map.js';
-import { hush } from '../state/link.js';
+import { hush } from '../state/url.js';
 import { fc, pt } from '../layers/tools.js';
 import { inside, MAX_POINTS } from '../shapes.js';
 import { ui } from './page.js';

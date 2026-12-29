@@ -3,7 +3,8 @@ import { $, isSheet } from './dom.js';
 import { allCity } from '../data/first.js';
 import { an, GEO, KN, label, lines } from '../state/list.js';
 import { areaCard } from './cards.js';
-import { bar, copyLink, hush } from '../state/link.js';
+import { bar, copyLink } from '../state/link.js';
+import { hush } from '../state/url.js';
 import { canDot, nm, picked, shape } from '../state/pick.js';
 import { combo } from './combo.js';
 import { map, mapThere } from '../layers/map.js';
@@ -110,6 +111,7 @@ $('#bound').addEventListener('click', (e) => {
   const d = x.dataset;
   if (d.kind) {
     const on = d.kind;
+    if (on === 'draw') hush();
     setArea(on).then(() => {
       if (on === 'draw' && view.kind === 'draw') startPen();
       else if (view.kind === on && on !== 'city') $('#choose').scrollIntoView({ block: 'nearest' });

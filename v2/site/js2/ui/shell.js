@@ -273,7 +273,6 @@ export function shell({ tabs, hint, months, onDates, onStep, onTab, onAll, onFin
     list = near;
     draw();
     if (!shouldQuery(t)) return;
-    if (!near.length) onAsk(); // not the name of an area
     try {
       const got = toSuggestions(await (await fetch(autocompleteUrl(t), FETCH_OPTS)).json());
       if (id !== turn) return;
@@ -286,6 +285,7 @@ export function shell({ tabs, hint, months, onDates, onStep, onTab, onAll, onFin
     }
   }
   q.oninput = () => {
+    if (shouldQuery(q.value) && !byName(q.value).length) onAsk(); // not the name of an area. Now, not after the wait
     clearTimeout(timer);
     timer = setTimeout(look, DEBOUNCE_MS);
   };

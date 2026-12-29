@@ -2,7 +2,7 @@
 import { boroughBySlug } from '../place.js';
 import { fromText } from '../shapes.js';
 import { A, KN } from './list.js';
-import { url } from './url.js';
+import { hushFor, url } from './url.js';
 
 /** The kind of area and the area a link names. */
 export const placeIn = (q) => {
@@ -19,3 +19,4 @@ export const q0 = url(),
   up0 = q0.get('3d') === '1',
   r0 = fromText(q0.get('shape')),
   [K, I] = placeIn(q0);
+hushFor(q0);

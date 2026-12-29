@@ -65,11 +65,5 @@ export const view = {
   listFor: '', // what the long list was made for
   only: null, // the Requests tab shows one address: its name in piles
   onlyMore: '', // and what to add, when that address is on a district line
-  quiet: false, // the link names no address and no spot on the map (hush in link.js)
   ...reportIn(url()), // the Report tab's own choices
 };
-try {
-  view.quiet = sessionStorage.getItem('boardstat-quiet') === '1';
-} catch {
-  /* no storage */
-}

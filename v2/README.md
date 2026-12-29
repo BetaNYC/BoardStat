@@ -1026,7 +1026,7 @@ still opens the district page.
 - **Privacy.** A spot someone taps on the map may be in the link, address and all. An address someone types and
   a shape someone draws stay out until they press "Copy a link". From the moment someone starts to look up an
   address, draw a shape or use Near me, `v`, `card` and `only` stay out of the address bar and the browser's history for the rest of the visit (`hush` in
-  `state/link.js`), also for an address they only tap: names and distances cannot always tell the two apart. The card and the Requests tab say so.
+  `state/url.js`, where every write to the bar, the history and `sessionStorage` gets its link from `barLink`), also for an address they only tap: names and distances cannot always tell the two apart. The card and the Requests tab say so.
   `sessionStorage` keeps one word, yes, so this outlives a reload or a look at About; closing the tab ends it. "Near me" asks for a location only when
   tapped; the spot is never in the link, in storage, or in a request our code makes, and `v` stays out while
   the map is within a kilometer of it. Google's tag does not run on this page (`boardstatNoGoogle` in

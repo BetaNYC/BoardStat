@@ -160,4 +160,5 @@
   color: var(--blue);
   border-color: var(--blue);
 }
-
+/* shows only after someone looks up a place, draws a shape or uses Near me (hush in js2/state/url.js) */
+html:not([data-quiet]) .quietly{display:none}

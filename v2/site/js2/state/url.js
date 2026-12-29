@@ -1,4 +1,4 @@
-// The page's address, as words. No page state in here.
+// The page's address, as words. No page state in here, but one yes or no: may the address say where someone is looking.
 
 // What says where someone is looking goes after the #. A browser never sends that part to a web server,
 // so a tapped address, a drawn shape or a spot on the map is not in our server's logs either.
@@ -10,6 +10,7 @@ export function linkWith(ch, href = location.href) {
   const u = new URL(href), after = new URLSearchParams(u.hash.slice(1));
   for (const [k, v] of Object.entries(ch)) {
     const p = AFTER_HASH.includes(k) ? after : u.searchParams;
+    if (p === after) u.searchParams.delete(k); // in case a link has it before the #
     if (v == null) p.delete(k);
     else p.set(k, v);
   }
@@ -17,11 +18,43 @@ export function linkWith(ch, href = location.href) {
   const q = readable(u.searchParams), h = readable(after);
   return u.origin + u.pathname + (q && `?${q}`) + (h && `#${h}`);
 }
+// ---- After someone looks up an address, draws a shape or uses Near me, the address bar, and with it the browser's history,
+// names no address and no spot on the map, whatever they tap: the page cannot always tell a tapped address from the one they
+// looked up. It lasts until this browser tab closes. Only "yes" is kept, never what it was.
+let quiet = false;
+/** From the next write on. For a link that is still opening: it stays whole until then, so a reload can open it again. */
+function mute() {
+  quiet = true;
+  try {
+    document.documentElement.dataset.quiet = ''; // the page says so, next to an address (.quietly)
+    sessionStorage.setItem('boardstat-quiet', '1');
+  } catch {
+    /* no storage: it lasts until the page is loaded again */
+  }
+}
+/** Someone starts one of those. Call it at once, before anything loads or waits. */
+export function hush() {
+  if (quiet) return;
+  mute();
+  url({});
+}
+/** A link is opening: it can have an address or a shape someone copied, or this visit can be quiet already. */
+export function hushFor(q) {
+  let was = false;
+  try {
+    was = sessionStorage.getItem('boardstat-quiet') === '1';
+  } catch {
+    /* no storage */
+  }
+  if (was || q.has('shape') || q.get('card')?.startsWith('at:')) mute();
+}
+/** The address as this page may keep it. All it writes in the bar, the history or storage comes from here. Only "Copy a link" does not. */
+export const barLink = (ch) => linkWith({ ...ch, ...(quiet && { v: null, card: null, only: null, shape: null }) });
 /** Read the address's words, or change them, so the page can be reloaded or sent to someone.
  *  This never adds a step to the browser's history: step() in ui/steps.js does. */
 export function url(ch) {
   if (!ch) return new URLSearchParams([...new URLSearchParams(location.search), ...new URLSearchParams(location.hash.slice(1))]);
-  const h = linkWith(ch);
+  const h = barLink(ch);
   if (h !== location.href) history.replaceState(history.state, '', h);
 }
 /** A month from the address ('2025-03' or a full day) as its place in months, held to the months there are. Anything else gives d. */
