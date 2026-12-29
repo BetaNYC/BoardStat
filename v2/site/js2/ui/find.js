@@ -16,17 +16,20 @@ import { map } from '../layers/map.js';
 import { inView, ml, typed } from '../layers/tools.js';
 import { nearNY } from '../state/url.js';
 import { ring } from '../layers/pick.js';
+import { step } from './steps.js';
 import { ui } from './page.js';
 import { view } from '../state/state.js';
 
 /** The Requests tab, for one address. From a borough's map it goes to that address's community district first. */
 export async function onlyHere(key) {
-  const taps = ui.taps();
-  let more = '';
+  const taps = ui.taps(),
+    byHand = !!view.card?.startsWith('at:'),
+    p = view.piles.find((x) => x.at[3] === key);
+  let more = byHand ? 'You typed this address, so it is not in the link.' : '';
+  if (!view.rows && !p) return;
+  step(); // before the area changes, so Back finds the map as it was
   if (!view.rows) {
     // The dot's place is rounded, so next to a line it can be on the wrong side: try each district it touches until the count is the same.
-    const p = view.piles.find((x) => x.at[3] === key);
-    if (!p) return;
     const e = 0.00006,
       cds = cdsAt([[p.x - e, p.y - e], [p.x + e, p.y - e], [p.x + e, p.y + e], [p.x - e, p.y + e]]).map(String),
       here = areaAt(p.x, p.y, GEO.cd),
@@ -45,7 +48,8 @@ export async function onlyHere(key) {
   if (taps !== ui.taps()) return; // someone has picked another tab since
   view.only = key;
   view.onlyMore = more;
-  ui.setTab('requests');
+  view.onlyTyped = byHand;
+  ui.setTab('requests', false);
   PG.focus({ preventScroll: true });
 }
 /** Show this area, and wait for its requests. False: someone has picked something else since. */

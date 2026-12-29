@@ -3,7 +3,11 @@
 import { I0, LAST, ms } from './list.js';
 import { url } from './url.js';
 
-const month = Math.min(LAST, ms.indexOf(url().get('month')));
+/** What a link says about the Report tab: the yearly one or not, and the month. */
+export const reportIn = (q) => {
+  const month = Math.min(LAST, ms.indexOf(q.get('month')));
+  return { yearly: q.get('report') === 'year', reportMonth: month < 0 ? LAST : month };
+};
 
 export const view = {
   // ---- what is picked: a kind of area, and which one. A drawn shape keeps its own ring.
@@ -61,6 +65,6 @@ export const view = {
   listFor: '', // what the long list was made for
   only: null, // the Requests tab shows one address: its name in piles
   onlyMore: '', // and what to add, when that address is on a district line
-  yearly: url().get('report') === 'year', // the Report tab's own choices
-  reportMonth: month < 0 ? LAST : month,
+  onlyTyped: false, // someone typed that address, so it stays out of the link
+  ...reportIn(url()), // the Report tab's own choices
 };

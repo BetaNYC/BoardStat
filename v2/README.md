@@ -1014,9 +1014,16 @@ still opens the district page.
   `desc`, `descx`, `agency`, `status`. `geo` also takes `nta`, `pp`, `ad`, `ss` and `draw`; `agency` also takes
   `Other` (every agency without a color) and `none`. `tab`, `report`, `month`, `3d` and `disks` are the
   page's own. What says where someone is looking goes **after the #**, which browsers never send to a
-  server: `v` (zoom/lat/lon), `pitch`, `bearing`, `card` (the open card) and `shape`.
+  server: `v` (zoom/lat/lon), `pitch`, `bearing`, `card` (the open card), `only` (the one address the Requests tab
+  shows) and `shape`.
+- **Back and Forward (#235).** Each tab, one address's own requests, and the monthly or yearly report are a step in the
+  browser's history (`step` in `ui/steps.js`; `setTab` calls it). Moving the map, a filter, an area or a card is not: it changes the link of
+  the step it is on (`url` in `state/url.js`). To add a view that Back should leave, call `step()` before anything
+  changes. Going back reads the step's link again. What the link leaves out (a typed address, a drawn shape, the
+  map's place near them) comes from this page's memory; the browser's history gets only a number. After a reload that
+  memory is gone, and the link alone decides. A link to one address does not say how many requests there are across the district line.
 - **Privacy.** A spot someone taps on the map may be in the link, address and all. An address someone types and
-  a shape someone draws stay out until they press "Copy a link". "Near me" asks for a location only when
+  a shape someone draws stay out until they press "Copy a link". So does `only`, when the address was typed: the Requests tab says so. "Near me" asks for a location only when
   tapped; the spot is never in the link, in storage, or in a request our code makes, and `v` stays out while
   the map is within a kilometer of it. Google's tag does not run on this page (`boardstatNoGoogle` in
   `analytics.js`), because its "history event" page views would send the address bar and cannot be turned

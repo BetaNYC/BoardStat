@@ -10,6 +10,7 @@ import { refresh } from '../load.js';
 import { setArea } from './area.js';
 import { setDates } from './filters.js';
 import { shell } from './shell.js';
+import { step } from './steps.js';
 
 export let ui; // set by openPage
 export function openPage() {
@@ -21,6 +22,7 @@ export function openPage() {
     hint: 'Type an address, or tap a district on the map.',
     months: ms,
     onDates: (x, y) => setDates(x, y),
+    onStep: step,
     onTab: () => map ? refresh() : ($('#page').innerHTML = '<h2>Loading…</h2>'), // the map is still on its way: setArea draws the tab
     onAll: () => setArea('city'),
     onFind: found,

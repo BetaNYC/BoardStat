@@ -11,7 +11,7 @@ import { linkWith, monthAt, url } from './url.js';
 import { map } from '../layers/map.js';
 import { spot } from '../layers/tools.js';
 import { none } from './count.js';
-import { notice } from '../ui/page.js';
+import { notice, ui } from '../ui/page.js';
 import { view } from './state.js';
 
 /** The ticked agencies as a link has them: codes joined with |, "Other" for all the rest. Null: every agency. */
@@ -57,6 +57,7 @@ export function bar() {
     disks: up && !TW.whole ? '1' : null,
     ...at,
     card: view.card,
+    only: ui.tab() === 'requests' && !view.onlyTyped && !shape() ? view.only : null,
     ...((shape() || typed) && { v: null, card: null }),
   });
 }

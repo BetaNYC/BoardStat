@@ -1,0 +1,116 @@
+// Back and Forward. A tab, one address's own requests and the other report are each a step in the browser's history, with
+// their own link. Moving the map, a filter or a card is not: those change the link of the step they are on (url.js).
+import { $ } from './dom.js';
+import { agencyWord, bar, fromLink } from '../state/link.js';
+import { busiest } from '../load.js';
+import { canDot, dots, off } from '../state/pick.js';
+import { lines } from '../state/list.js';
+import { linkView, url } from '../state/url.js';
+import { map } from '../layers/map.js';
+import { placeIn, tabIn } from '../state/opened.js';
+import { reopen } from './find.js';
+import { reportIn, view } from '../state/state.js';
+import { setArea, toArea, useShape } from './area.js';
+import { stopPen } from './draw.js';
+import { TW } from '../layers/columns.js';
+import { ui } from './page.js';
+
+let here = history.state?.n ?? 0, // the step that is on the page. Only this number goes in the browser's history
+  going = 0, // the newest Back or Forward: an older one that is still loading stops
+  busy = false;
+history.replaceState({ n: here }, '');
+
+// What a link leaves out (a typed address, a drawn shape, the place on the map near them) stays here, in this page's memory.
+// After a reload it is gone, and a step opens from its link, as it would for anyone.
+const kept = new Map();
+const camera = () => ({ center: map.getCenter(), zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() });
+function keep() {
+  if (!view.ready) return; // still opening: the link knows better
+  const { kind, id, drawn, deep, named, card, only, onlyMore, onlyTyped } = view;
+  kept.set(here, {
+    kind, id, drawn, deep, named, card, only, onlyMore, onlyTyped,
+    open: !$('#card').hidden,
+    at: map.isMoving() ? null : camera(), // never a point on the way
+    home: map.home,
+    whole: TW.whole,
+    focus: document.activeElement,
+  });
+}
+/** Start a new step. Call it before anything changes. */
+export function step() {
+  keep();
+  if (busy) {
+    going++;
+    busy = false;
+    view.ready = true;
+  }
+  history.pushState({ n: ++here }, '', location.href);
+  kept.delete(here);
+}
+/** From now on the page follows Back and Forward. One that came while the page was opening is done now. */
+export async function followHistory() {
+  addEventListener('popstate', go);
+  if (history.state?.n !== here) await go();
+  else bar();
+}
+const filters = () => JSON.stringify([view.m0, view.m1, view.dayFrom, view.dayTo, view.probs, view.descs, view.descEx, view.status, agencyWord()]);
+
+/** Show the step the browser is on now. */
+async function go() {
+  keep();
+  if (history.state?.n === undefined) {
+    // someone changed what is after the # by hand: a new step
+    kept.delete(++here);
+    history.replaceState({ n: here }, '');
+  } else here = history.state.n;
+  const mine = ++going,
+    q = url(),
+    was = kept.get(here),
+    [k, i] = was ? [was.kind, was.id] : placeIn(q),
+    same = k === view.kind && i === view.id && (was?.drawn ?? null) === view.drawn,
+    tab = tabIn(q),
+    card = was ? was.card : q.get('card'),
+    look = linkView(q, q.get('3d') === '1'),
+    before = filters();
+  busy = true;
+  view.ready = false; // the link stays as it is until the page shows it
+  ui.left();
+  view.search++;
+  stopPen();
+  off.clear();
+  view.others = null;
+  fromLink(q);
+  view.named = !!was?.named;
+  const stays = same && before === filters() && card === view.card && (card || was?.open); // the open card is the right one
+  if (!stays) ui.closeCard();
+  if (!same) void (was?.drawn ? useShape(was.drawn) : setArea(k, i, false));
+  if (!same && was) view.deep = was.deep;
+  Object.assign(view, reportIn(q), { only: tab === 'requests' ? q.get('only') : null, onlyMore: '', onlyTyped: false });
+  if (was) Object.assign(view, { only: was.only, onlyMore: was.onlyMore, onlyTyped: was.onlyTyped });
+  TW.whole = was ? was.whole : q.get('disks') !== '1';
+  view.fitted = k + i; // the map goes where it was, not to the tallest column
+  const loaded = ui.setTab(tab, false);
+  if (was?.at) {
+    map.jumpTo(was.at);
+    map.home = was.home;
+  } else if (look.center) map.jumpTo(look);
+  const on = was?.focus,
+    start = tab !== 'map' ? $('#page') : $('#card').hidden ? map.getCanvas() : $('#card');
+  (on !== document.body && on?.isConnected && on.getClientRects().length ? on : start).focus({ preventScroll: true });
+  await Promise.all([loaded, lines(k === 'city' || k === 'draw' ? 'cd' : k).catch(() => {})]);
+  const mineStill = () => mine === going && view.kind === k && view.id === i; // else someone has picked something since
+  if (mineStill() && !was?.at && !look.center && !(was && same)) toArea({ duration: 0, pitch: look.pitch, bearing: look.bearing });
+  if (mineStill() && card && !stays) {
+    if (canDot() && !dots()) await busiest();
+    if (mineStill()) {
+      const at = camera();
+      reopen(card);
+      map.jumpTo(at); // the card opens again, and the map stays
+      if (tab === 'map' && [document.body, map.getCanvas()].includes(document.activeElement) && !$('#card').hidden) $('#card').focus({ preventScroll: true });
+    }
+  }
+  if (mine !== going) return;
+  busy = false;
+  view.ready = true;
+  bar();
+}

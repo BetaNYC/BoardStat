@@ -10,6 +10,8 @@ import { openPile } from '../ui/cards.js';
 import { page, PG, sortBy } from './page.js';
 import { refresh } from '../load.js';
 import { saveCsv, slug } from './csv.js';
+import { bar } from '../state/link.js';
+import { step } from '../ui/steps.js';
 import { ui } from '../ui/page.js';
 import { url } from '../state/url.js';
 import { view } from '../state/state.js';
@@ -39,7 +41,9 @@ PG.addEventListener('click', (e) => {
   }
   if (x.id === 'csv') return void bigCsv((t) => $('#csvsay') && ($('#csvsay').innerHTML = t));
   if ('alladdr' in d) {
+    step();
     view.only = null;
+    bar();
     page('requests');
     return PG.focus({ preventScroll: true });
   }
@@ -71,18 +75,20 @@ PG.addEventListener('click', (e) => {
     return redraw(d.more, '[data-more]');
   }
   if (d.rep) {
+    step();
     view.yearly = d.rep === 'year';
     url({ report: view.yearly ? 'year' : null });
     return refresh().then(() => $(`[data-rep=${d.rep}]`)?.focus({ preventScroll: true }));
   }
   if (d.p) {
+    step(); // before the filters change, so Back finds this page as it was
     view.probs = [d.p];
     if (d.t) {
       view.descs = [d.t];
       view.descEx = false;
     }
     ui.closeCard();
-    ui.setTab('map');
+    ui.setTab('map', false);
     map.getCanvas().focus({ preventScroll: true });
     return;
   }

@@ -23,6 +23,7 @@ import { setArea, toArea } from './ui/area.js';
 import * as drawing from './ui/draw.js';
 import { reopen } from './ui/find.js';
 import { openPage, ui } from './ui/page.js';
+import { followHistory } from './ui/steps.js';
 import * as taps from './ui/taps.js';
 import { noData } from './ui/dom.js';
 import { firstTotal, plainCounts } from './ui/total.js';
@@ -65,11 +66,12 @@ if (view.drawn || (view.kind === K && view.id === I)) {
     if (!ui.taps() && view.kind === K && view.id === I) reopen(q0.get('card'));
   }
 }
-if (!ui.taps() && ['changes', 'response', 'requests', 'report'].includes(t0)) {
+if (!ui.taps() && t0 !== 'map') {
   // unless someone has already picked another tab
-  ui.setTab(t0);
+  if (t0 === 'requests') view.only = q0.get('only');
+  ui.setTab(t0, false);
   await refresh();
 }
 view.ready = true;
-bar();
+await followHistory();
 document.body.dataset.ready = '1'; // the browser tests wait for this

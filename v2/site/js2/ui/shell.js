@@ -13,7 +13,7 @@ import { url } from '../state/url.js';
  * onNear({ lon, lat, m }) shows what is close to where someone is; m is the device's doubt in meters. It
  * gives back words if it could not.
  */
-export function shell({ tabs, hint, months, onDates, onTab, onAll, onFind, onNear, places }) {
+export function shell({ tabs, hint, months, onDates, onStep, onTab, onAll, onFind, onNear, places }) {
   const END = ['Start', 'End'];
   const years = [...new Set(months.map((m) => m.slice(0, 4)))].reverse();
   for (const s of document.querySelectorAll('#dates [data-u="y"]')) s.innerHTML = years.map((y) => `<option>${y}</option>`).join('');
@@ -118,7 +118,9 @@ export function shell({ tabs, hint, months, onDates, onTab, onAll, onFind, onNea
   };
   fold();
 
-  function setTab(t) {
+  /** Show a tab. step: it is a new step in the browser's history, so Back returns to the tab before it. */
+  function setTab(t, step = t !== tab) {
+    if (step) onStep();
     tab = t;
     document.body.classList.toggle('mapview', t === 'map');
     if (sheet.matches) shown = false;
@@ -130,7 +132,7 @@ export function shell({ tabs, hint, months, onDates, onTab, onAll, onFind, onNea
     $('#page').setAttribute('aria-label', $('#tabs [aria-current]').textContent);
     place();
     url({ tab: t === 'map' ? null : t });
-    onTab(t);
+    return onTab(t);
   }
   let taps = 0; // how often someone picked a tab: what was asked before the last one must not change it
   $('#tabs').onclick = (e) => {
@@ -356,6 +358,12 @@ export function shell({ tabs, hint, months, onDates, onTab, onAll, onFind, onNea
     open,
     tab: () => tab,
     taps: () => taps,
+    /** Someone went back or forward: like a tap on a tab, what was asked before it must not change the page. */
+    left: () => {
+      taps++;
+      ask++;
+      nearSay('');
+    },
     greetOff: () => {
       greet = false;
       place();
