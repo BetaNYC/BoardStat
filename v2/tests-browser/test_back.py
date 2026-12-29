@@ -594,3 +594,39 @@ def test_a_typed_pin_comes_back_without_its_card(page, base_url):
     settled(page)
     back(page)
     assert page.locator(".maplibregl-marker").count() == 1 and page.evaluate(CARD) is None
+
+
+def opening(page, link):
+    """Open a link, and stop while the map's code is on its way."""
+    page.goto("about:blank")
+    hold = Hold(page, "**/maplibre-gl*js*")
+    page.goto(link, wait_until="commit")
+    hold.wait(page)
+    page.wait_for_function("() => document.body && document.querySelector('#tabs [data-t=requests]') && !document.querySelector('#boot')")
+    return hold
+
+
+def test_a_tap_on_map_while_a_card_link_opens_keeps_the_card(page, base_url):
+    go(page, base_url)
+    top = tap_a_pile(page)
+    link = page.url
+    hold = opening(page, link)
+    page.locator("#tabs [data-t=map]").click()
+    hold.go()
+    page.wait_for_selector("body[data-ready]", state="attached")
+    settled(page)
+    assert page.url == link and page.locator("#card h2").inner_text() == top
+
+
+def test_a_tab_picked_while_a_shape_link_opens_stays(page, base_url):
+    ring = "-73.87800,40.77600;-73.86800,40.77600;-73.86800,40.77000;-73.87800,40.77000"
+    hold = opening(page, base_url + f"explore.html?geo=draw#shape={ring}")
+    steps = page.evaluate(STEPS)
+    page.locator("#tabs [data-t=changes]").click()
+    hold.go()
+    page.wait_for_selector("body[data-ready]", state="attached")
+    settled(page)
+    assert page.evaluate(STEPS) == steps + 1 and page.evaluate(TAB) == words(page)["tab"] == "changes"
+    assert page.evaluate("boardstatMap.kind") == "draw" and "shape" not in page.url and page.evaluate("document.activeElement.dataset.t") == "changes"
+    back(page)
+    assert page.evaluate(TAB) == "map" and page.evaluate("boardstatMap.kind") == "draw"

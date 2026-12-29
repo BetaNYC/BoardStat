@@ -51,9 +51,15 @@ if (!ui.taps()) ui.setTab('map', false);
 mapIsIn();
 await first;
 if (K === 'draw' && r0 && view.kind === K && !view.pen) {
+  const [t, n, on] = [ui.tab(), ui.taps(), document.activeElement];
+  if (t !== 'map') ui.setTab('map', false); // the pen needs the map; a tab someone picked while this opened comes back after it
   drawing.startPen();
   view.pen = r0;
   await drawing.endPen();
+  if (t !== 'map' && view.drawn && n === ui.taps()) {
+    ui.setTab(t, false);
+    on.focus();
+  }
 }
 if (view.drawn || (view.kind === K && view.id === I)) {
   // unless someone has already picked another place
