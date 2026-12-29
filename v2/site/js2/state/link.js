@@ -33,10 +33,12 @@ export const filterWords = (skip = []) =>
         ]
       : []),
   ].filter(Boolean);
-/** An address, as a card or `only` names it, is where someone typed one: 25 m, as address() in find.js looks, and the name's rounding. */
+/** An address, as a card or `only` names it, is one someone typed: it is there (25 m, as address() in find.js looks, and the
+ *  name's rounding), or it has that name. 311 can have one address at two places. */
 export const lookedUp = (name) => {
-  const [lat, lon] = (name ?? '').split(/[:|]/).slice(-2).map(Number);
-  return view.typed.some((t) => distanceM(...t, lon, lat) < 35);
+  const w = (name ?? '').replace(/^311:/, '').split(/[:|]/),
+    [lat, lon] = w.splice(-2).map(Number);
+  return view.typed.some((t) => distanceM(...t.at, lon, lat) < 35 || t.names.includes(w.join(' ').toUpperCase()));
 };
 /** The address bar carries the area, every filter, where the map is and the open card, so it can be copied and
  *  sent. Filters use the words of BoardStat's other pages. What is at its usual setting is left out.

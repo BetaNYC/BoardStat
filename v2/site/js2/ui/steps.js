@@ -125,7 +125,7 @@ async function go() {
   const mineToo = () => mine === going && view.kind === k && view.id === i, // else someone has picked something since
     mineStill = () => got && mineToo();
   if (mineStill() && !was?.at && !look.center && !(was && same)) toArea({ duration: 0, pitch: look.pitch, bearing: look.bearing });
-  if (mineStill() && was?.pin?.at && !view.pin) view.pin = hereAt(map, was.pin.at);
+  if (mineStill() && was?.pin && !view.pin) view.pin = was.pin.at ? hereAt(map, was.pin.at) : was.pin.addTo(map);
   if (mineStill() && (card || was?.html) && !stays) {
     if (card && canDot() && !dots()) await busiest();
     if (mineStill() && asked === filters() && $('#card').hidden) {

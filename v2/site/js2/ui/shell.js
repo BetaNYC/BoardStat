@@ -118,8 +118,9 @@ export function shell({ tabs, hint, months, onDates, onStep, onTab, onAll, onFin
   };
   fold();
 
+  const linked = () => url().get('tab') ?? 'map'; // the link knows the tab before the page has opened it
   /** Show a tab. step: it is a new step in the browser's history, so Back returns to the tab before it. */
-  function setTab(t, step = t !== (url().get('tab') ?? 'map')) { // the link knows the tab before the page has opened it
+  function setTab(t, step = t !== linked()) {
     if (step) {
       onStep();
       url({ tab: t === 'map' ? null : t });
@@ -136,11 +137,12 @@ export function shell({ tabs, hint, months, onDates, onStep, onTab, onAll, onFin
     place();
     return onTab(t);
   }
-  let taps = 0; // how often someone picked a tab: what was asked before the last one must not change it
+  let taps = 0; // how often someone picked another tab: what was asked before the last one must not change it
   $('#tabs').onclick = (e) => {
     const b = e.target.closest('button');
     if (!b) return;
-    taps++;
+    if (b.dataset.t !== linked()) taps++;
+    else if (b.dataset.t !== tab) return; // it is on its way already, and a second load would stop the first
     setTab(b.dataset.t);
   };
   $('#all').onclick = onAll;

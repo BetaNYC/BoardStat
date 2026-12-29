@@ -527,3 +527,70 @@ def test_a_filter_picked_while_back_is_loading_wins(page, base_url):
     hold.go()
     settled(page)
     assert words(page)["status"] == "Closed" and page.evaluate(CARD) is None and "card" not in words(page)
+
+
+def test_a_typed_address_stays_out_at_its_second_place_too(page, base_url):
+    """311 can have one address at two places. The second is too far from what was typed to be known by where it is."""
+    go(page, base_url)
+    key = page.evaluate("boardstatMap.piles.filter((p) => /^\\d/.test(p.at[0]))[0].at[0]")
+    answer = {"features": [{"geometry": {"coordinates": [HERE[1], HERE[0]]}, "properties": {"label": key.title() + ", Queens, NY, USA"}}]}
+    page.route("https://geosearch.planninglabs.nyc/**", lambda r: r.fulfill(json=answer, headers={"access-control-allow-origin": "*"}))
+    far = page.evaluate(f"(() => {{ const p = boardstatMap.piles.find((p) => p.at[0] === {key!r}); return Math.hypot((p.x - {HERE[1]}) * 84000, (p.y - {HERE[0]}) * 111000); }})()")
+    assert far > 50
+    page.locator("#q").fill(key)
+    page.locator("#hits li").first.click()
+    page.wait_for_function(f"() => {CARD}")
+    page.wait_for_timeout(800)
+    page.locator("#card .x").click()
+    page.locator("#tabs [data-t=requests]").click()
+    settled(page)
+    page.get_by_role("button", name=f"See {key} on the map").first.click()
+    page.wait_for_function("() => document.querySelector('#card [data-only]')")
+    settled(page)
+    assert "card" not in words(page)
+    page.get_by_role("button", name="See each request here").click()
+    settled(page)
+    assert "only" not in words(page) and "card" not in words(page)
+
+
+def test_a_tap_on_requests_while_one_address_loads_keeps_it(page, base_url):
+    go(page, base_url, "explore.html?geo=boro&id=queens&start=2025-02-01&end=2026-01-31")
+    top = tap_a_pile(page)
+    hold = Hold(page, "**/311/**/requests/*.parquet*")
+    page.get_by_role("button", name="See each request here").click()
+    hold.wait(page)
+    page.locator("#tabs [data-t=requests]").click()
+    hold.go()
+    page.wait_for_function("() => document.querySelector('#page .flag')")
+    settled(page)
+    link = page.url
+    assert words(page)["only"] and f"Only {top}." in page.locator("#page .flag").inner_text()
+
+    page.goto("about:blank")
+    hold = Hold(page, "**/maplibre-gl*js*")
+    page.goto(link, wait_until="commit")
+    hold.wait(page)
+    page.wait_for_function("() => document.body && document.querySelector('#tabs [data-t=requests]') && !document.querySelector('#boot')")
+    page.locator("#tabs [data-t=requests]").click()
+    hold.go()
+    page.wait_for_selector("body[data-ready]", state="attached")
+    settled(page)
+    assert page.url == link and f"Only {top}." in page.locator("#page .flag").inner_text()
+
+
+def test_a_typed_pin_comes_back_without_its_card(page, base_url):
+    go(page, base_url)
+    answer = {"features": [{"geometry": {"coordinates": [HERE[1], HERE[0]]}, "properties": {"label": "9 Typed Street, Queens, NY, USA"}}]}
+    page.route("https://geosearch.planninglabs.nyc/**", lambda r: r.fulfill(json=answer, headers={"access-control-allow-origin": "*"}))
+    page.locator("#q").fill("9 Typed Street")
+    page.locator("#hits li").first.click()
+    page.wait_for_function(f"() => {CARD}?.includes('Typed')")
+    page.wait_for_timeout(800)
+    page.locator("#card .x").click()
+    page.locator("#tabs [data-t=requests]").click()
+    settled(page)
+    page.locator("#all").click()
+    page.wait_for_function("() => boardstatMap.kind === 'city'")
+    settled(page)
+    back(page)
+    assert page.locator(".maplibregl-marker").count() == 1 and page.evaluate(CARD) is None

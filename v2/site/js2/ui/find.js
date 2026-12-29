@@ -84,7 +84,8 @@ export async function found(o) {
 /** An address someone looked up: a pin, and what is there. */
 function address(o, outside, z) {
   typed.add(o.lon, o.lat);
-  view.typed.push([o.lon, o.lat]);
+  const there = view.piles.filter((p) => distanceM(o.lon, o.lat, p.x, p.y) < 35).map((p) => p.at[0]);
+  view.typed.push({ at: [o.lon, o.lat], names: [o.label.split(',')[0], ...there].map((x) => x.toUpperCase()) });
   view.pin?.remove();
   view.pin = new ml.Marker({ color: '#c2410c' }).setLngLat([o.lon, o.lat]).addTo(map);
   const show = (html, far) =>
