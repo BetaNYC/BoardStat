@@ -1182,7 +1182,7 @@ uv run pytest                             # every time after: offline
 - `test_store.py` (#228): a second visit asks for no data again, new files replace the old parts, another build's parts do not stay, and no
   address is kept. And a page that got another version's scripts says so.
 - `test_explore.py` (#206): the explore map counts what `map.html` counts for the same link; links
-  round-trip; a typed address, a drawn shape and a person's location stay out of the link, storage and
+  round-trip, looked-up address included; a drawn shape and a person's location stay out of the link, storage and
   requests; the visit counters never get a spot; one disk is one request; nothing overlaps at six screen
   sizes; axe finds nothing.
 - `test_agent.py` (#187): UI SDK's agent bridge, `createAgent` from `@ui-sdk/web/agent`

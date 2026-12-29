@@ -86,7 +86,7 @@ function address(o, outside, z) {
   const show = (html, far) =>
     showAt(
       [o.lon, o.lat],
-      `${html}<button class="go" data-copy>Copy a link to this address</button><p class="small" role="status">What you looked up stays out of the link until you press this.</p>`,
+      `${html}<button class="go" data-copy>Copy a link to this address</button><p class="small" role="status">This address is in the page's web address too, so you can also copy that.</p>`,
       z ?? far,
       `at:${o.lon},${o.lat}:${o.label}`,
     );
