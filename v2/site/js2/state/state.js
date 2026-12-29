@@ -65,6 +65,6 @@ export const view = {
   listFor: '', // what the long list was made for
   only: null, // the Requests tab shows one address: its name in piles
   onlyMore: '', // and what to add, when that address is on a district line
-  typed: new Set(), // the addresses someone typed and then opened the list of: they stay out of the link
+  typed: [], // where the addresses are that someone typed: no link names an address there (lookedUp in link.js)
   ...reportIn(url()), // the Report tab's own choices
 };

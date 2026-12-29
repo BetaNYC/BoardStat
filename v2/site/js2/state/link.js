@@ -4,6 +4,7 @@ import { I0, LAST, ms, THROUGH, YEARS } from './list.js';
 import { GCOL, GROUP_AGENCIES, groupOf, OTHER } from '../piles.js';
 import { TW } from '../layers/columns.js';
 import { boroughBySlug } from '../place.js';
+import { distanceM } from '../shapes.js';
 import { day, mon } from '../ui/dom.js';
 import { endOf, firstDay, lastDay, off, shape, someAgencies, usual, X } from './pick.js';
 import { isIsoDate, NOT_CLOSED } from '../filterstate.js';
@@ -32,6 +33,11 @@ export const filterWords = (skip = []) =>
         ]
       : []),
   ].filter(Boolean);
+/** An address, as a card or `only` names it, is where someone typed one: 25 m, as address() in find.js looks, and the name's rounding. */
+export const lookedUp = (name) => {
+  const [lat, lon] = (name ?? '').split(/[:|]/).slice(-2).map(Number);
+  return view.typed.some((t) => distanceM(...t, lon, lat) < 35);
+};
 /** The address bar carries the area, every filter, where the map is and the open card, so it can be copied and
  *  sent. Filters use the words of BoardStat's other pages. What is at its usual setting is left out.
  *  A drawn shape (#178) and an address someone typed stay out, and so does the place on the map that would give
@@ -41,7 +47,7 @@ export function bar() {
   const up = view.tall === '3d',
     area = !shape() && view.kind !== 'city',
     at = map.isMoving() ? {} : spot(map, up), // never a point on the way: moveend writes where it stops
-    typed = view.card?.startsWith('at:') || view.typed.has(view.card);
+    typed = view.card?.startsWith('at:') || lookedUp(view.card);
   url({
     tab: ui.tab() === 'map' ? null : ui.tab(),
     shape: null,
@@ -58,7 +64,7 @@ export function bar() {
     disks: up && !TW.whole ? '1' : null,
     ...at,
     card: view.card,
-    only: ui.tab() === 'requests' && !view.typed.has(view.only) && !shape() ? view.only : null,
+    only: ui.tab() === 'requests' && !lookedUp(view.only) && !shape() ? view.only : null,
     ...((shape() || typed) && { v: null, card: null }),
   });
 }

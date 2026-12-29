@@ -2,8 +2,8 @@
 import { GEO } from '../state/list.js';
 import { PG } from '../tabs/page.js';
 import { areaAt, distanceM, FT_TO_M } from '../shapes.js';
-import { areaCard, nameOf, openPile, pileCard, pileName, showAt } from './cards.js';
-import { bar, filterWords } from '../state/link.js';
+import { areaCard, openPile, pileCard, pileName, showAt } from './cards.js';
+import { bar, filterWords, lookedUp } from '../state/link.js';
 import { by } from '../state/count.js';
 import { canCount, crosses, NEAR_FT } from '../core/near.js';
 import { NEAR_WORDS, NOT_KEPT, OUTSIDE, TOO_ROUGH, youAre } from './near.js';
@@ -14,7 +14,7 @@ import { exact, full, nm, shape, when } from '../state/pick.js';
 import { goHere, hereAt } from '../layers/you.js';
 import { map } from '../layers/map.js';
 import { inView, ml, typed } from '../layers/tools.js';
-import { nearNY } from '../state/url.js';
+import { nearNY, url } from '../state/url.js';
 import { ring } from '../layers/pick.js';
 import { TW } from '../layers/columns.js';
 import { arrived, step } from './steps.js';
@@ -24,21 +24,23 @@ import { view } from '../state/state.js';
 /** The Requests tab, for one address. From a borough's map it goes to that address's community district first: a link never reads a whole borough. */
 export async function onlyHere(key) {
   const taps = ui.taps(),
-    byHand = view.card?.startsWith('at:') || view.typed.has(key),
+    byHand = lookedUp(key),
     big = !view.rows || view.kind === 'boro',
     p = view.piles.find((x) => x.at[3] === key);
-  let more = byHand ? 'You typed this address, so it is not in the link.' : '';
+  let more = byHand ? 'You looked this place up, so it is not in the link.' : '';
   if (big && !p) return;
-  if (byHand) view.typed.add(key).add(nameOf(key));
-  const first = big && areaAt(p.x, p.y, GEO.cd),
-    // Before the area changes, so Back finds the map as it was. Forward finds the list, even if Back came before it was in.
-    n = step({ kind: big ? 'cd' : view.kind, id: big ? first : view.id, drawn: view.drawn, tab: 'requests', card: null, only: key, onlyMore: more, whole: TW.whole });
-  if (big) {
+  // Before the area changes, so Back finds the map as it was.
+  if (!big) step();
+  else {
+    // Forward finds the list, even if Back came before it was in.
+    const first = areaAt(p.x, p.y, GEO.cd),
+      n = step({ kind: 'cd', id: first, drawn: null, tab: 'requests', card: null, only: key, onlyMore: more, whole: TW.whole });
+    url({ geo: 'cd', id: first, tab: 'requests', v: null, card: null, only: byHand ? null : key });
     const words = await toDistrict(p, key, first);
     arrived(n);
     if (words === null) return;
-    more = words || more;
-  } else arrived(n);
+    more = [words, more].filter(Boolean).join(' ');
+  }
   if (taps !== ui.taps()) return; // someone has picked another tab since
   view.only = key;
   view.onlyMore = more;
@@ -82,6 +84,7 @@ export async function found(o) {
 /** An address someone looked up: a pin, and what is there. */
 function address(o, outside, z) {
   typed.add(o.lon, o.lat);
+  view.typed.push([o.lon, o.lat]);
   view.pin?.remove();
   view.pin = new ml.Marker({ color: '#c2410c' }).setLngLat([o.lon, o.lat]).addTo(map);
   const show = (html, far) =>

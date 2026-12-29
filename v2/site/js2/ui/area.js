@@ -90,7 +90,7 @@ function chooser(keep) {
     return;
   }
   const fs = GEO[view.kind]?.features;
-  if (!fs) return lines(view.kind).then(() => chooser());
+  if (!fs) return lines(view.kind).then(() => chooser(), () => {}); // setArea says so
   box.append(
     combo({
       id: 'area',

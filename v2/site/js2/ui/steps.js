@@ -14,12 +14,12 @@ import { reportIn, view } from '../state/state.js';
 import { setArea, toArea, useShape } from './area.js';
 import { stopPen } from './draw.js';
 import { TW } from '../layers/columns.js';
+import { failed } from './total.js';
 import { ui } from './page.js';
 
 let here = history.state?.n ?? 0, // the step that is on the page. Only this number goes in the browser's history
   going = 0, // the newest Back or Forward: an older one that is still loading stops
-  busy = false,
-  half = null; // a step whose list is still loading: what it will be is kept already, and what is on the page is not it
+  busy = false; // a step is still loading: what it will be is in its link, and kept, and what is on the page is not it
 history.replaceState({ n: here }, '');
 
 // What a link leaves out (a typed address, a drawn shape, the place on the map near them) stays here, in this page's memory.
@@ -29,9 +29,7 @@ const camera = () => ({ center: map.getCenter(), zoom: map.getZoom(), pitch: map
 /** What the open card says. Empty: none is open. */
 const cardNow = () => ($('#card').hidden ? '' : [...$('#card').children].slice(1).map((x) => x.outerHTML).join('')); // showCard adds the first one, the ×
 function keep() {
-  const skip = !view.ready || half === here; // still opening: the link knows better
-  half = null;
-  if (skip) return;
+  if (!view.ready) return; // still opening: the link knows better
   const { kind, id, drawn, deep, named, card, only, onlyMore } = view;
   kept.set(here, {
     kind, id, drawn, deep, named, card, only, onlyMore,
@@ -44,7 +42,7 @@ function keep() {
     focus: document.activeElement,
   });
 }
-/** Start a new step. Call it before anything changes. goal: what it will be, when that has to load first; then arrived() ends it. */
+/** Start a new step. Call it before anything changes. goal: what it will be, when that has to load first. Then the caller writes its link, and arrived() ends it. */
 export function step(goal) {
   keep();
   if (busy) {
@@ -53,11 +51,19 @@ export function step(goal) {
     view.ready = true;
   }
   history.pushState({ n: ++here }, '', location.href);
-  if (goal) kept.set((half = here), goal);
-  else kept.delete(here);
-  return here;
+  if (!goal) return void kept.delete(here);
+  kept.set(here, goal);
+  busy = true;
+  view.ready = false;
+  return ++going;
 }
-export const arrived = (n) => n === half && (half = null);
+/** That step has loaded, or someone picked something else on it. After Back or a newer step, this does nothing. */
+export function arrived(n) {
+  if (n !== going) return;
+  busy = false;
+  view.ready = true;
+  bar();
+}
 /** From now on the page follows Back and Forward. One that came while the page was opening is done now. */
 export async function followHistory() {
   addEventListener('popstate', go);
@@ -102,7 +108,7 @@ async function go() {
     view.pin = null;
   }
   if (!same) void (was?.drawn ? useShape(was.drawn) : setArea(k, i, false));
-  if (!same && was) view.deep = was.deep;
+  if (was) view.deep = was.deep;
   Object.assign(view, reportIn(q), { only: tab === 'requests' ? q.get('only') : null, onlyMore: '' });
   if (was) Object.assign(view, { only: was.only, onlyMore: was.onlyMore });
   TW.whole = was ? was.whole : q.get('disks') !== '1';
@@ -116,7 +122,8 @@ async function go() {
     start = tab !== 'map' ? $('#page') : $('#card').hidden ? map.getCanvas() : $('#card');
   (on !== document.body && on?.isConnected && on.getClientRects().length ? on : start).focus({ preventScroll: true });
   const [got] = await Promise.all([lines(k === 'city' || k === 'draw' ? 'cd' : k).catch(() => null), loaded]);
-  const mineStill = () => got && mine === going && view.kind === k && view.id === i; // else someone has picked something since
+  const mineToo = () => mine === going && view.kind === k && view.id === i, // else someone has picked something since
+    mineStill = () => got && mineToo();
   if (mineStill() && !was?.at && !look.center && !(was && same)) toArea({ duration: 0, pitch: look.pitch, bearing: look.bearing });
   if (mineStill() && was?.pin?.at && !view.pin) view.pin = hereAt(map, was.pin.at);
   if (mineStill() && (card || was?.html) && !stays) {
@@ -129,8 +136,6 @@ async function go() {
       if (tab === 'map' && [document.body, map.getCanvas()].includes(document.activeElement) && !$('#card').hidden) $('#card').focus({ preventScroll: true });
     }
   }
-  if (mine !== going) return;
-  busy = false;
-  view.ready = true;
-  bar();
+  if (!got && mineToo()) failed(++view.turn, Error('No lines')); // a new turn, so nothing still loading draws over it
+  arrived(mine);
 }
