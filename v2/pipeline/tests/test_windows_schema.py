@@ -70,6 +70,14 @@ def test_boundary_version_from_description():
     assert bb.boundary_version({"description": "no version here"}) is None
 
 
+def test_district_layers_come_from_one_release():
+    c, d, none = {"description": "Current version: 26c"}, {"description": "Current version: 26d"}, {"description": "no version here"}
+    assert bb.one_release(community_districts=c, council_districts=c) == "26c"
+    for cd, cc, says in ((c, d, "community_districts 26c, council_districts 26d"), (c, none, "council_districts does not say"), (none, none, "does not say")):
+        with pytest.raises(bb.PipelineError, match=says):
+            bb.one_release(community_districts=cd, council_districts=cc)
+
+
 def test_inline_script_deps_match_pyproject():
     """The PEP 723 block and pyproject.toml must declare the same runtime deps."""
     import re
