@@ -12,7 +12,8 @@ import { placeIn, tabIn } from '../state/opened.js';
 import { reopen } from './find.js';
 import { reportIn, view } from '../state/state.js';
 import { setArea, toArea, useShape } from './area.js';
-import { stopPen } from './draw.js';
+import { shapeOf, stopPen } from './draw.js';
+import { fromText } from '../shapes.js';
 import { TW } from '../layers/columns.js';
 import { failed } from './total.js';
 import { ui } from './page.js';
@@ -84,7 +85,9 @@ async function go() {
     q = url(),
     was = kept.get(here),
     [k, i] = was ? [was.kind, was.id] : placeIn(q),
-    same = k === view.kind && i === view.id && (was?.drawn ?? null) === view.drawn,
+    ring = !was && k === 'draw' && fromText(q.get('shape')), // the link the page was opened with can still have its shape
+    drawn = was?.drawn ?? (ring ? shapeOf(ring) : null),
+    same = k === view.kind && i === view.id && drawn === view.drawn,
     tab = was ? was.tab : tabIn(q),
     card = was ? was.card : q.get('card'),
     look = linkView(q, q.get('3d') === '1'),
@@ -107,7 +110,7 @@ async function go() {
     view.pin?.remove();
     view.pin = null;
   }
-  if (!same) void (was?.drawn ? useShape(was.drawn) : setArea(k, i, false));
+  if (!same) void (drawn ? useShape(drawn) : setArea(k, i, false));
   if (was) view.deep = was.deep;
   Object.assign(view, reportIn(q), { only: tab === 'requests' ? q.get('only') : null, onlyMore: '' });
   if (was) Object.assign(view, { only: was.only, onlyMore: was.onlyMore });

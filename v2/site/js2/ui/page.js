@@ -2,7 +2,7 @@
 import { $, day, mon } from './dom.js';
 import { GCOL, GROUP_LABELS } from '../piles.js';
 import { GEO, LIST, ms, PART, SET, THROUGH } from '../state/list.js';
-import { bar } from '../state/link.js';
+import { bar, hush } from '../state/link.js';
 import { found, near } from './find.js';
 import { hole, sameList } from '../data/list.js';
 import { hoursSince, STALE_HOURS } from '../lib.js';
@@ -32,6 +32,7 @@ export function openPage() {
     onAll: () => setArea('city'),
     onFind: found,
     onNear: near,
+    onAsk: hush,
   });
   $('#part').textContent = PART ? `${mon(ms.at(-1))} is not finished: the data stops at ${day(THROUGH)}.` : '';
   $('#boxes').innerHTML = GROUP_LABELS.map(

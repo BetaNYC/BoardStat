@@ -4,7 +4,6 @@ import { I0, LAST, ms, THROUGH, YEARS } from './list.js';
 import { GCOL, GROUP_AGENCIES, groupOf, OTHER } from '../piles.js';
 import { TW } from '../layers/columns.js';
 import { boroughBySlug } from '../place.js';
-import { distanceM } from '../shapes.js';
 import { day, mon } from '../ui/dom.js';
 import { endOf, firstDay, lastDay, off, shape, someAgencies, usual, X } from './pick.js';
 import { isIsoDate, NOT_CLOSED } from '../filterstate.js';
@@ -33,23 +32,29 @@ export const filterWords = (skip = []) =>
         ]
       : []),
   ].filter(Boolean);
-/** An address, as a card or `only` names it, is one someone typed: it is there (25 m, as address() in find.js looks, and the
- *  name's rounding), or it has that name. 311 can have one address at two places. */
-export const lookedUp = (name) => {
-  const w = (name ?? '').replace(/^311:/, '').split(/[:|]/),
-    [lat, lon] = w.splice(-2).map(Number);
-  return view.typed.some((t) => distanceM(...t.at, lon, lat) < 35 || t.names.includes(w.join(' ').toUpperCase()));
-};
+/** Someone is looking up an address, drawing a shape or using Near me. From now on the address bar, and with it the browser's
+ *  history, names no address and no spot on the map, whatever they tap: the page cannot always tell a tapped address from the
+ *  one they looked up. Call it before anything loads. It lasts until this browser tab closes; only "yes" is kept, never what it was. */
+export function hush() {
+  view.quiet = true;
+  try {
+    sessionStorage.setItem('boardstat-quiet', '1');
+  } catch {
+    /* no storage: it lasts until the page is loaded again */
+  }
+  bar();
+}
+/** What the page says about it, next to an address. */
+export const quietly = () =>
+  view.quiet ? 'You looked up a place, drew a shape or used Near me, so the web address of this page does not name this address.' : '';
 /** The address bar carries the area, every filter, where the map is and the open card, so it can be copied and
  *  sent. Filters use the words of BoardStat's other pages. What is at its usual setting is left out.
- *  A drawn shape (#178) and an address someone typed stay out, and so does the place on the map that would give
- *  them away, until "Copy a link" is pressed. */
+ *  A drawn shape (#178) stays out until "Copy a link" is pressed, and so does all that hush() is about. */
 export function bar() {
   if (!view.ready) return;
   const up = view.tall === '3d',
     area = !shape() && view.kind !== 'city',
-    at = map.isMoving() ? {} : spot(map, up), // never a point on the way: moveend writes where it stops
-    typed = view.card?.startsWith('at:') || lookedUp(view.card);
+    at = map.isMoving() ? {} : spot(map, up); // never a point on the way: moveend writes where it stops
   url({
     tab: ui.tab() === 'map' ? null : ui.tab(),
     shape: null,
@@ -66,11 +71,11 @@ export function bar() {
     disks: up && !TW.whole ? '1' : null,
     ...at,
     card: view.card,
-    only: ui.tab() === 'requests' && !lookedUp(view.only) && !shape() ? view.only : null,
-    ...((shape() || typed) && { v: null, card: null }),
+    only: ui.tab() === 'requests' ? view.only : null,
+    ...(view.quiet && { v: null, card: null, only: null }),
   });
 }
-export const copyLink = (ch) => navigator.clipboard.writeText(linkWith({ v: spot(map, view.tall === '3d', true).v, card: view.card, ...ch }));
+export const copyLink = (ch) => navigator.clipboard.writeText(linkWith({ v: spot(map, view.tall === '3d').v, card: view.card, ...ch }));
 /** Read the filters from a link. Anything this map does not know keeps its usual setting. */
 export function fromLink(q) {
   // This page writes both dates or neither. A link with one of them is from another BoardStat page, where the

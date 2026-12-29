@@ -11,9 +11,9 @@ import { url } from '../state/url.js';
 /**
  * Run the page. tabs: { id: does it use the panel? }. months: every 'YYYY-MM' in the data, in order.
  * onNear({ lon, lat, m }) shows what is close to where someone is; m is the device's doubt in meters. It
- * gives back words if it could not.
+ * gives back words if it could not. onAsk() comes first, when someone starts to look up an address or taps Near me.
  */
-export function shell({ tabs, hint, months, onDates, onStep, onTab, onAll, onFind, onNear, places }) {
+export function shell({ tabs, hint, months, onDates, onStep, onTab, onAll, onFind, onNear, onAsk, places }) {
   const END = ['Start', 'End'];
   const years = [...new Set(months.map((m) => m.slice(0, 4)))].reverse();
   for (const s of document.querySelectorAll('#dates [data-u="y"]')) s.innerHTML = years.map((y) => `<option>${y}</option>`).join('');
@@ -249,6 +249,7 @@ export function shell({ tabs, hint, months, onDates, onStep, onTab, onAll, onFin
     draw();
   };
   function pick(o) {
+    if (!o.id) onAsk();
     ask++;
     nearSay('');
     turn++;
@@ -272,6 +273,7 @@ export function shell({ tabs, hint, months, onDates, onStep, onTab, onAll, onFin
     list = near;
     draw();
     if (!shouldQuery(t)) return;
+    if (!near.length) onAsk(); // not the name of an area
     try {
       const got = toSuggestions(await (await fetch(autocompleteUrl(t), FETCH_OPTS)).json());
       if (id !== turn) return;
@@ -302,6 +304,7 @@ export function shell({ tabs, hint, months, onDates, onStep, onTab, onAll, onFin
       const near = byName(q.value);
       if (near.length) return pick(near[0]);
       if (!shouldQuery(q.value)) return;
+      onAsk();
       clearTimeout(timer);
       const id = ++turn;
       try {
@@ -330,6 +333,7 @@ export function shell({ tabs, hint, months, onDates, onStep, onTab, onAll, onFin
   }; // the search box is right there
   async function near() {
     const n = ++ask;
+    onAsk();
     nearSay('Finding you…');
     streets.stop(); // the streets around someone would say about where they are, and we say their location is not saved
     let me;

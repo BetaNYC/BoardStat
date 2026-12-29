@@ -175,7 +175,7 @@ def test_a_typed_address_and_a_shape_come_back_but_stay_out_of_the_link(page, ba
     camera = page.evaluate(CAMERA)
     page.get_by_role("button", name="See each request here").click()
     settled(page)
-    assert "You looked this place up, so it is not in the link." in page.locator("#page .flag").inner_text()
+    assert "You looked up a place, drew a shape or used Near me, so the web address of this page does not name this address." in page.locator("#page .flag").inner_text()
     assert set(words(page)) == {"geo", "id", "tab"}
     page.locator("#tabs [data-t=changes]").click()
     settled(page)
@@ -187,7 +187,7 @@ def test_a_typed_address_and_a_shape_come_back_but_stay_out_of_the_link(page, ba
     assert "card" not in words(page) and "v" not in words(page)
     page.get_by_role("button", name="See each request here").click()
     settled(page)
-    assert "You looked this place up" in page.locator("#page .flag").inner_text()
+    assert "You looked up a place" in page.locator("#page .flag").inner_text()
     back(page)
     back(page)
     back(page)
@@ -627,6 +627,128 @@ def test_a_tab_picked_while_a_shape_link_opens_stays(page, base_url):
     page.wait_for_selector("body[data-ready]", state="attached")
     settled(page)
     assert page.evaluate(STEPS) == steps + 1 and page.evaluate(TAB) == words(page)["tab"] == "changes"
+    n = page.evaluate("boardstatMap.n")
     assert page.evaluate("boardstatMap.kind") == "draw" and "shape" not in page.url and page.evaluate("document.activeElement.dataset.t") == "changes"
     back(page)
     assert page.evaluate(TAB) == "map" and page.evaluate("boardstatMap.kind") == "draw"
+    assert 0 < page.evaluate("boardstatMap.n") == n < 5000 and page.get_by_role("button", name="Copy a link to this shape").count() == 1
+    assert "shape" not in page.url
+    forward(page)
+    assert page.evaluate(TAB) == "changes" and page.evaluate("boardstatMap.n") == n
+
+
+# ---- after someone looks up an address, draws a shape or uses Near me, no link names an address or a spot on the map (hush in state/link.js)
+LINKS = """window.links = []; for (const k of ['pushState', 'replaceState']) { const f = history[k];
+  history[k] = function (...a) { f.apply(this, a); links.push(location.href + '#' + JSON.stringify(history.state)); }; }"""
+
+
+def answers(page, label, lon, lat):
+    answer = {"features": [{"geometry": {"coordinates": [lon, lat]}, "properties": {"label": label}}]}
+    page.route("https://geosearch.planninglabs.nyc/**", lambda r: r.fulfill(json=answer, headers={"access-control-allow-origin": "*"}))
+
+
+def look_up(page, typed):
+    page.locator("#q").fill(typed)
+    page.locator("#hits li").first.click()
+
+
+def tap_in_the_list(page, name):
+    """On the Requests tab: that address on the map, then its own list."""
+    page.get_by_role("button", name=f"See {name} on the map", exact=True).first.click()
+    page.wait_for_function("() => document.querySelector('#card [data-only]')")
+    settled(page)
+    page.get_by_role("button", name="See each request here").click()
+    settled(page)
+    assert f"Only {name}." in page.locator("#page .flag").inner_text()
+
+
+def says_nothing(page):
+    said = [unquote(x) for x in [*page.evaluate("links"), page.url]]
+    assert not [x for x in said if re.search("card=|only=|[#&]v=|shape=", x)]
+    assert all(re.search(r'#(null|\{"n":\d+\})$', x) for x in said[:-1])
+
+
+def test_a_lookup_that_back_cut_off_is_still_private(page, base_url):
+    page.add_init_script(LINKS)
+    go(page, base_url, "explore.html")
+    for tab in ("changes", "map"):
+        page.locator(f"#tabs [data-t={tab}]").click()
+        settled(page)
+    answers(page, "18-01 45 Street, Queens, NY, USA", -73.8730, 40.7740)
+    hold = Hold(page, "**/311/**/requests/*.parquet*")
+    look_up(page, "18-01 45 Street")
+    hold.wait(page)
+    page.evaluate("links.length = 0")
+    page.evaluate("history.back()")
+    page.wait_for_timeout(300)
+    hold.go()
+    settled(page)
+    forward(page)
+    page.locator("#tabs [data-t=requests]").click()
+    settled(page)
+    tap_in_the_list(page, "18-01 45 STREET")
+    says_nothing(page)
+
+
+@pytest.mark.parametrize(
+    ("label", "lon", "lat", "name"),
+    [
+        ("La Guardia Airport, Queens, NY 11371, USA", -73.8745, 40.7747, "LAGUARDIA AIRPORT"),
+        ("18-01  45th Street, Queens, NY, USA", -73.8730, 40.7740, "18-01 45 STREET"),
+    ],
+)
+def test_a_lookup_by_another_spelling_is_still_private(page, base_url, label, lon, lat, name):
+    page.add_init_script(LINKS)
+    go(page, base_url)
+    answers(page, label, lon, lat)
+    look_up(page, name)
+    page.wait_for_function(f"() => {CARD} !== null")
+    page.wait_for_timeout(800)
+    page.locator("#card .x").click()
+    page.locator("#tabs [data-t=requests]").click()
+    settled(page)
+    tap_in_the_list(page, name)
+    says_nothing(page)
+    page.reload()  # the page's memory is gone, and the visit is not over
+    page.wait_for_selector("body[data-ready]", state="attached")
+    settled(page)
+    tap_in_the_list(page, name)
+    says_nothing(page)
+
+
+def test_closing_the_card_does_not_say_where_the_map_is(page, base_url):
+    page.add_init_script(LINKS)
+    go(page, base_url)
+    answers(page, "18-01 45 STREET, Queens, NY, USA", -73.8730, 40.7740)
+    look_up(page, "18-01 45 STREET")
+    page.wait_for_function(f"() => {CARD} !== null")
+    page.wait_for_timeout(800)
+    page.locator("#tabs [data-t=requests]").click()
+    settled(page)
+    tap_in_the_list(page, "18-01 45 STREET")
+    back(page)
+    said = page.locator("#card").inner_text()
+    page.locator("#card .x").click()
+    page.evaluate("void boardstatMap.map.panBy([60, 40], { duration: 0 })")
+    settled(page)
+    says_nothing(page)
+    assert "so the web address of this page does not name this address" in said
+
+
+def test_near_me_and_a_shape_start_it_too(page, base_url):
+    page.add_init_script(LINKS + "; Geolocation.prototype.getCurrentPosition = (ok, no) => no({ code: 1 });")
+    for start in ("document.querySelector('#near').click()", "document.querySelector('[data-kind=draw]').click()"):
+        go(page, base_url)
+        page.evaluate("sessionStorage.clear()")
+        go(page, base_url)
+        tap_a_pile(page)
+        assert "card" in words(page)
+        page.evaluate(start)
+        page.wait_for_function("() => !location.hash")
+        page.evaluate("links.length = 0")
+        if "draw" in start:
+            page.wait_for_selector("#pstop", state="visible")
+            page.locator("#pstop").click()
+            go(page, base_url)
+        tap_a_pile(page)
+        says_nothing(page)

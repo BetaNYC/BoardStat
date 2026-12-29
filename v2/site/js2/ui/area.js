@@ -3,12 +3,12 @@ import { $, isSheet } from './dom.js';
 import { allCity } from '../data/first.js';
 import { an, GEO, KN, label, lines } from '../state/list.js';
 import { areaCard } from './cards.js';
-import { bar, copyLink } from '../state/link.js';
+import { bar, copyLink, hush } from '../state/link.js';
 import { canDot, nm, picked, shape } from '../state/pick.js';
 import { combo } from './combo.js';
 import { map, mapThere } from '../layers/map.js';
 import { blank, failed } from './total.js';
-import { fc, fit, typed } from '../layers/tools.js';
+import { fc, fit } from '../layers/tools.js';
 import { early, refresh } from '../load.js';
 import { startPen, stopPen } from './draw.js';
 import { toText, touches } from '../shapes.js';
@@ -39,7 +39,6 @@ export async function setArea(k, i = null, zoom = true, showAreaCard = zoom) {
   view.pin?.remove();
   view.pin = null;
   const same = k === view.kind;
-  if (shape()) for (const p of [map.getCenter().toArray(), ...(view.drawn?.ring ?? [])]) typed.add(...p); // where someone drew stays out of the link after they leave it
   view.kind = k;
   view.id = i;
   view.drawn = null;
@@ -126,6 +125,7 @@ $('#bound').addEventListener('click', (e) => {
 
 export const cdsAt = (r) => GEO.cd.features.filter((f) => touches(r, f.geometry)).map((f) => +f.properties.id);
 export async function useShape(s) {
+  hush();
   ++view.turn;
   ui.closeCard();
   view.pin?.remove();

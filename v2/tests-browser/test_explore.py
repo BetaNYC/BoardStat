@@ -612,14 +612,14 @@ def test_a_typed_address_stays_out_until_copied(page, base_url):
     copied = urlsplit(page.evaluate("copied[0]"))
     assert "Ditmars" in unquote(copied.fragment) and "v=" in copied.fragment and "itmars" not in copied.query
     assert "itmars" not in page.url
-    # Closing the card and zooming in there does not give it away either. Far away, the map's place is back.
+    # Closing the card and zooming in there does not give it away either. Far away, it still stays out (#235).
     page.locator("#card .x").click()
     page.locator("#zin").click()
     still(page)
     assert set(words(page)) == {"geo", "id"}
     page.evaluate("void boardstatMap.map.jumpTo({ center: [-73.95, 40.65], zoom: 14 })")
     still(page)
-    assert "v" in words(page)
+    assert set(words(page)) == {"geo", "id"}
 
 
 def test_a_slow_search_does_not_answer_for_another_area(page, base_url):

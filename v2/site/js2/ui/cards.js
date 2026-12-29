@@ -1,7 +1,7 @@
 // The card of an address or an area, and what its buttons do.
 import * as DB from '../data311.js';
 import { $, esc, fmt, sum } from './dom.js';
-import { bar, copyLink, filterWords } from '../state/link.js';
+import { bar, copyLink, filterWords, quietly } from '../state/link.js';
 import { by, change, size } from '../state/count.js';
 import { canCompare, canDot, cdsOf, M, nm, span, when } from '../state/pick.js';
 import { map } from '../layers/map.js';
@@ -25,7 +25,7 @@ export const showAt = (c, html, z, name) => {
   bar();
 };
 export const pileName = (i) => `311:${view.piles[i].at[3].replaceAll('|', ':')}`,
-  openPile = (i, z) => showAt([view.piles[i].x, view.piles[i].y], pileCard(i), z, pileName(i));
+  openPile = (i, z) => showAt([view.piles[i].x, view.piles[i].y], pileCard(i) + (view.quiet ? `<p class="small">${quietly()}</p>` : ''), z, pileName(i));
 export function pileCard(i) {
   const p = view.piles[i],
     d = M(),
