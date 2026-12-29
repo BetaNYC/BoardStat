@@ -365,3 +365,66 @@ def test_the_report_that_is_on_already_is_not_a_step(page, base_url):
     page.locator("#page [data-rep=month]").click()
     settled(page)
     assert page.evaluate(STEPS) == steps
+
+
+def test_what_a_tap_does_last_is_dropped_after_back(page, base_url):
+    go(page, base_url)
+    page.locator("#tabs [data-t=requests]").click()
+    settled(page)
+    link = page.url
+    page.evaluate("() => { document.querySelector('#page [data-a]').click(); history.back(); }")
+    settled(page)
+    assert page.evaluate(TAB) == "requests" and page.url == link and page.evaluate(CARD) is None
+    page.locator("#tabs [data-t=report]").click()
+    settled(page)
+    page.evaluate("() => { document.querySelector('#page [data-rep=year]').click(); history.back(); }")
+    settled(page)
+    assert "report" not in words(page) and page.evaluate("document.activeElement.dataset.rep") != "year"
+
+
+def test_the_way_to_the_lists_is_not_a_step(page, base_url):
+    go(page, base_url)
+    tap_a_pile(page)
+    page.locator("#tabs [data-t=report]").click()
+    settled(page)
+    link, steps = page.url, page.evaluate(STEPS)
+    page.get_by_role("link", name="Go to the lists").click()
+    settled(page)
+    assert page.url == link and page.evaluate(STEPS) == steps and page.evaluate(FOCUS) == "lnew"
+    assert page.locator("#lnew").evaluate("e => e.getBoundingClientRect().top < innerHeight / 2")
+
+
+def test_a_near_me_dot_goes_with_its_step(page, base_url):
+    page.add_init_script(f"""Geolocation.prototype.getCurrentPosition = (ok) => ok({{ coords: {{ latitude: {HERE[0]}, longitude: {HERE[1]}, accuracy: 12 }} }});""")
+    go(page, base_url)
+    page.locator("#tabs [data-t=changes]").click()
+    settled(page)
+    page.evaluate("document.querySelector('#near').click()")
+    page.wait_for_selector(".you")
+    page.wait_for_timeout(800)
+    settled(page)
+    back(page)
+    back(page)
+    assert page.evaluate(TAB) == "map" and page.locator(".you").count() == 0
+    forward(page)
+    forward(page)
+    assert page.locator(".you").count() == 1 and "Near you" in page.evaluate(CARD)
+
+
+def test_a_filter_picked_while_back_is_loading_wins(page, base_url):
+    go(page, base_url, "explore.html?geo=boro&id=queens&start=2025-02-01&end=2026-01-31")
+    tap_a_pile(page)
+    page.get_by_role("button", name="See each request here").click()
+    page.wait_for_function("() => document.querySelector('#page .flag')")
+    settled(page)
+    page.reload()
+    page.wait_for_selector("body[data-ready]", state="attached")
+    settled(page)
+    hold = Hold(page, "**/311/**/*bus*")
+    page.evaluate("history.back()")
+    hold.wait(page)
+    page.wait_for_timeout(500)
+    page.evaluate("() => { const s = document.querySelector('#status'); s.value = 'Closed'; s.dispatchEvent(new Event('change', { bubbles: true })); }")
+    hold.go()
+    settled(page)
+    assert words(page)["status"] == "Closed" and page.evaluate(CARD) is None and "card" not in words(page)

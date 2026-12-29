@@ -37,7 +37,7 @@ function keep() {
     kind, id, drawn, deep, named, card, only, onlyMore,
     tab: ui.tab(),
     html: cardNow(),
-    me: view.pin?.at, // where "Near me" found someone
+    pin: view.pin, // where "Near me" found someone, or a typed address
     at: map.isMoving() ? null : camera(), // never a point on the way
     home: map.home,
     whole: TW.whole,
@@ -92,9 +92,15 @@ async function go() {
   view.others = null;
   fromLink(q);
   view.named = !!was?.named;
+  const asked = filters();
   const now = cardNow(),
-    stays = now && same && before === filters() && (card ? card === view.card : now === was?.html); // the open card is the right one
+    samePin = !was || (was.pin ?? null) === view.pin,
+    stays = now && same && samePin && before === filters() && (card ? card === view.card : now === was?.html); // the open card is the right one
   if (!stays) ui.closeCard();
+  if (!stays && !(was && samePin)) {
+    view.pin?.remove();
+    view.pin = null;
+  }
   if (!same) void (was?.drawn ? useShape(was.drawn) : setArea(k, i, false));
   if (!same && was) view.deep = was.deep;
   Object.assign(view, reportIn(q), { only: tab === 'requests' ? q.get('only') : null, onlyMore: '' });
@@ -112,10 +118,11 @@ async function go() {
   const [got] = await Promise.all([lines(k === 'city' || k === 'draw' ? 'cd' : k).catch(() => null), loaded]);
   const mineStill = () => got && mine === going && view.kind === k && view.id === i; // else someone has picked something since
   if (mineStill() && !was?.at && !look.center && !(was && same)) toArea({ duration: 0, pitch: look.pitch, bearing: look.bearing });
-  if (mineStill() && was?.me && !view.pin) view.pin = hereAt(map, was.me);
+  if (mineStill() && was?.pin?.at && !view.pin) view.pin = hereAt(map, was.pin.at);
   if (mineStill() && (card || was?.html) && !stays) {
     if (card && canDot() && !dots()) await busiest();
-    if (mineStill()) {
+    if (mineStill() && asked === filters() && $('#card').hidden) {
+      // no filter or card was picked while this was loading
       const at = camera();
       card ? reopen(card) : ui.showCard(was.html);
       map.jumpTo(at); // the card opens again, and the map stays

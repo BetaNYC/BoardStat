@@ -369,6 +369,7 @@ export function shell({ tabs, hint, months, onDates, onStep, onTab, onAll, onFin
       ask++;
       turn++;
       clearTimeout(timer);
+      clear();
       nearSay('');
     },
     greetOff: () => {
